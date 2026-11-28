@@ -293,6 +293,7 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
 handler.help = ['test <query>', 'test2 <query>'];
 handler.tags = ['downloader'];
 handler.command = /^(test|test2)$/i;
+handler.disabled = true;
 export default handler;
 
 // Descarga con el scraper de YouTube Music (InnerTube). Reemplaza al
