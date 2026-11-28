@@ -4884,6 +4884,17 @@
    "texto9": [
     "Download failed: "
    ]
+  },
+  "sticker_audiosticker": {
+   "texto1": "Reply to a video with *.audiosticker* to turn it into an animated sticker with its sound (max 10 s). You can also send a photo with the command and then send the audio or voice note.",
+   "texto2": "Photo saved. Now send the audio or voice note in this chat (you have 60 seconds). To cancel, type *.audiosticker cancelar*.",
+   "texto3": "Creating your sound sticker...",
+   "texto4": "That video has no audible audio, I will send you the normal sticker.",
+   "texto5": "I couldn't create the sticker: ",
+   "texto6": "There is no active session. First send a photo with *.audiosticker* and then the audio.",
+   "texto7": "Time's up (60 s). Send the photo again with *.audiosticker*.",
+   "texto8": "Session cancelled.",
+   "texto9": "I couldn't add the sound, I will send you the normal sticker."
   }
  },
  "handler": {
