@@ -1,3 +1,4 @@
+import fs from 'fs';
 import fetch from 'node-fetch';
 import {sizeFormatter} from 'human-readable';
 
@@ -16,6 +17,9 @@ const handler = async (m, {conn, args, usedPrefix, command}) => {
       conn.reply(m.chat, tradutor.texto2, m);
       if (!res) throw res;
       conn.sendFile(m.chat, res.downloadUrl, res.fileName, '', m, null, {mimetype: res.mimetype, asDocument: true});
+    }).catch((e) => {
+      m.reply(tradutor.texto3);
+      console.log(e);
     });
   } catch (e) {
     m.reply(tradutor.texto3);
@@ -27,7 +31,8 @@ export default handler;
 async function GDriveDl(url) {
   let id;
   if (!(url && url.match(/drive\.google/i))) throw 'Invalid URL';
-  id = (url.match(/\/?id=(.+)/i) || url.match(/\/d\/(.*?)\//))[1];
+  const match = url.match(/\/?id=(.+)/i) || url.match(/\/d\/(.*?)\//);
+  id = match ? match[1] : null;
   if (!id) throw 'ID Not Found';
   const res = await fetch(`https://drive.google.com/uc?id=${id}&authuser=0&export=download`, {
     method: 'post',

@@ -41,7 +41,7 @@ function sticker2(img, url) {
         await fs.promises.unlink(inp)
       })
       const bufs = []
-      const [_spawnprocess, ..._spawnargs] = [...(module.exports.support.gm ? ['gm'] : module.exports.magick ? ['magick'] : []), 'convert', 'png:-', 'webp:-']
+      const [_spawnprocess, ..._spawnargs] = [...(global.support.gm ? ['gm'] : global.support.magick ? ['magick'] : []), 'convert', 'png:-', 'webp:-']
       const im = spawn(_spawnprocess, _spawnargs)
       im.on('error', e => conn.reply(m.chat, util.format(e), m))
       im.stdout.on('data', chunk => bufs.push(chunk))

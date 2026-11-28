@@ -31,6 +31,8 @@
  * por HTTP con él.
  */
 
+import fs from 'fs'
+
 const DEFAULT_TIMEOUT_MS = 30_000
 
 export const JD_ENDPOINTS = {
@@ -214,9 +216,22 @@ export class JDownloaderClient {
               `El archivo pesa ${Math.round(total / 1024 / 1024)} MB, más que el límite de ${Math.round(this.config.maxFileBytes / 1024 / 1024)} MB.`
             )
           }
-          const saveFolder = done[0].saveTo || this.config.downloadDir
+          // JD2 puede devolver saveTo como ruta completa del archivo,
+          // como carpeta, o vacío. Se resuelven los tres casos mirando
+          // el disco; si no hay saveTo se usa el downloadDir.
+          const saveTo = done[0].saveTo || ''
           const resolvedName = done[0].name || done[0].filename || fileName || ''
-          const resolvedPath = resolvedName ? `${saveFolder.replace(/[/\\]$/, '')}/${resolvedName}` : saveFolder
+          let resolvedPath = ''
+          if (saveTo) {
+            try {
+              const stat = fs.statSync(saveTo)
+              if (stat.isFile()) resolvedPath = saveTo
+              else if (stat.isDirectory() && resolvedName) resolvedPath = `${saveTo.replace(/[/\\]$/, '')}/${resolvedName}`
+            } catch {}
+          }
+          if (!resolvedPath) {
+            resolvedPath = resolvedName ? `${this.config.downloadDir.replace(/[/\\]$/, '')}/${resolvedName}` : this.config.downloadDir
+          }
           return { filePath: resolvedPath, bytesTotal: total }
         }
         await new Promise((r) => setTimeout(r, 5000))
