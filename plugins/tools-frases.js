@@ -1,3 +1,4 @@
+import fs from 'fs';
 import translate from '@vitalets/google-translate-api';
 import fetch from 'node-fetch';
 
@@ -59,11 +60,12 @@ async function cerpen(category) {
         const random = link[Math.floor(Math.random() * link.length)];
         axios.get(random).then((res) => {
           const $$ = cheerio.load(res.data);
+          const articleText = $$('#content > article').text();
           const hasil = {
             title: $$('#content > article > h1').text(),
-            author: $$('#content > article').text().split('Cerpen Karangan: ')[1].split('Kategori: ')[0],
-            kategori: $$('#content > article').text().split('Kategori: ')[1].split('\n')[0],
-            lolos: $$('#content > article').text().split('Lolos moderasi pada: ')[1].split('\n')[0],
+            author: articleText.split('Cerpen Karangan: ')[1]?.split('Kategori: ')[0] || '',
+            kategori: articleText.split('Kategori: ')[1]?.split('\n')[0] || '',
+            lolos: articleText.split('Lolos moderasi pada: ')[1]?.split('\n')[0] || '',
             cerita: $$('#content > article > p').text(),
           };
           resolve(hasil);
