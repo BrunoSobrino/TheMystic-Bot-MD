@@ -3,7 +3,7 @@ import PhoneNumber from 'awesome-phonenumber';
 import chalk from 'chalk';
 import { watchFile } from 'fs';
 
-const terminalImage = global.opts['img'] ? require('terminal-image') : '';
+const terminalImage = global.opts['img'] ? (await import('terminal-image')).default : '';
 const urlRegex = (await import('url-regex-safe')).default({ strict: false });
 
 // Define una longitud máxima para el mensaje
