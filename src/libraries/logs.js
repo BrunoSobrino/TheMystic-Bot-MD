@@ -1,20 +1,28 @@
 const stdouts = [];
+let _isModified = false;
+let oldWrite = null;
+
+export const disable = () => {
+  _isModified = false;
+  if (oldWrite) {
+    process.stdout.write = oldWrite;
+    oldWrite = null;
+  }
+};
+
 export default (maxLength = 200) => {
-  const oldWrite = process.stdout.write.bind(process.stdout);
-  module.exports.disable = () => {
-    module.exports.isModified = false;
-    return process.stdout.write = oldWrite;
-  };
+  if (_isModified) return { disable, isModified: _isModified, logs };
+  oldWrite = process.stdout.write.bind(process.stdout);
   process.stdout.write = (chunk, encoding, callback) => {
     stdouts.push(Buffer.from(chunk, encoding));
     oldWrite(chunk, encoding, callback);
     if (stdouts.length > maxLength) stdouts.shift();
   };
-  module.exports.isModified = true;
-  return module.exports;
+  _isModified = true;
+  return { disable, isModified: _isModified, logs };
 };
 
-export const isModified = false;
+export { _isModified as isModified };
 export function logs() {
   return Buffer.concat(stdouts);
 }
