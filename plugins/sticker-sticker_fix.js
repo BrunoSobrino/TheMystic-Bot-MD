@@ -144,5 +144,8 @@ async function mp4ToWebp(file, stickerMetadata) {
     body: JSON.stringify(Format)
   });
 
-  return Buffer.from((await res.text()).split(';base64,')[1], 'base64');
+  const text = await res.text();
+  const base64 = text.split(';base64,')[1];
+  if (!base64) throw new Error('La API no devolvió el sticker en base64.');
+  return Buffer.from(base64, 'base64');
 }
