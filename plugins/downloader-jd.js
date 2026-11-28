@@ -24,6 +24,7 @@
  * La elección pendiente vive en memoria: se pierde si el bot reinicia.
  */
 import fs from 'fs';
+import path from 'path';
 import { JDownloaderClient } from '../src/libraries/jdownloader.js';
 import { normalizeVariants, variantsText } from '../src/libraries/jd-formats.js';
 
@@ -32,7 +33,7 @@ const pendingChoices = new Map(); // sender -> { variants, chatId }
 
 const handler = async (m, { conn, text, usedPrefix, command }) => {
   const datas = global;
-  const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje;
+  const idioma = datas.db.data.users[m.sender]?.language || global.defaultLenguaje;
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`));
   const tradutor = _translate.plugins.downloader_jd;
 
@@ -76,7 +77,7 @@ handler.before = async (m, { conn }) => {
   pendingChoices.delete(m.sender);
   const variant = pending.variants[choice - 1];
   const datas = global;
-  const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje;
+  const idioma = datas.db.data.users[m.sender]?.language || global.defaultLenguaje;
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`));
   const tradutor = _translate.plugins.downloader_jd;
   await downloadAndSend(conn, m, variant, tradutor);
@@ -92,8 +93,12 @@ async function downloadAndSend(conn, m, variant, tradutor) {
     });
     // El archivo está en el disco del servidor donde corre JD2; el bot lo
     // lee de ahí, por eso JD2 debe correr en la misma máquina que el bot.
-    const file = filePath && fs.existsSync(filePath) ? filePath : null;
-    if (!file) {
+    let file = filePath && fs.existsSync(filePath) ? filePath : null;
+    if (file && fs.statSync(file).isDirectory()) {
+      const candidate = path.join(file, variant.nombre);
+      file = fs.existsSync(candidate) ? candidate : null;
+    }
+    if (!file || !fs.statSync(file).isFile()) {
       return conn.reply(m.chat, tradutor.texto8[0], m);
     }
     await conn.sendFile(m.chat, file, variant.nombre, '', m);

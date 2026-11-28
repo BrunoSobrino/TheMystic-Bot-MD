@@ -214,7 +214,10 @@ export class JDownloaderClient {
               `El archivo pesa ${Math.round(total / 1024 / 1024)} MB, más que el límite de ${Math.round(this.config.maxFileBytes / 1024 / 1024)} MB.`
             )
           }
-          return { filePath: done[0].saveTo || this.config.downloadDir, bytesTotal: total }
+          const saveFolder = done[0].saveTo || this.config.downloadDir
+          const resolvedName = done[0].name || done[0].filename || fileName || ''
+          const resolvedPath = resolvedName ? `${saveFolder.replace(/[/\\]$/, '')}/${resolvedName}` : saveFolder
+          return { filePath: resolvedPath, bytesTotal: total }
         }
         await new Promise((r) => setTimeout(r, 5000))
       }
