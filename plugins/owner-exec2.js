@@ -9,14 +9,17 @@ const handler = async (m, {conn, isOwner, command, text, usedPrefix, args, isROw
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.plugins.owner_exec2
 
+  const cmd = (text || '').trim();
+  if (!cmd) return;
   m.reply(tradutor.texto1);
   let o;
   try {
-    o = await exec(command.trimStart() + ' ' + text.trimEnd());
+    o = await exec(cmd);
   } catch (e) {
     o = e;
   } finally {
-    const {stdout, stderr} = o;
+    const stdout = (o?.stdout || '').toString();
+    const stderr = (o?.stderr || (o?.message && !stdout ? o.message : '')).toString();
     if (stdout.trim()) m.reply(stdout);
     if (stderr.trim()) m.reply(stderr);
   }

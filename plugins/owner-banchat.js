@@ -7,11 +7,9 @@ const handler = async (m, { conn }) => {
   const normalizeJid = (jid) => jid.split('@')[0];
   const thisBot = conn.user.id;
 
-  const testi = await await m.mentionedJid
+  const testi = await m.mentionedJid;
   if (testi && testi.length > 0) {
     const mentionedBot = testi[0];
-    console.log(m)
-    console.log(mentionedBot)
     
     if (normalizeJid(mentionedBot) !== normalizeJid(thisBot)) return;
 
