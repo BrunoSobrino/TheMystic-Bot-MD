@@ -226,12 +226,16 @@ async function runSpeedtest(m, extra) {
     if (stdout.trim()) {
       const match = stdout.match(/http[^"]+\.png/);
       const urlImagen = match ? match[0] : null;
-      await extra.conn.sendMessage(m.chat, {image: {url: urlImagen}, caption: stdout.trim()});
+      // Antes se enviaba {image: {url: null}} cuando no había
+      // enlace de imagen en la salida y eso reventaba.
+      if (urlImagen) await extra.conn.sendMessage(m.chat, {image: {url: urlImagen}, caption: stdout.trim()});
+      else await extra.conn.sendMessage(m.chat, {text: stdout.trim()});
     }
-    if (stderr.trim()) { 
+    if (stderr.trim()) {
       const match2 = stderr.match(/http[^"]+\.png/);
-      const urlImagen2 = match2 ? match2[0] : null;    
-      await extra.conn.sendMessage(m.chat, {image: {url: urlImagen2}, caption: stderr.trim()});
+      const urlImagen2 = match2 ? match2[0] : null;
+      if (urlImagen2) await extra.conn.sendMessage(m.chat, {image: {url: urlImagen2}, caption: stderr.trim()});
+      else await extra.conn.sendMessage(m.chat, {text: stderr.trim()});
     }
   } catch (error) {
     await extra.conn.sendMessage(m.chat, { text: tradutor.texto1 + error.message });
