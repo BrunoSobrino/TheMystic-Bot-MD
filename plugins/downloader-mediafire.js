@@ -17,6 +17,7 @@ const handler = async (m, {conn, args, usedPrefix, command}) => {
     await m.reply(caption);
     await conn.sendFile(m.chat, link, name, '', m, null, {mimetype: mime, asDocument: true});
   } catch (error) {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
     console.error('Error en MediaFire:', error);
     await m.reply(tradutor.texto3);
   }
