@@ -28,4 +28,6 @@ const handler = async (m, { conn, text, args, usedPrefix, command }) => {
 };
 handler.command = /^(addowner|delowner)$/i;
 handler.rowner = true;
+handler.help = ['addowner', 'delowner'];
+handler.tags = ['owner'];
 export default handler;
