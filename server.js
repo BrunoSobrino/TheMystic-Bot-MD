@@ -21,8 +21,10 @@
  *
  * Acceso solo con contraseña: se toma de la variable de entorno
  * WEB_PASSWORD, y si no hay, se genera una y se guarda en
- * MysticSession/web-password.txt y se muestra en la consola al
- * arrancar. Se puede cambiar desde el propio panel.
+ * MysticSession/web-password.txt. Ya no se muestra en la consola al
+ * arrancar (inicio limpio): la primera vez, el bot la manda por
+ * WhatsApp al dueño principal al conectar. Se puede cambiar desde el
+ * propio panel.
  *
  * Reemplaza al server.js anterior (49 líneas), que solo servía el QR
  * del bot principal como PNG y solo arrancaba con --server.
@@ -168,6 +170,12 @@ function connect(conn, PORT) {
   // en cada intento de login, así que la de la consola nunca servía.
   function passwordFile() {
     return path.join(global.authFile || './MysticSession', 'web-password.txt');
+  }
+
+  // Marca de que la contraseña ya se mandó por WhatsApp al dueño.
+  // main.js la escribe tras mandarla, para no repetirla en cada arranque.
+  function passwordSentFile() {
+    return path.join(global.authFile || './MysticSession', 'web-password-sent.txt');
   }
 
   function getPassword() {
@@ -548,10 +556,15 @@ function connect(conn, PORT) {
   setInterval(broadcastStatus, 10000);
 
   server.listen(PORT, () => {
-    const { password, fromEnv, generated } = getPassword();
-    console.log('[ ℹ️ ] Panel del bot en el puerto', PORT);
-    // Se muestra en cada arranque para que siempre se pueda recuperar.
-    if (!fromEnv) console.log('[ ℹ️ ] Contraseña del panel:', password, generated ? '(se generó sola, guárdala)' : '');
+    const { password, fromEnv } = getPassword();
+    // Arranque limpio: el puerto y la contraseña ya no salen en la
+    // consola. La contraseña se manda por WhatsApp al dueño principal
+    // (main.js, al conectar el bot) la primera vez que hace falta: si
+    // viene de WEB_PASSWORD el dueño ya la sabe; si está en el archivo
+    // y nunca se ha mandado (no hay marca en web-password-sent.txt),
+    // main.js la manda y escribe la marca.
+    global.panelPassword = fromEnv ? null : password;
+    global.panelPasswordNotify = !fromEnv && !fs.existsSync(passwordSentFile());
     logActivity('Panel web iniciado en el puerto ' + PORT + '.');
   });
 
