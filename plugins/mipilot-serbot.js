@@ -40,18 +40,32 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
     if (args[1]) args[1] = args[1].replace('--code', '').trim();
   }
 
+  // Clave del último QR enviado: cada QR nuevo borra el anterior
+  // (ya expiró y no sirve), para no llenar el chat de QR viejos.
+  let lastQRKey = null;
+  const deleteLastQR = async () => {
+    if (!lastQRKey) return;
+    try {
+      await parentw.sendMessage(m.chat, { delete: lastQRKey });
+    } catch {}
+    lastQRKey = null;
+  };
+
   await connectSubBot({
     number: uniqid,
     useCode,
     token: args[0] || null,
     emit: async (event) => {
       switch (event.type) {
-        case 'qr':
-          await parentw.sendMessage(m.chat, {
+        case 'qr': {
+          await deleteLastQR();
+          const sent = await parentw.sendMessage(m.chat, {
             image: await qrcode.toBuffer(event.qr, { scale: 8 }),
             caption: tradutor.texto3 + tradutor.texto5,
           }, { quoted: m });
+          lastQRKey = sent?.key || null;
           break;
+        }
         case 'code-requested':
           await parentw.sendMessage(m.chat, { text: tradutor.texto4 + tradutor.texto5 }, { quoted: m });
           break;
@@ -71,7 +85,12 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
         case 'closed': {
           const retries = event.retries || 0;
           let text = null;
-          if (event.kind === 'retries-exhausted') text = tradutor.texto8;
+          if (event.kind === 'qr-expired') {
+            // Se acabó el tiempo del QR: el último QR también expiró,
+            // se borra para no dejar un QR inservible en el chat.
+            await deleteLastQR();
+            text = tradutor.texto20;
+          } else if (event.kind === 'retries-exhausted') text = tradutor.texto8;
           else if (event.kind === 'bad-session') text = tradutor.texto9;
           else if (event.kind === 'logged-out') text = tradutor.texto14;
           else if (event.kind === 'replaced') text = tradutor.texto13 + usedPrefix + command;

@@ -4933,7 +4933,8 @@
     "*[❗] Conectado com sucesso!! Para conectar novamente use ",
     "*"
    ],
-   "texto19": "*[❗] Você já está conectado, seja paciente, as mensagens estão carregando...*\n\n*—◉ Para deixar de ser Bot você pode usar:*\n*◉ #deletebot*\n*—◉ Para ser Bot novamente e escanear o código QR você pode usar:*\n*◉* "
+   "texto19": "*[❗] Você já está conectado, seja paciente, as mensagens estão carregando...*\n\n*—◉ Para deixar de ser Bot você pode usar:*\n*◉ #deletebot*\n*—◉ Para ser Bot novamente e escanear o código QR você pode usar:*\n*◉* ",
+   "texto20": "*[❗] O tempo para escanear o código QR acabou (3 tentativas). Use *.serbot* novamente para gerar um novo.*"
   }
  },
  "handler": {

@@ -70,6 +70,7 @@ const BOT_SETTINGS = [
 
 const CLOSED_MESSAGES = {
   'retries-exhausted': 'Se agotaron los reintentos de conexión (3).',
+  'qr-expired': 'Se agotó el tiempo para escanear el QR (3 intentos).',
   'bad-session': 'Sesión inválida, se borró y hay que vincular de nuevo.',
   'logged-out': 'Sesión cerrada desde el teléfono, hay que vincular de nuevo.',
   'replaced': 'La sesión se abrió en otro lado (conexión reemplazada).',
@@ -265,6 +266,7 @@ function connect(conn, PORT) {
     if (kind === 'bad-session') return { status: 'error', reason: 'Sesión inválida' };
     if (kind === 'replaced') return { status: 'error', reason: 'Conexión reemplazada' };
     if (kind === 'retries-exhausted') return { status: 'error', reason: 'Se agotaron los reintentos' };
+    if (kind === 'qr-expired') return { status: 'error', reason: 'Tiempo del QR agotado (3 intentos)' };
     if (kind === 'closed' || kind === 'lost' || kind === 'timeout') return { status: 'connecting', reason: 'Reintentando conectar...' };
     return { status: 'error', reason: CLOSED_MESSAGES[kind] || CLOSED_MESSAGES.unknown };
   }
@@ -394,7 +396,7 @@ function connect(conn, PORT) {
       setSubBotState(number, statusFromClosedKind(event.kind));
       if (sessionId) {
         io.emit('subbot-error', { sessionId, message: CLOSED_MESSAGES[event.kind] || CLOSED_MESSAGES.unknown });
-        if (['bad-session', 'logged-out', 'replaced', 'retries-exhausted', 'stopped'].includes(event.kind)) connectSessions.delete(sessionId);
+        if (['bad-session', 'logged-out', 'replaced', 'retries-exhausted', 'stopped', 'qr-expired'].includes(event.kind)) connectSessions.delete(sessionId);
       }
       broadcastStatus();
     }

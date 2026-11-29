@@ -4933,7 +4933,8 @@
     "*[❗] Connected successfully!! To connect again use ",
     "*"
    ],
-   "texto19": "*[❗] You are already connected, be patient, the messages are loading...*\n\n*—◉ To stop being a Bot you can use:*\n*◉ #deletebot*\n*—◉ To become a Bot again and rescan the QR code you can use:*\n*◉* "
+   "texto19": "*[❗] You are already connected, be patient, the messages are loading...*\n\n*—◉ To stop being a Bot you can use:*\n*◉ #deletebot*\n*—◉ To become a Bot again and rescan the QR code you can use:*\n*◉* ",
+   "texto20": "*[❗] The time to scan the QR code ran out (3 attempts). Use *.serbot* again to generate a new one.*"
   }
  },
  "handler": {
