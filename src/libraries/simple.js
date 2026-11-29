@@ -2180,6 +2180,25 @@ export function smsg(conn, m, hasParent) {
     try {
         m = M.fromObject(m);
         m.conn = conn;
+        // LID (Baileys 7): desde WhatsApp Web/Escritorio el remoteJid del
+        // chat privado llega como LID (...@lid) y desde el celular como PN
+        // (...@s.whatsapp.net). Se normaliza al PN (cuando el mapeo LID lo
+        // conoce) para que la clave, el chat y las respuestas citadas usen
+        // siempre el mismo JID. Si no, la respuesta citada lleva un
+        // remoteJid (LID) distinto al destino (PN) y Baileys pone
+        // contextInfo.remoteJid = LID, con lo que el mensaje no llega (o
+        // no se ve en la web). El LID original queda en remoteJidAlt.
+        // Los grupos (@g.us) y status@broadcast no se tocan.
+        try {
+            const rawRemote = m.key?.remoteJid;
+            if (rawRemote && typeof rawRemote === 'string' && rawRemote.endsWith('@lid')) {
+                const resolved = conn?.resolveUser?.(rawRemote)?.jid;
+                if (resolved && resolved !== rawRemote) {
+                    if (!m.key.remoteJidAlt) m.key.remoteJidAlt = rawRemote;
+                    m.key.remoteJid = resolved;
+                }
+            }
+        } catch {}
         let protocolMessageKey;
         if (m.message) {
             if (m.mtype == "protocolMessage" && m.msg?.key) {
@@ -3081,4 +3100,5 @@ export function serialize() {
     function nullish(args) {
         return !(args !== null && args !== undefined);
     }
+
 
