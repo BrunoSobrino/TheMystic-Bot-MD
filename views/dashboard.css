@@ -17,6 +17,7 @@ a{color:inherit}
 .app-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:var(--hdr-h);padding:calc(8px + env(safe-area-inset-top,0px)) 16px 8px;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px}
 .brand h1{font-size:1.05rem}
+.lang-picker select{width:auto;min-width:0;margin:0;padding:8px 10px;border-radius:10px;font-size:.85rem;font-weight:600}
 .logo{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:var(--acc);color:var(--acc-ink)}
 .logo .ic{width:20px;height:20px}
 .net{position:sticky;top:var(--hdr-h);z-index:19;margin:0;padding:8px 16px;text-align:center;font-size:.88rem;font-weight:600;background:var(--warn-s);color:var(--warn)}
