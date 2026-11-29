@@ -1,4 +1,5 @@
 import fs from "fs"
+import { setSubBotStopped } from "../src/libraries/subbot.js"
 
 
 async function handler(m, {conn, usedPrefix}) {
@@ -22,6 +23,12 @@ async function handler(m, {conn, usedPrefix}) {
    try {
       if (typeof conn.end === 'function') await conn.end();
       else conn.ws.close();
+   } catch {}
+   // Recordar la decisión: se marca la sesión como detenida para que
+   // el arranque automático no la vuelva a conectar al reiniciar el
+   // bot. Al reconectar (.serbot o desde el panel) la marca se borra.
+   try {
+      setSubBotStopped(conn.user?.jid, true);
    } catch {}
 }
 handler.command = handler.help = ['stop', 'byebot'];
