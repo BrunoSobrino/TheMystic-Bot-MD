@@ -24,7 +24,7 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
 };
 
 handler.help = ['image'];
-handler.tags = ['internet', 'tools'];
+handler.tags = ['internet'];
 handler.command = ['imagen', 'gimage', 'image'];
 
 export default handler;
