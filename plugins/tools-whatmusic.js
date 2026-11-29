@@ -83,6 +83,8 @@ const handler = async (m, { conn }) => {
 };
 
 handler.command = /^(quemusica|quemusicaes|whatmusic|shazam)$/i;
+handler.help = ['quemusica', 'quemusicaes', 'whatmusic', 'shazam'];
+handler.tags = ['tools'];
 export default handler;
 
 async function getUniqueFileName(basePath, extension) {
