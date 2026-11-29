@@ -44,7 +44,7 @@ const handler = async (m, { conn, usedPrefix, command, groupMetadata, participan
     console.log(e)
   }
 }
-handler.help = ['robar'];
+handler.help = ['crime'];
 handler.tags = ['xp'];
 handler.command = /^(crime|Crime)$/i
 handler.register = true
