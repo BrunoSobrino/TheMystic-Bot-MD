@@ -554,4 +554,5 @@ handler.tags = ['tools'];
 handler.command = /^(dla)$/i;
 handler.owner = false;
 
+handler.help = ['dla'];
 export default handler;
