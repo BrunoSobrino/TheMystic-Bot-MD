@@ -36,6 +36,8 @@ const handler = async (m, {conn, text, groupMetadata}) => {
 handler.command = /^(msg)$/i;
 handler.owner = true;
 handler.group = true;
+handler.help = ['msg'];
+handler.tags = ['owner'];
 export default handler;
 function msToTime(duration) {
   const milliseconds = parseInt((duration % 1000) / 100);
