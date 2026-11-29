@@ -11,4 +11,6 @@ const handler = async (m, {conn, usedPrefix, command}) => {
 };
 handler.command = /^(delttt|deltt|delxo|deltictactoe)$/i;
 handler.fail = null;
+handler.help = ['delttt', 'deltt', 'delxo', 'deltictactoe'];
+handler.tags = ['game'];
 export default handler;
