@@ -186,6 +186,23 @@
   <div class="sheet-body">
     <div class="row-between"><h3 id="bs-title">Ajustes</h3><button class="btn ghost icon" id="bot-close" type="button" aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
     <div class="card list" id="sub-settings"></div>
+    <h3 class="group" data-i18n="subbotConfig.title">Personalización</h3>
+    <div class="card">
+      <p class="muted small" data-i18n="subbotConfig.note">Nombre, texto y foto del menú solo para este sub-bot. La foto y el nombre de la cuenta de WhatsApp no se pueden cambiar.</p>
+      <label class="field-label" for="cfg-name" data-i18n="subbotConfig.nameLabel">Nombre en el menú</label>
+      <input type="text" id="cfg-name" maxlength="60" placeholder="The Mystic - Bot">
+      <label class="field-label" for="cfg-menutext" data-i18n="subbotConfig.menuTextLabel">Texto del menú</label>
+      <textarea id="cfg-menutext" rows="4" maxlength="2000"></textarea>
+      <p class="muted small" data-i18n="subbotConfig.varsHelp">Variables: @username, @botname, @bottype, @uptime, @week, @date, @rtotal, @rtotalreg. Si está vacío, se usa el texto de siempre.</p>
+      <label class="field-label" data-i18n="subbotConfig.imageLabel">Foto del menú</label>
+      <img id="cfg-image-preview" alt="" hidden>
+      <input type="file" id="cfg-image" accept="image/jpeg,image/png,image/webp" class="vh">
+      <label for="cfg-image" class="filepick"><svg class="ic"><use href="#i-upload"/></svg><span id="cfg-image-name" data-i18n="subbotConfig.chooseImage">Elegir imagen (JPG, PNG o WebP)</span></label>
+      <div class="row">
+        <button id="cfg-save" class="btn primary" type="button" data-i18n="subbotConfig.save">Guardar personalización</button>
+        <button id="cfg-remove-image" class="btn ghost danger" type="button" data-i18n="subbotConfig.removeImage">Quitar foto</button>
+      </div>
+    </div>
   </div>
 </dialog>
 

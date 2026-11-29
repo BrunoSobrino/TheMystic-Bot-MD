@@ -4937,6 +4937,20 @@
    ],
    "texto19": "*[❗] Vous êtes déjà connecté, soyez patient, les messages sont en cours de chargement...*\n\n*—◉ Pour arrêter d'être un Bot, vous pouvez utiliser :*\n*◉ #deletebot*\n*—◉ Pour redevenir un Bot et scanner à nouveau le code QR, vous pouvez utiliser :*\n*◉* ",
    "texto20": "*[❗] Le temps pour scanner le code QR est écoulé (3 tentatives). Utilisez *.serbot* à nouveau pour en générer un nouveau.*"
+  },
+  "mipilot_subbotconfig": {
+   "texto1": "Utilisez :\n*.setbotname <nom>* — nom dans le menu\n*.delbotname* — le retirer\n*.setmenutext <texte>* — texte de menu personnalisé\n*.delmenutext* — le retirer\n*.setmenuimg* — répondez à une image pour en faire la photo du menu\n*.delmenuimg* — retirer la photo\n*.mybot* — voir votre configuration",
+   "texto2": "Cela ne fonctionne que sur un sous-bot, pas sur le bot principal.",
+   "texto3": "Nom du bot enregistré : *@name*. Il s’affiche ainsi dans le menu.",
+   "texto4": "Nom retiré. Le menu affiche de nouveau celui par défaut.",
+   "texto5": "Texte du menu enregistré. Il s’affiche ainsi dans le menu.",
+   "texto6": "Texte du menu retiré. Le menu affiche de nouveau celui par défaut.",
+   "texto7": "Photo du menu enregistrée. Elle s’affiche dans le menu.",
+   "texto8": "Photo du menu retirée. Le menu affiche de nouveau celle par défaut.",
+   "texto9": "Répondez à une image avec *.setmenuimg* pour en faire la photo du menu.",
+   "texto10": "*Configuration de ton sous-bot :*\n\n*Nom :* @name\n*Texte du menu :* @menutext\n*Photo du menu :* @menuimg",
+   "texto11": "Ce sous-bot n’a encore rien de personnalisé. Utilisez *.setbotname*, *.setmenutext* ou *.setmenuimg* pour le changer.",
+   "texto12": "[ ❌ ] Impossible d’enregistrer la photo :"
   }
  },
  "handler": {

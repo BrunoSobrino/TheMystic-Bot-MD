@@ -56,6 +56,18 @@ const handler = async (m, { conn, usedPrefix, __dirname, isPrems }) => {
         const botType = isSubBot
             ? (tradutor.bot_type_sub || 'Sub-bot') + (botNumber ? ' • +' + botNumber : '')
             : (tradutor.bot_type_main || 'Bot principal');
+
+        // Personalización por sub-bot (Serbot Fase 3): nombre, texto e
+        // imagen del menú propios, sin afectar al principal ni a los
+        // demás sub-bots. La config vive en ./jadibts/<número>/.
+        let subConfig = null;
+        if (isSubBot) {
+            try {
+                const { getSubBotConfig } = await import('../src/libraries/subbotConfig.js');
+                subConfig = getSubBotConfig(botNumber);
+            } catch {}
+        }
+        const botName = subConfig?.name || '𝐓𝐡𝐞 𝐌𝐲𝐬𝐭𝐢𝐜 - 𝐁𝐨𝐭';
         const rtotalreg = Object.values(global.db.data.users).filter(user => user.registered == true).length;
         const rtotal = Object.keys(global.db.data.users).length || '0';
 
@@ -258,7 +270,7 @@ const handler = async (m, { conn, usedPrefix, __dirname, isPrems }) => {
         let joincount = user.joincount ? user.joincount : 0;
 
         const defaultMenu = {
-            before: (tradutor.menu_header || '')
+            before: (subConfig?.menuText || tradutor.menu_header || '')
                 .replace('@username', username)
                 .replace('@author', global.author || 'Desconocido')
                 .replace('@owner', global.owner?.[0]?.[0] || '000000000000')
@@ -266,6 +278,7 @@ const handler = async (m, { conn, usedPrefix, __dirname, isPrems }) => {
                 .replace('@date', date)
                 .replace('@uptime', uptime)
                 .replace('@bottype', botType)
+                .replace('@botname', botName)
                 .replace('@rtotal', rtotal)
                 .replace('@rtotalreg', rtotalreg),
             
@@ -404,6 +417,15 @@ const handler = async (m, { conn, usedPrefix, __dirname, isPrems }) => {
         const imageMap = {'es': global.imagen1, 'en': global.imagen4, 'ar': global.imagen5 };
         
         pp = imageMap[idioma.toLowerCase()] || global.imagen1;
+        // Imagen propia del sub-bot (Serbot Fase 3): si tiene una,
+        // el menú sale con esa foto en vez de la del bot principal.
+        if (subConfig?.menuImage) {
+            try {
+                const { getSubBotMenuImage } = await import('../src/libraries/subbotConfig.js');
+                const custom = getSubBotMenuImage(botNumber);
+                if (custom) pp = custom;
+            } catch {}
+        }
 
         await conn.sendMessage(m.chat, { image: pp , caption: text.trim(), mentions: [m.sender] }, { quoted: m });
     } catch (e) {
