@@ -4886,13 +4886,15 @@
    ]
   },
   "sticker_audiosticker": {
-   "texto1": "Répondez à une vidéo avec *.audiosticker* pour la transformer en sticker animé avec son (max 10 s). Vous pouvez aussi envoyer une photo avec la commande puis envoyer l'audio ou le message vocal.",
+   "texto1": "Répondez à une vidéo avec *.audiosticker* pour la transformer en sticker animé avec son (max 10 s). Vous pouvez aussi envoyer une photo avec la commande puis envoyer l'audio ou le message vocal, ou l'inverse : un audio avec la commande puis la photo.",
    "texto2": "Photo enregistrée. Envoyez maintenant l'audio ou le message vocal dans ce chat (vous avez 60 secondes). Pour annuler, tapez *.audiosticker cancelar*.",
    "texto5": "Impossible de créer le sticker : ",
-   "texto6": "Aucune session active. Envoyez d'abord une photo avec *.audiosticker* puis l'audio.",
+   "texto6": "Aucune session active. Envoyez une photo avec *.audiosticker* puis l'audio, ou un audio avec *.audiosticker* puis la photo.",
    "texto7": "Temps écoulé (60 s). Renvoyez la photo avec *.audiosticker*.",
    "texto8": "Session annulée.",
-   "texto9": "Impossible d'ajouter le son, je vous envoie le sticker normal."
+   "texto9": "Impossible d'ajouter le son, je vous envoie le sticker normal.",
+   "texto10": "Audio enregistré. Envoyez maintenant la photo avec *.audiosticker* (vous avez 60 secondes). Pour annuler, tapez *.audiosticker cancelar*.",
+   "texto11": "Temps écoulé (60 s). Renvoyez l'audio avec *.audiosticker*."
   },
   "mipilot_serbot": {
    "texto1": "*[❗] Cette commande est désactivée par le propriétaire actuel du Bot.*",
