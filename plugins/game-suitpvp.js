@@ -35,4 +35,6 @@ const handler = async (m, { conn, usedPrefix, text }) => {
 handler.command = /^(pvp|suit(pvp)?)$/i;
 handler.group = true;
 handler.game = true;
+handler.help = ['pvp', 'suitpvp', 'suit'];
+handler.tags = ['game'];
 export default handler;
