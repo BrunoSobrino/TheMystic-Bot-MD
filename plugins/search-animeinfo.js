@@ -38,4 +38,6 @@ ${tradutor.texto2[15]} ${resultes2.text}`;
   }
 };
 handler.command = /^(anime|animeinfo)$/i;
+handler.help = ['anime', 'animeinfo'];
+handler.tags = ['search'];
 export default handler;
