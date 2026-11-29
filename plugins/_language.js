@@ -86,6 +86,7 @@ try {
 }
  // Fim 
  } catch (error) {
+   import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
  console.log(error);
  global.db.data.users[m.sender].language = 'es'
  global.db.data.chats[m.chat].language = 'es'
