@@ -1,5 +1,12 @@
 import TicTacToe from '../src/libraries/tictactoe.js';
 
+// Número limpio para mostrar y comparar: quita el dominio y el sufijo LID (:5).
+// Sin esto, un JID LID (5219833079450:5@lid) se muestra como @5219833079450:5
+// y la comparación con el número de teléfono falla.
+const num = (j) => String(j ?? '').split('@')[0].split(':')[0];
+const sameUser = (a, b) => { const n = num(a); return n !== '' && n === num(b); };
+
+
 const handler = async (m, {conn, usedPrefix, command, text}) => {
   const datas = global
   const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
@@ -7,7 +14,7 @@ const handler = async (m, {conn, usedPrefix, command, text}) => {
   const tradutor = _translate.plugins.game_ttt
 
   conn.game = conn.game ? conn.game : {};
-  if (Object.values(conn.game).find((room) => room.id.startsWith('tictactoe') && [room.game.playerX, room.game.playerO].includes(m.sender))) throw tradutor.texto6;
+  if (Object.values(conn.game).find((room) => room.id.startsWith('tictactoe') && [room.game.playerX, room.game.playerO].some((p) => sameUser(p, m.sender)))) throw tradutor.texto6;
   if (!text) throw `${tradutor.texto1[0]}\n*◉ ${usedPrefix + command} ${tradutor.texto1[1]}`;
   let room = Object.values(conn.game).find((room) => room.state === 'WAITING' && (text ? room.name === text : true));
   if (room) {
@@ -33,14 +40,14 @@ const handler = async (m, {conn, usedPrefix, command, text}) => {
     const str = `
 🎮 𝐓𝐑𝐄𝐒 𝐄𝐍 𝐑𝐀𝐘𝐀 🎮
 
-❎ = @${room.game.playerX.split('@')[0]}
-⭕ = @${room.game.playerO.split('@')[0]}
+❎ = @${num(room.game.playerX)}
+⭕ = @${num(room.game.playerO)}
 
         ${arr.slice(0, 3).join('')}
         ${arr.slice(3, 6).join('')}
         ${arr.slice(6).join('')}
 
-${tradutor.texto4} @${room.game.currentTurn.split('@')[0]}
+${tradutor.texto4} @${num(room.game.currentTurn)}
 `.trim();
     if (room.x !== room.o) await conn.sendMessage(room.x, {text: str, mentions: conn.parseMention(str)}, {quoted: m});
     await conn.sendMessage(room.o, {text: str, mentions: conn.parseMention(str)}, {quoted: m});

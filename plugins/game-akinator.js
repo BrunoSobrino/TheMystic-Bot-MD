@@ -1,6 +1,10 @@
 import fetch from 'node-fetch';
 import translate from '@vitalets/google-translate-api';
 
+// Número limpio para mostrar: quita el dominio y el sufijo LID (:5).
+// Sin esto, un JID LID (5219833079450:5@lid) se muestra como @5219833079450:5.
+const num = (j) => String(j ?? '').split('@')[0].split(':')[0];
+
 const handler = async (m, {conn, usedPrefix, command, text}) => {
   const datas = global
   const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
@@ -30,7 +34,7 @@ const handler = async (m, {conn, usedPrefix, command, text}) => {
       aki.progression = progression;
       aki.step = step;
       const resultes2 = await translate(question, {to: 'es', autoCorrect: false});
-      let txt = `${tradutor.texto5[0]} @${m.sender.split('@')[0]}*\n${tradutor.texto5[1]} ${resultes2.text}*\n\n`;
+      let txt = `${tradutor.texto5[0]} @${num(m.sender)}*\n${tradutor.texto5[1]} ${resultes2.text}*\n\n`;
       txt += tradutor.texto5[2] 
       txt += tradutor.texto5[3] 
       txt += tradutor.texto5[4]

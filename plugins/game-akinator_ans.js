@@ -3,6 +3,10 @@ import fetch from 'node-fetch';
 
 import translate from '@vitalets/google-translate-api';
 
+// Número limpio para mostrar: quita el dominio y el sufijo LID (:5).
+// Sin esto, un JID LID (5219833079450:5@lid) se muestra como @5219833079450:5.
+const num = (j) => String(j ?? '').split('@')[0].split(':')[0];
+
 export async function before(m) {
   const datas = global
   const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
@@ -35,7 +39,7 @@ export async function before(m) {
       aki.soal = null;
     } else {
       const resultes = await translate(`${anu.question}`, {to: 'es', autoCorrect: true});
-      soal = await this.sendMessage(m.chat, {text: `${tradutor.texto6[0]} ${anu.step} (${anu.progression.toFixed(2)} %)*\n\n${tradutor.texto6[1]} @${m.sender.split('@')[0]}*\n${tradutor.texto6[2]} ${resultes.text}*\n\n${teks}`, mentions: [m.sender]}, {quoted: m});
+      soal = await this.sendMessage(m.chat, {text: `${tradutor.texto6[0]} ${anu.step} (${anu.progression.toFixed(2)} %)*\n\n${tradutor.texto6[1]} @${num(m.sender)}*\n${tradutor.texto6[2]} ${resultes.text}*\n\n${teks}`, mentions: [m.sender]}, {quoted: m});
       aki.soal = soal;
       aki.step = anu.step;
       aki.progression = anu.progression;
