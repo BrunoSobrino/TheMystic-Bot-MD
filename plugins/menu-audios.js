@@ -95,6 +95,8 @@ const handler = async (m, {conn, usedPrefix, usedPrefix: _p, __dirname, text, is
 handler.command = /^(menu2|audios|menú2|memu2|menuaudio|menuaudios|memuaudios|memuaudio|audios|keyaudio|keyaudios)$/i;
 handler.exp = 50;
 handler.fail = null;
+handler.help = ['menu2', 'audios', 'menú2', 'memu2', 'menuaudio', 'menuaudios', 'memuaudios', 'memuaudio', 'keyaudio', 'keyaudios'];
+handler.tags = ['info'];
 export default handler;
 function clockString(ms) {
   const h = isNaN(ms) ? '--' : Math.floor(ms / 3600000);
