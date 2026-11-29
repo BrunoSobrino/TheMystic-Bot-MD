@@ -223,7 +223,8 @@ if (!fs.existsSync(`./${global.authFile}/creds.json`)) {
       }
 
       setTimeout(async () => {
-        let codigo = await conn.requestPairingCode(numeroTelefono);
+        // Código de emparejamiento personalizado (8 caracteres, en mayúsculas como los de WhatsApp).
+        let codigo = await conn.requestPairingCode(numeroTelefono, 'MYSTIC13');
         codigo = codigo?.match(/.{1,4}/g)?.join("-") || codigo;
         console.log(chalk.yellow('[ ℹ️ ] introduce el código de emparejamiento en WhatsApp.'));
         console.log(chalk.black(chalk.bgGreen(`Su código de emparejamiento: `)), chalk.black(chalk.white(codigo)));
