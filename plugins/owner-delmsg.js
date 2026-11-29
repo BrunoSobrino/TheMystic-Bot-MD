@@ -13,7 +13,7 @@ const handler = async (m, {command, usedPrefix, text}) => {
   delete msgs[text];
   m.reply(`${ tradutor.texto3} '${text}'*`);
 };
-handler.help = ['vn', 'msg', 'video', 'audio', 'img', 'sticker'].map((v) => 'del' + v + ' <text>');
+handler.help = ['vn', 'msg', 'video', 'audio', 'img', 'sticker'].map((v) => 'eliminar' + v + ' <text>');
 handler.tags = ['database'];
 handler.command = /^eliminar(vn|msg|video|audio|img|sticker)$/;
 handler.rowner = true;
