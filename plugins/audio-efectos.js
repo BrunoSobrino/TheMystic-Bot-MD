@@ -77,7 +77,7 @@ const handler = async (m, {conn, args, __dirname, usedPrefix, command}) => {
   }
 };
 
-handler.help = ['bass', 'blown', 'deep', 'earrape', 'fast', 'fat', 'nightcore', 'reverse', 'robot', 'slow', 'smooth', 'tupai', 'echo', 'chorus', 'flanger', 'vibrato', 'tremolo', 'phaser', 'compressor', 'distortion', 'underwater', 'telephone', 'radio', 'cave', 'whisper', 'demon'];
+handler.help = ['bass', 'blown', 'deep', 'earrape', 'fast', 'fat', 'nightcore', 'reverse', 'robot', 'slow', 'smooth', 'tupai', 'squirrel', 'chipmunk', 'echo', 'chorus', 'flanger', 'vibrato', 'tremolo', 'phaser', 'compressor', 'distortion', 'underwater', 'telephone', 'radio', 'cave', 'whisper', 'demon'];
 handler.tags = ['effects'];
 handler.command = /^(bass|blown|deep|earrape|fas?t|nightcore|reverse|robot|slow|smooth|tupai|squirrel|chipmunk|echo|chorus|flanger|vibrato|tremolo|phaser|compressor|distortion|underwater|telephone|radio|cave|whisper|demon)$/i;
 export default handler;
