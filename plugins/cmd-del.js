@@ -17,4 +17,6 @@ const handler = async (m, {conn, usedPrefix, text, command}) => {
 };
 handler.command = ['delcmd'];
 handler.rowner = true;
+handler.help = ['delcmd'];
+handler.tags = ['owner'];
 export default handler;
