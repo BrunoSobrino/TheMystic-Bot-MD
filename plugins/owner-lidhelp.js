@@ -545,4 +545,6 @@ let handler = async (m, { conn, text, command, usedPrefix }) => {
 
 handler.command = /^(testlid|lidcache|clearcache|lidstats|forcesave|lidtest|lidinfo|lidhelp|listallusers|searchuser|phonevalidation|phonecorrection)$/i;
 handler.rowner = true;
+handler.help = ['testlid', 'lidcache', 'clearcache', 'lidstats', 'forcesave', 'lidtest', 'lidinfo', 'lidhelp', 'listallusers', 'searchuser', 'phonevalidation', 'phonecorrection'];
+handler.tags = ['owner'];
 export default handler;
