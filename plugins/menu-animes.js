@@ -91,6 +91,8 @@ const handler = async (m, {conn, usedPrefix, usedPrefix: _p, __dirname, text, is
 handler.command = /^(animes|menuanimes)$/i;
 handler.exp = 50;
 handler.fail = null;
+handler.help = ['animes', 'menuanimes'];
+handler.tags = ['info'];
 export default handler;
 function clockString(ms) {
   const h = isNaN(ms) ? '--' : Math.floor(ms / 3600000);
