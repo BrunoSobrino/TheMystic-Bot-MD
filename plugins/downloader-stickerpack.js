@@ -24,5 +24,7 @@ const handler = async (m, {conn, text, usedPrefix, command}) => {
   }
 };
 handler.command = /^stickerpack$/i;
+handler.help = ['stickerpack'];
+handler.tags = ['downloader'];
 export default handler;
 // const delay = time => new Promise(res => setTimeout(res, time))
