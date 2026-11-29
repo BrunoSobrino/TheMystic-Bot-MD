@@ -24,4 +24,6 @@ const handler = async (m, {text, usedPrefix, command, conn}) => {
   }
 };
 handler.command = ['stickersearch2', 'searchsticker2', 'stickerssearch2', 'searchstickers2'];
+handler.help = ['stickersearch2', 'searchsticker2', 'stickerssearch2', 'searchstickers2'];
+handler.tags = ['search'];
 export default handler;
