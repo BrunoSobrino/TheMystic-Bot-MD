@@ -276,6 +276,13 @@ export async function handler(chatUpdate) {
             }
           }*/
           const md5c = m.plugin ? fs.readFileSync('./plugins/' + m.plugin) : null;
+          // Reporte de errores al panel web (Fase 4): antes se mandaba a
+          // themysticbot.cloud:2083 (servidor muerto); ahora queda en el
+          // panel, sección Errores. Nunca rompe el bot si falla.
+          try {
+            const { reportError } = await import('./src/libraries/errorReport.js');
+            reportError({ bot: conn.user?.id, plugin: m.plugin || name, command: m.text, user: m.sender, chat: m.chat, message: format(e), stack: e?.stack || null });
+          } catch {}
           /*fetch('https://themysticbot.cloud:2083/error', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -499,6 +506,13 @@ ${tradutor.texto1[1]} ${messageNumber}/3
             for (const key of Object.values(global.APIKeys)) {
               text = text.replace(new RegExp(str2Regex(key), 'g'), '#HIDDEN#');
             }
+            // Reporte de errores al panel web (Fase 4): antes se mandaba a
+            // themysticbot.cloud:2083 (servidor muerto); ahora queda en el
+            // panel, sección Errores. Nunca rompe el bot si falla.
+            try {
+              const { reportError } = await import('./src/libraries/errorReport.js');
+              reportError({ bot: conn.user?.id, plugin: m.plugin, command: `${usedPrefix}${command} ${args.join(' ')}`.trim(), user: m.sender, chat: m.chat, message: text, stack: e?.stack || null });
+            } catch {}
             if (e.name) {
               /* for (const [jid] of global.reportes_solicitudes.filter(([number]) => number)) {
                 const data = (await conn.onWhatsApp(jid))[0] || {};
