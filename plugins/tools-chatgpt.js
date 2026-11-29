@@ -81,6 +81,7 @@ let handler = async (m, { conn, args, usedPrefix, command, text }) => {
         m.reply(result);
         
     } catch (error) {
+      import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
         console.error('Error completo:', error);
         m.reply(tradutor?.texto4);
     }
