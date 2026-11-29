@@ -11,6 +11,7 @@ const handler = async (m, {conn, isAdmin}) => {
   try {
     await conn.groupParticipantsUpdate(m.chat, [m.sender], 'promote');
   } catch {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, null)).catch(() => {});
     await m.reply(tradutor.texto2);
   }
 };
