@@ -33,4 +33,6 @@ const handler = async (m, {args, usedPrefix, command}) => {
   }
 };
 handler.command = /^(translate|traducir|trad)$/i;
+handler.help = ['translate', 'traducir', 'trad'];
+handler.tags = ['tools'];
 export default handler;
