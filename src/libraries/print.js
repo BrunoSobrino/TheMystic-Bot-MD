@@ -53,6 +53,12 @@ export default async function(m, conn = { user: {} }) {
   if (img) console.log(img.trimEnd());
 
   if (typeof m.text === 'string' && m.text) {
+    // Los comandos (mensajes que empiezan con el prefijo del bot) se
+    // muestran en amarillo para distinguirlos de los mensajes normales.
+    const prefixRe = global.prefix instanceof RegExp
+      ? new RegExp(global.prefix.source, (global.prefix.flags || '').replace('g', ''))
+      : /^[#!/.]/;
+    const isCommand = prefixRe.test(m.text.trim());
     let log = m.text.replace(/\u200e+/g, '');
     
     let mdRegex = /(?<=(?:^|[\s\n])\S?)(?:([*_~`])(?!`)(.+?)\1|```((?:.|[\n\r])+?)```|`([^`]+?)`)(?=\S?(?:[\s\n]|$))/g;
@@ -106,7 +112,7 @@ export default async function(m, conn = { user: {} }) {
       }
     }
 
-    console.log(log);
+    console.log(isCommand ? chalk.yellow(log) : log);
   }
 
   if (m.messageStubParameters) {
