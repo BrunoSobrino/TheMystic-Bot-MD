@@ -28,7 +28,6 @@ export const chats = { // i want to assign dick instead chats
         }
 
 export const setttings = { // yk the drill 
-          self: false,
           autoread: false,
           autoread2: false,
           restrict: false,
