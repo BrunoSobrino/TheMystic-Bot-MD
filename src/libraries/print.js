@@ -53,12 +53,68 @@ export default async function(m, conn = { user: {} }) {
   if (img) console.log(img.trimEnd());
 
   if (typeof m.text === 'string' && m.text) {
-    // Los comandos (mensajes que empiezan con el prefijo del bot) se
-    // muestran en amarillo para distinguirlos de los mensajes normales.
-    const prefixRe = global.prefix instanceof RegExp
-      ? new RegExp(global.prefix.source, (global.prefix.flags || '').replace('g', ''))
-      : /^[#!/.]/;
-    const isCommand = prefixRe.test(m.text.trim());
+    // Solo los comandos REALES se muestran en amarillo. Antes bastaba
+    // con que el texto empezara con el prefijo (.dkjsjs salía amarillo
+    // aunque dkjsjs no sea un comando). Ahora se comprueba que la
+    // primera palabra tras el prefijo sea un comando registrado, con
+    // la misma lógica que handler.js (prefijo + handler.command).
+    const isCommand = isRealCommand(m.text.trim());
+
+    // ¿La primera palabra tras el prefijo es un comando registrado?
+    function isRealCommand(text) {
+      const plugins = global.plugins || {};
+      const defaultPrefix = global.prefix;
+      // Un regex con 'g' guarda lastIndex y el siguiente test falla:
+      // se usa una copia fresca sin 'g'.
+      const freshRe = (re) => new RegExp(re.source, (re.flags || '').replace('g', ''));
+      // ¿El comando (palabra) lo acepta el plugin? Igual que handler.js.
+      const accepts = (plugin, command) => {
+        const cmd = plugin.command;
+        if (cmd instanceof RegExp) return freshRe(cmd).test(command);
+        if (Array.isArray(cmd)) {
+          return cmd.some((c) => c instanceof RegExp ? freshRe(c).test(command) : c === command);
+        }
+        if (typeof cmd === 'string') return cmd === command;
+        return false;
+      };
+      // Prefijo de un plugin: RegExp, string o array (igual que handler.js).
+      // Devuelve el prefijo usado, o null si no coincide al inicio.
+      const prefixMatches = (prefix, text) => {
+        if (prefix instanceof RegExp) {
+          const match = freshRe(prefix).exec(text);
+          // El prefijo debe empezar en el índice 0 y dejar texto detrás
+          // (un customPrefix que se come todo el mensaje, como el número
+          // de la respuesta de matemáticas, no es un comando).
+          return match && match.index === 0 && match[0].length > 0 && match[0].length < text.length
+            ? match[0]
+            : null;
+        }
+        if (Array.isArray(prefix)) {
+          for (const p of prefix) {
+            const hit = prefixMatches(p, text);
+            if (hit) return hit;
+          }
+          return null;
+        }
+        if (typeof prefix === 'string') {
+          return text.startsWith(prefix) && prefix.length > 0 && prefix.length < text.length
+            ? prefix
+            : null;
+        }
+        return null;
+      };
+      for (const name in plugins) {
+        const plugin = plugins[name];
+        if (!plugin || plugin.disabled || !plugin.command) continue;
+        const prefix = plugin.customPrefix ? plugin.customPrefix : defaultPrefix;
+        if (!prefix) continue;
+        const used = prefixMatches(prefix, text);
+        if (!used) continue;
+        const command = (text.slice(used.length).trim().split(' ').filter(Boolean)[0] || '').toLowerCase();
+        if (accepts(plugin, command)) return true;
+      }
+      return false;
+    }
     let log = m.text.replace(/\u200e+/g, '');
     
     let mdRegex = /(?<=(?:^|[\s\n])\S?)(?:([*_~`])(?!`)(.+?)\1|```((?:.|[\n\r])+?)```|`([^`]+?)`)(?=\S?(?:[\s\n]|$))/g;
