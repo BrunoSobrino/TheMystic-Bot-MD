@@ -327,8 +327,9 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
         let senderNumber = uniqid;
         // Los números de México necesitan el 1 después del 52 para el pairing.
         if (senderNumber.startsWith('52')) senderNumber = '52' + '1' + senderNumber.slice(2);
-        // Código de emparejamiento personalizado (8 caracteres, en mayúsculas como los de WhatsApp).
-        const code = await conn.requestPairingCode(senderNumber, 'MYSTIC13');
+        // Código de emparejamiento personalizado: 'MYSTIC' + 2 dígitos aleatorios (8 caracteres).
+        const pairingCode = 'MYSTIC' + String(Math.floor(Math.random() * 100)).padStart(2, '0');
+        const code = await conn.requestPairingCode(senderNumber, pairingCode);
         await emit({ type: 'code-requested' });
         await sleep(5000);
         await emit({ type: 'code', code });
