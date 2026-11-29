@@ -9,59 +9,84 @@
 </head>
 <body>
 <header>
+  <button id="menu-btn" aria-label="Menú">☰</button>
   <h1>Panel del bot</h1>
   <a href="/logout" class="logout">Salir</a>
 </header>
+<nav id="sidebar">
+  <button data-section="resumen" class="active">Resumen</button>
+  <button data-section="subbots">Sub-bots <span class="nav-count" id="nav-sub-count"></span></button>
+  <button data-section="ajustes">Ajustes</button>
+  <button data-section="actividad">Actividad</button>
+  <button data-section="password">Contraseña</button>
+</nav>
 <main>
-  <section class="card" id="main-bot">
-    <h2>Bot principal</h2>
-    <p class="big"><span class="dot" id="main-dot"></span><span id="main-name">Cargando...</span></p>
-    <p class="muted"><span id="main-number"></span> · <span id="main-uptime"></span></p>
-  </section>
+  <section class="page active" id="page-resumen">
+    <div class="card" id="main-bot">
+      <h2>Bot principal</h2>
+      <p class="big"><span class="dot" id="main-dot"></span><span id="main-name">Cargando...</span> <span class="badge" id="main-badge"></span></p>
+      <p class="muted"><span id="main-number"></span> · Activo: <span class="uptime" id="main-uptime">—</span></p>
+      <button id="restart-btn" class="warn">Reiniciar bot</button>
+    </div>
 
-  <section class="card">
-    <h2>Sub-bots <span class="count" id="sub-count"></span></h2>
-    <div id="sub-list"><p class="muted">Cargando...</p></div>
-    <h3>Conectar un sub-bot</h3>
-    <form id="connect-form">
-      <input type="tel" id="connect-number" placeholder="Número con código de país, ej. 5219991234567" inputmode="numeric" required>
-      <div class="methods">
-        <label><input type="radio" name="method" value="qr" checked> Código QR</label>
-        <label><input type="radio" name="method" value="code"> Código de emparejamiento</label>
-      </div>
-      <button type="submit" id="connect-btn">Conectar</button>
-    </form>
-    <div id="connect-area" hidden>
-      <div id="connect-status" class="muted"></div>
-      <img id="connect-qr" alt="Código QR" hidden>
-      <div id="connect-code" class="code" hidden></div>
-      <button id="connect-cancel" class="danger">Cancelar</button>
+    <div class="card">
+      <h2>Sub-bots <span class="count" id="sub-count"></span></h2>
+      <p class="muted" id="sub-summary">Cargando...</p>
+      <button id="goto-subbots">Ver sub-bots</button>
     </div>
   </section>
 
-  <section class="card">
-    <h2>Ajustes del bot</h2>
-    <label class="select-label">Bot
-      <select id="settings-bot"></select>
-    </label>
-    <div id="bot-settings"></div>
-    <h3>Ajustes globales</h3>
-    <p class="muted small">Afectan a TODOS los bots (principal y sub-bots).</p>
-    <div id="global-settings"></div>
+  <section class="page" id="page-subbots">
+    <div class="card">
+      <h2>Sub-bots <span class="count" id="sub-count-2"></span></h2>
+      <div id="sub-list"><p class="muted">Cargando...</p></div>
+      <h3>Conectar un sub-bot</h3>
+      <form id="connect-form">
+        <input type="tel" id="connect-number" placeholder="Número con código de país, ej. 5219991234567" inputmode="numeric" required>
+        <div class="methods">
+          <label><input type="radio" name="method" value="qr" checked> Código QR</label>
+          <label><input type="radio" name="method" value="code"> Código de emparejamiento</label>
+        </div>
+        <button type="submit" id="connect-btn">Conectar</button>
+      </form>
+      <div id="connect-area" hidden>
+        <div id="connect-status" class="muted"></div>
+        <img id="connect-qr" alt="Código QR" hidden>
+        <div id="connect-code" class="code" hidden></div>
+        <button id="connect-cancel" class="danger">Cancelar</button>
+      </div>
+    </div>
   </section>
 
-  <section class="card">
-    <h2>Actividad reciente</h2>
-    <ul id="activity"><li class="muted">Sin actividad aún.</li></ul>
+  <section class="page" id="page-ajustes">
+    <div class="card">
+      <h2>Ajustes del bot</h2>
+      <label class="select-label">Bot
+        <select id="settings-bot"></select>
+      </label>
+      <div id="bot-settings"></div>
+      <h3>Ajustes globales</h3>
+      <p class="muted small">Afectan a TODOS los bots (principal y sub-bots).</p>
+      <div id="global-settings"></div>
+    </div>
   </section>
 
-  <section class="card">
-    <h2>Contraseña del panel</h2>
-    <form id="password-form">
-      <input type="password" id="new-password" placeholder="Nueva contraseña (mín. 4 caracteres)" minlength="4" required>
-      <button type="submit">Cambiar contraseña</button>
-    </form>
-    <p class="muted small" id="password-msg"></p>
+  <section class="page" id="page-actividad">
+    <div class="card">
+      <h2>Actividad reciente</h2>
+      <ul id="activity"><li class="muted">Sin actividad aún.</li></ul>
+    </div>
+  </section>
+
+  <section class="page" id="page-password">
+    <div class="card">
+      <h2>Contraseña del panel</h2>
+      <form id="password-form">
+        <input type="password" id="new-password" placeholder="Nueva contraseña (mín. 4 caracteres)" minlength="4" required>
+        <button type="submit">Cambiar contraseña</button>
+      </form>
+      <p class="muted small" id="password-msg"></p>
+    </div>
   </section>
 </main>
 <script src="/dashboard.js"></script>
