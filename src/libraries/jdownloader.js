@@ -50,11 +50,18 @@ export const JD_ENDPOINTS = {
 
 export function loadConfig (env = process.env) {
   const maxFileMB = Number(env.MAX_FILE_MB || 500)
+  const apiUrl = (env.JD_API_URL || 'http://127.0.0.1:3129').replace(/\/$/, '')
+  // URL base del puente de archivos (modo remoto, p. ej. Replit).
+  // Si está puesta, JD2 corre en otro servidor y el archivo se baja por
+  // HTTP desde el puente; si no, se lee del disco local (modo original).
+  const fileBaseUrl = (env.JD_FILE_URL || '').replace(/\/$/, '')
   return {
-    apiUrl: (env.JD_API_URL || 'http://127.0.0.1:3129').replace(/\/$/, ''),
+    apiUrl,
     user: env.JD_API_USER || '',
     password: env.JD_API_PASSWORD || '',
     downloadDir: env.DOWNLOAD_DIR || './downloads',
+    fileBaseUrl,
+    remote: Boolean(fileBaseUrl),
     maxFileBytes: Number.isFinite(maxFileMB) && maxFileMB > 0 ? maxFileMB * 1024 * 1024 : 0,
     timeoutMs: Number(env.REQUEST_TIMEOUT_MS || DEFAULT_TIMEOUT_MS),
     downloadTimeoutMs: Number(env.DOWNLOAD_TIMEOUT_MS || 3_600_000)
@@ -216,11 +223,18 @@ export class JDownloaderClient {
               `El archivo pesa ${Math.round(total / 1024 / 1024)} MB, más que el límite de ${Math.round(this.config.maxFileBytes / 1024 / 1024)} MB.`
             )
           }
-          // JD2 puede devolver saveTo como ruta completa del archivo,
-          // como carpeta, o vacío. Se resuelven los tres casos mirando
-          // el disco; si no hay saveTo se usa el downloadDir.
-          const saveTo = done[0].saveTo || ''
           const resolvedName = done[0].name || done[0].filename || fileName || ''
+          // Modo remoto: el archivo está en el servidor de JD2 y se baja
+          // por HTTP desde el puente de archivos (JD_FILE_URL).
+          if (this.config.remote) {
+            if (!resolvedName) throw new Error('JD2 no devolvió el nombre del archivo descargado.')
+            const fileUrl = `${this.config.fileBaseUrl}/${encodeURIComponent(resolvedName)}`
+            return { fileUrl, fileName: resolvedName, bytesTotal: total }
+          }
+          // Modo local: JD2 puede devolver saveTo como ruta completa del
+          // archivo, como carpeta, o vacío. Se resuelven los tres casos
+          // mirando el disco; si no hay saveTo se usa el downloadDir.
+          const saveTo = done[0].saveTo || ''
           let resolvedPath = ''
           if (saveTo) {
             try {
@@ -238,6 +252,37 @@ export class JDownloaderClient {
       }
       throw new Error('La descarga no terminó en el tiempo límite.')
     })
+  }
+
+  /**
+   * Baja un archivo remoto (fileUrl, del puente de archivos) a destPath.
+   * Usa la misma autenticación del API y escribe por streaming para no
+   * cargar el archivo entero en memoria. Solo para el modo remoto.
+   */
+  async fetchFile (fileUrl, destPath) {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), this.config.downloadTimeoutMs)
+    try {
+      const res = await this.fetchFn(fileUrl, {
+        headers: this.headers(),
+        signal: controller.signal
+      })
+      if (!res.ok) {
+        const text = await res.text().catch(() => '')
+        throw new Error(`Puente de archivos -> HTTP ${res.status}: ${text.slice(0, 200)}`)
+      }
+      const { pipeline } = await import('node:stream/promises')
+      const { Readable } = await import('node:stream')
+      await pipeline(Readable.fromWeb(res.body), fs.createWriteStream(destPath))
+      return destPath
+    } catch (err) {
+      if (err.name === 'AbortError') {
+        throw new Error('La descarga del archivo desde el puente tardó demasiado.')
+      }
+      throw err
+    } finally {
+      clearTimeout(timer)
+    }
   }
 
   /** Limpia el linkgrabber y la lista de descargas terminadas. */
