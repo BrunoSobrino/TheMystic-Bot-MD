@@ -4886,13 +4886,15 @@
    ]
   },
   "sticker_audiosticker": {
-   "texto1": "Responda a um vídeo com *.audiosticker* para transformá-lo em figurinha animada com som (máx. 10 s). Você também pode mandar uma foto com o comando e depois enviar o áudio ou mensagem de voz.",
+   "texto1": "Responda a um vídeo com *.audiosticker* para transformá-lo em figurinha animada com som (máx. 10 s). Você também pode mandar uma foto com o comando e depois enviar o áudio ou mensagem de voz, ou ao contrário: um áudio com o comando e depois a foto.",
    "texto2": "Foto salva. Agora mande o áudio ou mensagem de voz neste chat (você tem 60 segundos). Para cancelar, digite *.audiosticker cancelar*.",
    "texto5": "Não consegui criar a figurinha: ",
-   "texto6": "Não há nenhuma sessão ativa. Mande primeiro uma foto com *.audiosticker* e depois o áudio.",
+   "texto6": "Não há nenhuma sessão ativa. Mande uma foto com *.audiosticker* e depois o áudio, ou um áudio com *.audiosticker* e depois a foto.",
    "texto7": "O tempo acabou (60 s). Mande a foto de novo com *.audiosticker*.",
    "texto8": "Sessão cancelada.",
-   "texto9": "Não consegui colocar o som, vou mandar a figurinha normal."
+   "texto9": "Não consegui colocar o som, vou mandar a figurinha normal.",
+   "texto10": "Áudio salvo. Agora mande a foto com *.audiosticker* (você tem 60 segundos). Para cancelar, digite *.audiosticker cancelar*.",
+   "texto11": "O tempo acabou (60 s). Mande o áudio de novo com *.audiosticker*."
   },
   "mipilot_serbot": {
    "texto1": "*[❗] Este comando está desativado pelo atual dono do Bot.*",

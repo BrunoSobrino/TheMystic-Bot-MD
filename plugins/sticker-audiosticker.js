@@ -7,7 +7,12 @@
  *      sonido. Si el video no tiene audio audible, manda el sticker normal.
  *   2. Usuario manda una FOTO con .audiosticker → se guarda en sesión (60 s)
  *      → el usuario manda el audio o nota de voz → el bot los combina.
- *   3. `.audiosticker cancelar` cancela la sesión.
+ *   3. Al revés (idea de saudio.js, FioCode/code.jhx.my.id): el usuario manda
+ *      un AUDIO con .audiosticker → se guarda en sesión (60 s) → luego manda
+ *      la foto con .audiosticker → el bot los combina.
+ *   4. De una vez: foto + audio en el mismo mensaje (uno citado y el otro
+ *      adjunto) con .audiosticker → se combinan sin sesión.
+ *   5. `.audiosticker cancelar` cancela la sesión.
  *
  * Límite oficial del formato: 10 segundos de audio. El receptor necesita un
  * WhatsApp actualizado para oír el sonido; en clientes viejos el sticker se
@@ -36,7 +41,9 @@ const MAX_INPUT_BYTES = 16 * 1024 * 1024;
 const SESSION_SECONDS = 60;
 const SILENCE_DB = -50;
 
-const sessions = new Map(); // sender -> { stickerBuffer, isAnimated, expiresAt, processing, timer }
+const sessions = new Map(); // sender -> { stickerBuffer, isAnimated, audioBuffer, audioMs, kind, expiresAt, processing, timer }
+// kind: 'image' (se guardó primero la foto, se espera el audio) o 'audio'
+// (se guardó primero el audio, se espera la foto).
 
 function getTradutor(m) {
   const datas = global;
@@ -256,43 +263,56 @@ function clearSession(key) {
   sessions.delete(key);
 }
 
-function startSession(m, conn, stickerBuffer, isAnimated, tradutor) {
+function startSession(m, conn, data, tradutor) {
   const key = m.sender;
   clearSession(key);
+  const kind = data.kind || (data.stickerBuffer ? 'image' : 'audio');
   const timer = setTimeout(() => {
     if (!sessions.has(key)) return;
     sessions.delete(key);
-    conn.sendMessage(m.chat, { text: tradutor.texto7 }, { quoted: m }).catch(() => {});
+    // El aviso depende de qué se guardó primero (foto o audio).
+    const text = kind === 'audio' ? tradutor.texto11 : tradutor.texto7;
+    conn.sendMessage(m.chat, { text }, { quoted: m }).catch(() => {});
   }, SESSION_SECONDS * 1000);
   sessions.set(key, {
-    stickerBuffer,
-    isAnimated,
+    stickerBuffer: data.stickerBuffer || null,
+    isAnimated: !!data.isAnimated,
+    audioBuffer: data.audioBuffer || null,
+    audioMs: data.audioMs || 0,
+    kind,
     expiresAt: Date.now() + SESSION_SECONDS * 1000,
     processing: false,
     timer,
   });
-  return conn.reply(m.chat, tradutor.texto2, m);
+  return conn.reply(m.chat, kind === 'audio' ? tradutor.texto10 : tradutor.texto2, m);
 }
 
+// Extrae el audio de un nodo (audio o nota de voz) y lo deja listo para el
+// sticker (Opus 48 kHz mono, máx. 10 s). Devuelve { audio, seconds }.
+async function extractAudioBuffer(audioNode) {
+  const mime = String((audioNode.msg || audioNode).mimetype || audioNode.mediaType || '');
+  const buf = await audioNode.download?.();
+  if (!buf || !buf.length) throw new Error('AUDIO-VACIO');
+  if (buf.length > MAX_INPUT_BYTES) throw new Error('ARCHIVO-GRANDE');
+  const ext = extFor('audio', mime);
+  const { audio, seconds, silent } = await withTempDir(async (dir) => {
+    const inPath = path.join(dir, `audio.${ext}`);
+    await fs.promises.writeFile(inPath, buf);
+    return extractAudio(inPath, dir, { fromVideo: false });
+  });
+  if (silent) throw new Error('AUDIO-SILENCIO');
+  return { audio, seconds };
+}
+
+// Sesión con FOTO guardada + llega el AUDIO: se combina y se manda.
 async function consumeSession(m, conn, audioNode, tradutor) {
   const key = m.sender;
   const session = sessions.get(key);
-  if (!session) return false;
+  if (!session || !session.stickerBuffer) return false;
   if (session.processing) return true;
   session.processing = true;
   try {
-    const info = detectMedia(audioNode);
-    const mime = String((audioNode.msg || audioNode).mimetype || audioNode.mediaType || '');
-    const buf = await audioNode.download?.();
-    if (!buf || !buf.length) throw new Error('AUDIO-VACIO');
-    if (buf.length > MAX_INPUT_BYTES) throw new Error('ARCHIVO-GRANDE');
-    const ext = extFor('audio', mime);
-    const { audio, seconds, silent } = await withTempDir(async (dir) => {
-      const inPath = path.join(dir, `audio.${ext}`);
-      await fs.promises.writeFile(inPath, buf);
-      return extractAudio(inPath, dir, { fromVideo: false });
-    });
-    if (silent) throw new Error('AUDIO-SILENCIO');
+    const { audio, seconds } = await extractAudioBuffer(audioNode);
     clearSession(key);
     await sendWithSoundOrFallback(
       conn, m, session.stickerBuffer, session.isAnimated,
@@ -302,6 +322,85 @@ async function consumeSession(m, conn, audioNode, tradutor) {
   } catch (err) {
     session.processing = false;
     console.error('[AUDIOSTICKER SESSION ERROR]', err);
+    await conn.reply(m.chat, `${tradutor.texto5}${err?.message || String(err)}`, m);
+    return true;
+  }
+}
+
+// AUDIO con el comando y sin sesión (o para reemplazar el audio guardado):
+// se guarda el audio y se espera la foto. Devuelve true si se guardó.
+async function saveAudioSession(m, conn, audioNode, tradutor) {
+  const key = m.sender;
+  try {
+    const { audio, seconds } = await extractAudioBuffer(audioNode);
+    const audioMs = Math.max(1, Math.min(MAX_SECONDS, Math.round(seconds))) * 1000;
+    return startSession(m, conn, { audioBuffer: audio, audioMs, kind: 'audio' }, tradutor);
+  } catch (err) {
+    console.error('[AUDIOSTICKER AUDIO ERROR]', err);
+    await conn.reply(m.chat, `${tradutor.texto5}${err?.message || String(err)}`, m);
+    return true;
+  }
+}
+
+// Sesión con AUDIO guardado + llega la FOTO: se combina y se manda.
+async function consumeAudioSession(m, conn, visualNode, tradutor) {
+  const key = m.sender;
+  const session = sessions.get(key);
+  if (!session || !session.audioBuffer) return false;
+  if (session.processing) return true;
+  session.processing = true;
+  try {
+    const mime = String((visualNode.msg || visualNode).mimetype || visualNode.mediaType || '');
+    const buf = await visualNode.download?.();
+    if (!buf || !buf.length) throw new Error('ARCHIVO-VACIO');
+    if (buf.length > MAX_INPUT_BYTES) throw new Error('ARCHIVO-GRANDE');
+    const ext = extFor('image', mime);
+    const webp = await withTempDir(async (dir) => {
+      const inPath = path.join(dir, `image.${ext}`);
+      await fs.promises.writeFile(inPath, buf);
+      return encodeStaticWebp(inPath, dir);
+    });
+    const stickerBuffer = await withExif(webp);
+    clearSession(key);
+    await sendWithSoundOrFallback(
+      conn, m, stickerBuffer, false,
+      session.audioBuffer, session.audioMs, tradutor,
+    );
+    return true;
+  } catch (err) {
+    session.processing = false;
+    console.error('[AUDIOSTICKER SESSION ERROR]', err);
+    await conn.reply(m.chat, `${tradutor.texto5}${err?.message || String(err)}`, m);
+    return true;
+  }
+}
+
+// FOTO + AUDIO en el mismo mensaje con el comando: se combinan de una vez.
+async function sendPhotoAudioOneShot(m, conn, visualNode, audioNode, tradutor) {
+  try {
+    const [webp, audioRes] = await Promise.all([
+      (async () => {
+        const mime = String((visualNode.msg || visualNode).mimetype || visualNode.mediaType || '');
+        const buf = await visualNode.download?.();
+        if (!buf || !buf.length) throw new Error('ARCHIVO-VACIO');
+        if (buf.length > MAX_INPUT_BYTES) throw new Error('ARCHIVO-GRANDE');
+        const ext = extFor('image', mime);
+        const webp = await withTempDir(async (dir) => {
+          const inPath = path.join(dir, `image.${ext}`);
+          await fs.promises.writeFile(inPath, buf);
+          return encodeStaticWebp(inPath, dir);
+        });
+        return withExif(webp);
+      })(),
+      extractAudioBuffer(audioNode),
+    ]);
+    await sendWithSoundOrFallback(
+      conn, m, webp, false,
+      audioRes.audio, Math.max(1, Math.min(MAX_SECONDS, Math.round(audioRes.seconds))) * 1000, tradutor,
+    );
+    return true;
+  } catch (err) {
+    console.error('[AUDIOSTICKER ONESHOT ERROR]', err);
     await conn.reply(m.chat, `${tradutor.texto5}${err?.message || String(err)}`, m);
     return true;
   }
@@ -323,8 +422,20 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
   const quoted = m.quoted ? detectMedia(m.quoted) : { kind: null, node: null };
   const visual = ['video', 'image', 'webp'].includes(own.kind) ? own : ['video', 'image', 'webp'].includes(quoted.kind) ? quoted : null;
   const audioInfo = own.kind === 'audio' ? own : quoted.kind === 'audio' ? quoted : null;
+  const photo = visual && visual.kind !== 'video' ? visual : null;
 
-  if (session && !session.processing && audioInfo && !visual) {
+  // Foto + audio en el mismo mensaje: de una vez, sin sesión.
+  if (photo && audioInfo) {
+    return sendPhotoAudioOneShot(m, conn, photo.node, audioInfo.node, tradutor);
+  }
+
+  // Sesión con AUDIO guardado + llega la FOTO: se combina.
+  if (session && !session.processing && session.audioBuffer && photo && !audioInfo) {
+    return consumeAudioSession(m, conn, photo.node, tradutor);
+  }
+
+  // Sesión con FOTO guardada + llega el AUDIO (sin foto): se combina.
+  if (session && !session.processing && session.stickerBuffer && audioInfo && !visual) {
     return consumeSession(m, conn, audioInfo.node, tradutor);
   }
 
@@ -375,24 +486,29 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
         return encodeStaticWebp(inPath, dir);
       });
       const stickerBuffer = await withExif(webp);
-      return startSession(m, conn, stickerBuffer, false, tradutor);
+      return startSession(m, conn, { stickerBuffer, isAnimated: false, kind: 'image' }, tradutor);
     } catch (err) {
       console.error('[AUDIOSTICKER IMAGE ERROR]', err);
       return conn.reply(m.chat, `${tradutor.texto5}${err?.message || String(err)}`, m);
     }
   }
 
-  if (audioInfo) return conn.reply(m.chat, tradutor.texto6, m);
+  // Audio con el comando y sin sesión: se guarda y se espera la foto
+  // (también reemplaza el audio de una sesión de audio existente).
+  if (audioInfo) return saveAudioSession(m, conn, audioInfo.node, tradutor);
 
   if (session) {
-    return conn.reply(m.chat, tradutor.texto2, m);
+    return conn.reply(m.chat, session.audioBuffer ? tradutor.texto10 : tradutor.texto2, m);
   }
   return conn.reply(m.chat, tradutor.texto1, m);
 };
 
 handler.before = async (m, { conn }) => {
   const session = sessions.get(m.sender);
-  if (!session || session.processing) return false;
+  // Solo las sesiones con FOTO guardada se completan con un audio suelto
+  // (sin comando). Una sesión con AUDIO guardado se completa con la foto
+  // usando el comando, para no combinarla con cualquier foto que se mande.
+  if (!session || session.processing || !session.stickerBuffer) return false;
   const own = detectMedia(m);
   const quoted = m.quoted ? detectMedia(m.quoted) : { kind: null, node: null };
   const visual = ['video', 'image', 'webp'].includes(own.kind) || ['video', 'image', 'webp'].includes(quoted.kind);
