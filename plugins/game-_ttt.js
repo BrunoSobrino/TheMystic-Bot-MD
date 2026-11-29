@@ -4,6 +4,12 @@ import {format} from 'util';
 const debugMode = !1;
 const winScore = 4999;
 const playScore = 99;
+// Número limpio para mostrar y comparar: quita el dominio y el sufijo LID (:5).
+// Sin esto, un JID LID (5219833079450:5@lid) se muestra como @5219833079450:5
+// y la comparación con el número de teléfono falla.
+const num = (j) => String(j ?? '').split('@')[0].split(':')[0];
+const sameUser = (a, b) => { const n = num(a); return n !== '' && n === num(b); };
+
 export async function before(m) {
   const datas = global
   const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
@@ -15,13 +21,13 @@ export async function before(m) {
   let isTie = !1;
   let isSurrender = !1;
   this.game = this.game ? this.game : {};
-  const room = Object.values(this.game).find((room) => room.id && room.game && room.state && room.id.startsWith('tictactoe') && [room.game.playerX, room.game.playerO].includes(m.sender) && room.state == 'PLAYING');
+  const room = Object.values(this.game).find((room) => room.id && room.game && room.state && room.id.startsWith('tictactoe') && [room.game.playerX, room.game.playerO].some((p) => sameUser(p, m.sender)) && room.state == 'PLAYING');
   if (room) {
     if (!/^([1-9]|(me)?nyerah|\rendirse\|rendirse|RENDIRSE|surr?ender)$/i.test(m.text)) {
       return !0;
     }
     isSurrender = !/^[1-9]$/.test(m.text);
-    if (m.sender !== room.game.currentTurn) {
+    if (!sameUser(m.sender, room.game.currentTurn)) {
       if (!isSurrender) {
         return !0;
       }
@@ -31,7 +37,7 @@ export async function before(m) {
         isSurrender,
         text: m.text}));
     }
-    if (!isSurrender && 1 > (ok = room.game.turn(m.sender === room.game.playerO, parseInt(m.text) - 1))) {
+    if (!isSurrender && 1 > (ok = room.game.turn(sameUser(m.sender, room.game.playerO), parseInt(m.text) - 1))) {
       m.reply({
         '-3': tradutor.texto1[0],
         '-2': tradutor.texto1[1],
@@ -40,7 +46,7 @@ export async function before(m) {
       }[ok]);
       return !0;
     }
-    if (m.sender === room.game.winner) {
+    if (sameUser(m.sender, room.game.winner)) {
       isWin = true;
     } else if (room.game.board === 511) {
       isTie = true;
@@ -61,21 +67,21 @@ export async function before(m) {
       }[v];
     });
     if (isSurrender) {
-      room.game._currentTurn = m.sender === room.game.playerX;
+      room.game._currentTurn = sameUser(m.sender, room.game.playerX);
       isWin = true;
     }
     const winner = isSurrender ? room.game.currentTurn : room.game.winner;
     const str = `
 🎮 ${tradutor.texto2} 🎮
 
-❎ = @${room.game.playerX.split('@')[0]}
-⭕ = @${room.game.playerO.split('@')[0]}
+❎ = @${num(room.game.playerX)}
+⭕ = @${num(room.game.playerO)}
 
         ${arr.slice(0, 3).join('')}
         ${arr.slice(3, 6).join('')}
         ${arr.slice(6).join('')}
 
-${isWin ? `@${(isSurrender ? room.game.currentTurn : room.game.winner).split('@')[0]} ${tradutor.texto3}` : isTie ? tradutor.texto4 : `${tradutor.texto5} @${room.game.currentTurn.split('@')[0]}`}
+${isWin ? `@${num(isSurrender ? room.game.currentTurn : room.game.winner)} ${tradutor.texto3}` : isTie ? tradutor.texto4 : `${tradutor.texto5} @${num(room.game.currentTurn)}`}
 `.trim();
     const users = global.db.data.users;
     if ((room.game._currentTurn ^ isSurrender ? room.x : room.o) !== m.chat) {
