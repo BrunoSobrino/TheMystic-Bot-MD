@@ -18,8 +18,11 @@ const handler = async (m, { conn, text, args, usedPrefix, command }) => {
   // undefined y createSticker reventaba con TypeError.
   if (!Sticker) throw new Error('wa-sticker-formatter no disponible: ejecuta npm install');
   if (command == "attp") {
+    // La API de Cafirexos (api.cafirexos.com/api/maker/attp) está caída
+    // (404). Delirius tiene el mismo endpoint y devuelve un WebM animado
+    // que wa-sticker-formatter convierte a sticker WebP animado.
     const a1 = Buffer.from(await (await fetch(
-        `https://api.cafirexos.com/api/maker/attp?text=${decodeURI(text)}`,
+        `${global.BASE_API_DELIRIUS}/canvas/attp?text=${encodeURIComponent(text)}`,
       )).arrayBuffer());
     const a2 = await createSticker(a1, false, global.packname, global.author);
     conn.sendFile(m.chat, a2, "sticker.webp", "", m, { asSticker: true });
