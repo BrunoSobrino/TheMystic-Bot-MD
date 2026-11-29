@@ -17,4 +17,6 @@ const handler = async (m, {conn, text, usedPrefix, command}) => {
   await m.reply(`${tradutor.texto2} ${json.result}`);
 };
 handler.command = /^(readqr)$/i;
+handler.help = ['readqr'];
+handler.tags = ['tools'];
 export default handler;

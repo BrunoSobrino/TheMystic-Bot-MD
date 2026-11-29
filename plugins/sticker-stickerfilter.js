@@ -39,7 +39,7 @@ ${effects.map((effect) => `_> ${effect}_`).join('\n')}
     await conn.sendFile(m.chat, apiUrl, 'image.png', null, m);
   }
 };
-handler.help = ['stickfilter (caption|reply media)'];
+handler.help = ['stickerfilter (caption|reply media)'];
 handler.tags = ['sticker'];
 handler.command = /^(stickerfilter|stikerfilter|cs2)$/i;
 export default handler;

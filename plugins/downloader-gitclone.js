@@ -22,4 +22,6 @@ const handler = async (m, {args, usedPrefix, command}) => {
   conn.sendFile(m.chat, url, filename, null, m);
 };
 handler.command = /^(gitclone)$/i;
+handler.help = ['gitclone'];
+handler.tags = ['downloader'];
 export default handler;

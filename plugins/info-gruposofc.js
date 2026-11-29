@@ -42,4 +42,6 @@ ${tradutor.texto1[1]}
   conn.sendMessage(m.chat, buttonMessage, {quoted: m});
 };
 handler.command = ['linkgc', 'grupos'];
+handler.help = ['linkgc', 'grupos'];
+handler.tags = ['info'];
 export default handler;

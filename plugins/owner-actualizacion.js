@@ -27,4 +27,6 @@ const handler = async (m, {conn, text, usedPrefix, command}) => {
 };
 handler.command = /^(actualizacion|actualizaciones)/i;
 handler.rowner = true;
+handler.help = ['actualizacion', 'actualizaciones'];
+handler.tags = ['owner'];
 export default handler;

@@ -43,4 +43,5 @@ const handler = async (m, { conn, text }) => {
 handler.tags = ['owner'];
 handler.command = /(restablecerdatos|deletedatauser|resetuser)$/i;
 handler.rowner = true;
+handler.help = ['restablecerdatos', 'deletedatauser', 'resetuser'];
 export default handler;

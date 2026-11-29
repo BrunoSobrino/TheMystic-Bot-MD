@@ -33,6 +33,8 @@ handler.botAdmin = false;
 
 handler.fail = null;
 
+handler.help = ['bcbot'];
+handler.tags = ['jadibot'];
 export default handler;
 
 const more = String.fromCharCode(8206);

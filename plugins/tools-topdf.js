@@ -16,4 +16,6 @@ const handler = async (m, {conn, text, usedPrefix, command, isOwner}) => {
   conn.sendFile(m.chat, `http://api.lolhuman.xyz/api/convert/imgtopdf?apikey=${lolkeysapi}&img=${url}`, docname + '.pdf', '', m, false, {asDocument: true});
 };
 handler.command = /^topdf$/i;
+handler.help = ['topdf'];
+handler.tags = ['tools'];
 export default handler;

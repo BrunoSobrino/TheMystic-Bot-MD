@@ -43,7 +43,7 @@ ${tradutor.texto4[8]}`.trim();
   if (!aa) return conn.sendFile(m.chat, json.link_song, 'coba-lagi.mp3', '', m);
 };
 
-handler.help = ['tebaklagu'];
+handler.help = ['cancion'];
 handler.tags = ['game'];
 handler.command = /^(cancion|canción)$/i;
 export default handler;

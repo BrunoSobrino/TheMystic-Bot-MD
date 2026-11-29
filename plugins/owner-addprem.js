@@ -70,6 +70,7 @@ handler.tags = ['owner'];
 handler.command = ['addprem', 'userpremium', 'addprem2', 'userpremium2', 'addprem3', 'userpremium3', 'addprem4', 'userpremium4'];
 handler.group = true;
 handler.rowner = true;
+handler.help = ['addprem', 'userpremium', 'addprem2', 'userpremium2', 'addprem3', 'userpremium3', 'addprem4', 'userpremium4'];
 export default handler;
 
 async function formatTime(ms) {

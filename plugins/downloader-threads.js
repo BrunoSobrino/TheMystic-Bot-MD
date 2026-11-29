@@ -50,4 +50,6 @@ const handler = async (m, { conn, args, command, usedPrefix }) => {
 
 handler.command = /^(threadsd|threads|threaddl|thread)$/i;
 
+handler.help = ['threadsd', 'threads', 'threaddl', 'thread'];
+handler.tags = ['downloader'];
 export default handler;

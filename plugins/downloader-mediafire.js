@@ -23,6 +23,8 @@ const handler = async (m, {conn, args, usedPrefix, command}) => {
 };
 
 handler.command = /^(mediafire|mediafiredl|dlmediafire)$/i;
+handler.help = ['mediafire', 'mediafiredl', 'dlmediafire'];
+handler.tags = ['downloader'];
 export default handler;
 
 async function mediafireDl(url) {

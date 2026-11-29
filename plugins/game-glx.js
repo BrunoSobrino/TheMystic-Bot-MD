@@ -1212,4 +1212,6 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
 
 };
 handler.command = /^(gameglx|glx)$/i;
+handler.help = ['gameglx', 'glx'];
+handler.tags = ['game'];
 export default handler;

@@ -27,6 +27,6 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
 };
 
 handler.help = ['nanobanana <prompt>'];
-handler.tags = ['ai', 'converter'];
+handler.tags = ['ai'];
 handler.command = ['nanobanana'];
 export default handler;

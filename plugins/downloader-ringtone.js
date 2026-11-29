@@ -13,6 +13,8 @@ const handler = async (m, {conn, groupMetadata, usedPrefix, text, args, command}
   conn.sendMessage(m.chat, {audio: {url: result.audio}, fileName: result.title+'.mp3', mimetype: 'audio/mpeg'}, {quoted: m});
 };
 handler.command = ['ringtone'];
+handler.help = ['ringtone'];
+handler.tags = ['downloader'];
 export default handler;
 async function ringtone(title) {
   return new Promise((resolve, reject) => {

@@ -53,6 +53,7 @@ const handler = async (m, { conn, text, prefix: usedPrefix, command }) => {
 handler.tags = ['tools']
 handler .help = ['cuevanainfo <link>']
 handler.command = ['getinfocuevana', 'cuevanainfo'];
+handler.help = ['getinfocuevana', 'cuevanainfo'];
 export default handler;
 
 async function getInfoCuevana(url) {

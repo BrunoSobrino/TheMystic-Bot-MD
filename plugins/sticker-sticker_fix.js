@@ -73,7 +73,7 @@ async function handler(m, { conn, args, usedPrefix, command }) {
   }
 }
 
-handler.help = ['sfull'];
+handler.help = ['sticker2'];
 handler.tags = ['sticker'];
 handler.command = /^(s2|sticker2)$/i;
 

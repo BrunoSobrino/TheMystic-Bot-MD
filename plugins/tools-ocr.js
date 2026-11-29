@@ -19,4 +19,6 @@ const handler = async (m, {conn}) => {
   } else throw tradutor.texto1;
 };
 handler.command = /^(ocr|totexto)$/i;
+handler.help = ['ocr', 'totexto'];
+handler.tags = ['tools'];
 export default handler;

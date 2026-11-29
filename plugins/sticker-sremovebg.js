@@ -21,4 +21,6 @@ const handler = async (m, {conn, text}) => {
   }
 };
 handler.command = /^(sremovebg|removebg)$/i;
+handler.help = ['sremovebg', 'removebg'];
+handler.tags = ['sticker'];
 export default handler;

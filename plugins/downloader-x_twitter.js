@@ -36,6 +36,8 @@ try {
   }
 };    
 handler.command = /^((x|xdl|dlx|twdl|tw|twt|twitter)(dl)?)$/i;
+handler.help = ['x', 'xdl', 'dlx', 'twdl', 'tw', 'twt', 'twitter'];
+handler.tags = ['downloader'];
 export default handler;
 
 const _twitterapi = (id) => `https://info.tweeload.site/status/${id}.json`;

@@ -111,6 +111,7 @@ const handler = async (m, { conn, args }) => {
 handler.help = ['sunoai <descripción> | [tags opcionales]'];
 handler.tags = ['ai'];
 handler.command = /^(musicaia|musicaai|aimusic|genmusic|sunoai|sunoia)$/i;
+handler.help = ['musicaia', 'musicaai', 'aimusic', 'genmusic', 'sunoai', 'sunoia'];
 export default handler;
 
 /* Credits to @NB_SCRIPT ~ en WhatsApp: https://whatsapp.com/channel/0029Vb5EZCjIiRotHCI1213L */

@@ -20,6 +20,8 @@ const handler = async (m, {conn}) => {
 };
 
 handler.command = /^(hint|pista)$/i;
+handler.help = ['hint', 'pista'];
+handler.tags = ['game'];
 export default handler;
 
 function createHint(text) {

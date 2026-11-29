@@ -27,4 +27,6 @@ const handler = async (m, {conn, text}) => {
 };
 handler.command = ['añadirxp', 'addexp'];
 handler.rowner = true;
+handler.help = ['añadirxp', 'addexp'];
+handler.tags = ['owner'];
 export default handler;

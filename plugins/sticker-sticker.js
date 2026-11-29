@@ -49,7 +49,7 @@ const handler = async (m, {conn, args, usedPrefix, command}) => {
    else return m.reply(`${tradutor.texto3}` + ` ${usedPrefix + command}*`);
   }
 };
-handler.help = ['sfull'];
+handler.help = ['s'];
 handler.tags = ['sticker'];
 handler.command = /^s(tic?ker)?(gif)?(wm)?$/i;
 

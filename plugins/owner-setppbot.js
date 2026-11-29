@@ -23,6 +23,8 @@ const handler = async (m, { conn, usedPrefix, command }) => {
 
 handler.command = /^setppbot$/i;
 handler.rowner = true;
+handler.help = ['setppbot'];
+handler.tags = ['owner'];
 export default handler;
 
 async function processImage(imgBuffer) {

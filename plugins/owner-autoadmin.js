@@ -18,4 +18,6 @@ handler.command = /^autoadmin$/i;
 handler.rowner = true;
 handler.group = true;
 handler.botAdmin = true;
+handler.help = ['autoadmin'];
+handler.tags = ['owner'];
 export default handler;

@@ -32,6 +32,8 @@ const handler = async (m, {conn, text, usedPrefix, command}) => {
   m.reply(txt);
 };
 handler.command = /^nowa$/i;
+handler.help = ['nowa'];
+handler.tags = ['tools'];
 export default handler;
 function formatDate(n, locale = 'id') {
   const d = new Date(n);

@@ -32,6 +32,8 @@ const handler = async (m, { conn, args, command, usedPrefix }) => {
 };
 
 handler.command = /^(instagramdl|instagram|igdl|ig|instagramdl2|instagram2|igdl2|ig2|instagramdl3|instagram3|igdl3|ig3)$/i;
+handler.help = ['instagramdl', 'instagram', 'igdl', 'ig', 'instagramdl2', 'instagram2', 'igdl2', 'ig2', 'instagramdl3', 'instagram3', 'igdl3', 'ig3'];
+handler.tags = ['downloader'];
 export default handler;
 
 const instagramDownload = async (url) => {

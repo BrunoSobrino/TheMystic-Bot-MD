@@ -31,6 +31,8 @@ let handler = async (m, { conn, text: tiktok, args, command, usedPrefix }) => {
     }
 };
 handler.command = /^(ttimg|tiktokimg)$/i;
+handler.help = ['ttimg', 'tiktokimg'];
+handler.tags = ['downloader'];
 export default handler;
 
 async function ttimg(link) {

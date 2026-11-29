@@ -59,4 +59,6 @@ ${tradutor.texto4} @${room.game.currentTurn.split('@')[0]}
   }
 };
 handler.command = /^(tictactoe|ttc|ttt|xo)$/i;
+handler.help = ['tictactoe', 'ttc', 'ttt', 'xo'];
+handler.tags = ['game'];
 export default handler;

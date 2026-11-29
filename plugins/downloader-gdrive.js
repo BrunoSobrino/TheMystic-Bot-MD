@@ -27,6 +27,8 @@ const handler = async (m, {conn, args, usedPrefix, command}) => {
   }
 };
 handler.command = /^(gdrive)$/i;
+handler.help = ['gdrive'];
+handler.tags = ['downloader'];
 export default handler;
 async function GDriveDl(url) {
   let id;
