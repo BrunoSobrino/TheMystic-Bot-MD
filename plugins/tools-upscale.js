@@ -27,7 +27,7 @@ const handler = async (m, { conn, usedPrefix, command }) => {
 }
 
 handler.help = ["remini", "hd", "enhance"]
-handler.tags = ["ai", "tools"]
+handler.tags = ['tools']
 handler.command = ["remini", "hd", "enhance"]
 export default handler
 
