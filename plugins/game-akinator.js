@@ -44,6 +44,7 @@ const handler = async (m, {conn, usedPrefix, command, text}) => {
       const soal = await conn.sendMessage(m.chat, {text: txt, mentions: [m.sender]}, {quoted: m});
       aki.soal = soal;
     } catch {
+      import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, null)).catch(() => {});
       m.reply(tradutor.texto6);
     }
   }
