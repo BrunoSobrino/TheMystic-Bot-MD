@@ -18,7 +18,11 @@ const handler = async (m, { conn, command }) => {
   if (command === 'setprimary') {
   if (!who) return conn.reply(m.chat, tradutor.texto1, m);
 
-  if (!subBots.includes(who)) return conn.reply(m.chat, tradutor.texto2, m);
+  // Comparar por número (sin dominio ni sufijo LID): la mención o la
+  // respuesta trae el JID LID (5219833079450:5@lid) y el user.jid del
+  // bot puede ser el de teléfono, así que un includes directo falla.
+  const phoneOf = (jid) => String(jid || '').split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
+  if (!subBots.some((b) => phoneOf(b) === phoneOf(who))) return conn.reply(m.chat, tradutor.texto2, m);
 
     if (chat.setPrimaryBot === who) {
       return conn.reply(m.chat, `${tradutor.texto3}${who.split`@`[0]}${tradutor.texto3_1}`, m, { mentions: [who] });
