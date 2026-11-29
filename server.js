@@ -555,6 +555,17 @@ function connect(conn, PORT) {
   // cada segundo a partir del último estado recibido).
   setInterval(broadcastStatus, 10000);
 
+  // URL del panel para el mensaje de WhatsApp: si hay una URL pública
+  // (variable PANEL_URL, la que se pone en el hosting), se usa esa; si
+  // no, la local. El servidor no puede saber su dominio público solo
+  // (el dominio lo pone el proxy del hosting), así que sin PANEL_URL
+  // solo queda la local.
+  function panelUrl() {
+    const pub = (process.env.PANEL_URL || process.env.PUBLIC_URL || '').trim();
+    if (pub) return pub.replace(/\/+$/, '');
+    return `http://localhost:${PORT}`;
+  }
+
   server.listen(PORT, () => {
     const { password, fromEnv } = getPassword();
     // Arranque limpio: el puerto y la contraseña ya no salen en la
@@ -565,6 +576,7 @@ function connect(conn, PORT) {
     // main.js la manda y escribe la marca.
     global.panelPassword = fromEnv ? null : password;
     global.panelPasswordNotify = !fromEnv && !fs.existsSync(passwordSentFile());
+    global.panelUrl = panelUrl();
     logActivity('Panel web iniciado en el puerto ' + PORT + '.');
   });
 
