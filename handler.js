@@ -449,20 +449,21 @@ ${tradutor.texto1[1]} ${messageNumber}/3
           continue;
         }
         const chatPrim = global.db.data.chats[m.chat] || {};
-        const normalizeJid = (jid) => jid?.replace(/[^0-9]/g, '');
-        const isActiveBot = (jid) => {
-          const normalizedJid = normalizeJid(jid) + '@s.whatsapp.net';
-          return botIs(global.conn, normalizedJid) ||
-            (global.conns || []).some((bot) => botIs(bot, normalizedJid));
-        };
+        // El bot primario se compara con botIs (que ya entiende LID)
+        // usando el JID guardado tal cual. Antes se normalizaba
+        // quitando todo lo que no fuera dígito y se pegaba el sufijo
+        // LID al número (5219833079450:5@lid → 52198330794505), así que
+        // botIs nunca reconocía al primario: en el primer mensaje lo
+        // borraba ("no está activo") y el grupo quedaba sin primario.
+        const isActiveBot = (jid) => botIs(global.conn, jid) ||
+          (global.conns || []).some((bot) => botIs(bot, jid));
         if (chatPrim.setPrimaryBot) {
-            const primaryNumber = normalizeJid(chatPrim.setPrimaryBot) + '@s.whatsapp.net';
             if (!isActiveBot(chatPrim.setPrimaryBot)) {
-              console.log(`⚠ Bot primario ${primaryNumber} no está activo - Liberando chat`);
+              console.log(`⚠ Bot primario ${chatPrim.setPrimaryBot} no está activo - Liberando chat`);
               delete chatPrim.setPrimaryBot;
               global.db.data.chats[m.chat] = chatPrim
             }
-            else if (primaryNumber && !botIs(this, primaryNumber)) {
+            else if (!botIs(this, chatPrim.setPrimaryBot)) {
             return;
           }
         }
@@ -765,19 +766,16 @@ global.dfail = (type, m, conn) => {
   // llegaba al destinatario.
 
   const chatPrim2 = global.db.data.chats[m.chat] || {};
-  const normalizeJid2 = (jid) => jid?.replace(/[^0-9]/g, '');
-  const isActiveBot2 = (jid) => {
-    const normalizedJid2 = normalizeJid2(jid) + '@s.whatsapp.net';
-    return botIs(global.conn, normalizedJid2) ||
-      (global.conns || []).some((bot) => botIs(bot, normalizedJid2));
-  };
+  // Igual que arriba: el JID guardado se compara con botIs tal cual,
+  // sin normalizar a dígitos (eso pegaba el sufijo LID al número).
+  const isActiveBot2 = (jid) => botIs(global.conn, jid) ||
+    (global.conns || []).some((bot) => botIs(bot, jid));
   if (chatPrim2.setPrimaryBot) {
-    const primaryNumber2 = normalizeJid2(chatPrim2.setPrimaryBot) + '@s.whatsapp.net';
     if (!isActiveBot2(chatPrim2.setPrimaryBot)) {
       delete chatPrim2.setPrimaryBot;
       global.db.data.chats[m.chat] = chatPrim2
     }
-    else if (primaryNumber2 && !botIs(conn, primaryNumber2)) {
+    else if (!botIs(conn, chatPrim2.setPrimaryBot)) {
       return;
     }
   }
