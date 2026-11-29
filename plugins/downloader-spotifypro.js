@@ -163,4 +163,6 @@ const handler = async (m, { conn, text }) => {
   }
 };
 handler.command = /^(spotifydl|spotifypro)$/i;
+handler.help = ['spotifydl', 'spotifypro'];
+handler.tags = ['downloader'];
 export default handler;
