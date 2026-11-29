@@ -4,6 +4,11 @@
 import fs from 'fs'
 import { generateWAMessageFromContent, prepareWAMessageMedia } from 'baileys'
 
+// Número limpio para mostrar: quita el dominio y el sufijo LID (:5).
+// Sin esto, un JID LID (5219833079450:5@lid) se muestra como @5219833079450:5.
+const num = (j) => String(j ?? '').split('@')[0].split(':')[0];
+const sameUser = (a, b) => { const n = num(a); return n !== '' && n === num(b); };
+
 const handler = async (m, { conn, args, usedPrefix, command }) => {
   const idioma = global.db.data.users[m.sender]?.language || global.defaultLenguaje;
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
@@ -271,11 +276,11 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                                             let your = ' '
 
                                             let numberr
-                                            numberr = habitantes[j].replace(/\D/g, '')
+                                            numberr = num(habitantes[j])
                                             Moradores1.push(numberr)
                                             Moradores2.push(habitantes[j])
 
-                                            if (habitantes[j] === m.sender) {
+                                            if (sameUser(habitantes[j], m.sender)) {
                                                 your = tradutor.texto35
                                             }
                                             Moradores += `${tradutor.texto36[0]}${your}${tradutor.texto36[1]}${numberr}${tradutor.texto36[2]}`
@@ -419,7 +424,7 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                                 let mentionss = []
                                 for (let i = 0; i < db.user_cadastrado.username.length; i++) {
                                     let db1 = global.db.data.users[db.user_cadastrado.username[i].id].gameglx
-                                    let number = db.user_cadastrado.username[i].id.replace(/\D/g, '')
+                                    let number = num(db.user_cadastrado.username[i].id)
 
                                     strr += `${tradutor.texto54[0]}${db1.perfil.nome}${tradutor.texto54[1]}${db.user_cadastrado.username[i].username}${tradutor.texto54[2]}${number}${tradutor.texto54[3]}`
                                     mentionss.push(db.user_cadastrado.username[i].id)
@@ -1032,8 +1037,8 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                     // Adiciona uma contagem de ataque ao cronometro de ataque do usuario
 
                     let db1 = global.db.data.users[db.user_cadastrado.username[i].id].gameglx // Dados do usuario sendo atacado
-                    let number = db.user_cadastrado.username[i].id.replace(/\D/g, '') // Pegar o Numero do atacado
-                    let number2 = data.perfil.id.replace(/\D/g, '')
+                    let number = num(db.user_cadastrado.username[i].id) // Pegar o Numero do atacado
+                    let number2 = num(data.perfil.id)
                     isUsername = true //  se o Usuario esta tem username cadastrado, retorna true
 
                     // DEFESA: Antes de qualquer outra coisa a defesa entra em ação
@@ -1171,7 +1176,7 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
 
         // Notificação automatica para cada usuario Jogador do Game GLX
         if (!data1.notificacao.recebidas.includes(api.notificacao.id)) {
-            let number = data1.perfil.id.replace(/\D/g, '')
+            let number = num(data1.perfil.id)
             let str = `${tradutor.texto95[0]}${number}${tradutor.texto95[1]}`
 
             let msg = api.notificacao.msg // Mensagem de notificação na API 
