@@ -26,6 +26,8 @@ ${tradutor.texto2[7]}\n${json.bio}`.trim();
   await conn.sendFile(m.chat, aa, 'error.jpg', iggs, m);
 };
 handler.command = /^(igstalk)$/i;
+handler.help = ['igstalk'];
+handler.tags = ['tools'];
 export default handler;
 
 async function igstalk(Username) {
