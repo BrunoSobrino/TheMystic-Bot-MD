@@ -26,6 +26,7 @@ import { createServer } from 'http';
 import { Server } from 'socket.io';
 import { toDataURL } from 'qrcode';
 import crypto from 'crypto';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { connectSubBot, listSubBots, findSubBot, disconnectSubBot, deleteSubBot, subbotEvents } from './src/libraries/subbot.js';
@@ -87,16 +88,26 @@ function connect(conn, PORT) {
     io.emit('activity', activity.slice(0, 30));
   }
 
+  // La contraseña vive en un archivo junto a la sesión (MysticSession/,
+  // que está en .gitignore), NO en la base de datos: antes se guardaba
+  // en settings del bot principal, pero si el bot no estaba conectado
+  // (pidiendo QR) no había JID y la contraseña se generaba de nuevo
+  // en cada intento de login, así que la de la consola nunca servía.
+  function passwordFile() {
+    return path.join(global.authFile || './MysticSession', 'web-password.txt');
+  }
+
   function getPassword() {
     if (process.env.WEB_PASSWORD) return { password: process.env.WEB_PASSWORD, fromEnv: true };
-    const mainJid = mainConn?.user?.id;
-    const settings = mainJid ? (global.db?.data?.settings?.[mainJid] || null) : null;
-    if (settings?.webPassword) return { password: settings.webPassword, fromEnv: false };
+    try {
+      const saved = fs.readFileSync(passwordFile(), 'utf-8').trim();
+      if (saved) return { password: saved, fromEnv: false };
+    } catch {}
     const password = crypto.randomBytes(6).toString('base64url');
-    if (settings) {
-      settings.webPassword = password;
-      global.db?.write?.().catch(() => {});
-    }
+    try {
+      fs.mkdirSync(path.dirname(passwordFile()), { recursive: true });
+      fs.writeFileSync(passwordFile(), password);
+    } catch {}
     return { password, fromEnv: false, generated: true };
   }
 
@@ -224,10 +235,12 @@ function connect(conn, PORT) {
     const next = String(req.body?.password || '').trim();
     if (next.length < 4) return res.status(400).json({ error: 'La contraseña debe tener al menos 4 caracteres' });
     if (process.env.WEB_PASSWORD) return res.status(400).json({ error: 'La contraseña viene de la variable WEB_PASSWORD, cámbiala ahí' });
-    const mainJid = mainConn?.user?.id;
-    if (!mainJid || !global.db?.data?.settings?.[mainJid]) return res.status(500).json({ error: 'Base de datos no lista' });
-    global.db.data.settings[mainJid].webPassword = next;
-    global.db.write().catch(() => {});
+    try {
+      fs.mkdirSync(path.dirname(passwordFile()), { recursive: true });
+      fs.writeFileSync(passwordFile(), next);
+    } catch {
+      return res.status(500).json({ error: 'No se pudo guardar la contraseña' });
+    }
     logActivity('Contraseña del panel cambiada.');
     return res.json({ ok: true });
   });
@@ -325,8 +338,8 @@ function connect(conn, PORT) {
   server.listen(PORT, () => {
     const { password, fromEnv, generated } = getPassword();
     console.log('[ ℹ️ ] Panel del bot en el puerto', PORT);
-    if (generated) console.log('[ ℹ️ ] Contraseña del panel (se generó sola, guárdala):', password);
-    else if (!fromEnv) console.log('[ ℹ️ ] Contraseña del panel: se muestra en la consola al arrancar (o pon WEB_PASSWORD).');
+    // Se muestra en cada arranque para que siempre se pueda recuperar.
+    if (!fromEnv) console.log('[ ℹ️ ] Contraseña del panel:', password, generated ? '(se generó sola, guárdala)' : '');
     logActivity('Panel web iniciado en el puerto ' + PORT + '.');
   });
 
