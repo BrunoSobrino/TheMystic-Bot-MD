@@ -54,4 +54,6 @@ ${tradutor.texto2}\n â€¢ ${Intl.DateTimeFormat().resolvedOptions().timeZone}\n â
 };
 
 handler.command = /^(tz|hora|fecha|horario)$/i;
+handler.help = ['tz', 'hora', 'fecha', 'horario'];
+handler.tags = ['tools'];
 export default handler;
