@@ -52,120 +52,121 @@
 </svg>
 
 <header class="app-header">
-  <div class="brand"><span class="logo"><svg class="ic"><use href="#i-bot"/></svg></span><h1>Panel del bot</h1></div>
+  <div class="brand"><span class="logo"><svg class="ic"><use href="#i-bot"/></svg></span><h1 data-i18n="app.title">Panel del bot</h1></div>
+  <label class="lang-picker"><span class="vh" data-i18n="lang.label">Idioma</span><select id="lang-select" aria-label="Idioma"><option value="es">Español</option><option value="en">English</option><option value="ar">العربية</option><option value="fr">Français</option><option value="pt-br">Português</option><option value="ru">Русский</option></select></label>
 </header>
-<div id="net" class="net" role="status" hidden>Sin conexión con el panel. Reconectando...</div>
+<div id="net" class="net" role="status" hidden data-i18n="net.offline">Sin conexión con el panel. Reconectando...</div>
 
 <nav id="sidebar" class="nav" aria-label="Secciones">
-  <a href="#resumen" data-section="resumen"><span class="ni"><svg class="ic"><use href="#i-home"/></svg></span><span>Resumen</span></a>
-  <a href="#principal" data-section="principal"><span class="ni"><svg class="ic"><use href="#i-bot"/></svg></span><span>Principal</span></a>
-  <a href="#subbots" data-section="subbots"><span class="ni"><svg class="ic"><use href="#i-bots"/></svg><i class="nav-count" id="nav-sub-count" hidden></i></span><span>Sub-bots</span></a>
-  <a href="#avisos" data-section="avisos"><span class="ni"><svg class="ic"><use href="#i-bell"/></svg></span><span>Avisos</span></a>
-  <a href="#actividad" data-section="actividad"><span class="ni"><svg class="ic"><use href="#i-pulse"/></svg></span><span>Actividad</span></a>
-  <a href="#ajustes" data-section="ajustes"><span class="ni"><svg class="ic"><use href="#i-sliders"/></svg></span><span>Ajustes</span></a>
-  <a href="/logout" class="nav-out"><span class="ni"><svg class="ic"><use href="#i-logout"/></svg></span><span>Cerrar sesión</span></a>
+  <a href="#resumen" data-section="resumen"><span class="ni"><svg class="ic"><use href="#i-home"/></svg></span><span data-i18n="nav.resumen">Resumen</span></a>
+  <a href="#principal" data-section="principal"><span class="ni"><svg class="ic"><use href="#i-bot"/></svg></span><span data-i18n="nav.principal">Principal</span></a>
+  <a href="#subbots" data-section="subbots"><span class="ni"><svg class="ic"><use href="#i-bots"/></svg><i class="nav-count" id="nav-sub-count" hidden></i></span><span data-i18n="nav.subbots">Sub-bots</span></a>
+  <a href="#avisos" data-section="avisos"><span class="ni"><svg class="ic"><use href="#i-bell"/></svg></span><span data-i18n="nav.avisos">Avisos</span></a>
+  <a href="#actividad" data-section="actividad"><span class="ni"><svg class="ic"><use href="#i-pulse"/></svg></span><span data-i18n="nav.actividad">Actividad</span></a>
+  <a href="#ajustes" data-section="ajustes"><span class="ni"><svg class="ic"><use href="#i-sliders"/></svg></span><span data-i18n="nav.ajustes">Ajustes</span></a>
+  <a href="/logout" class="nav-out"><span class="ni"><svg class="ic"><use href="#i-logout"/></svg></span><span data-i18n="nav.logout">Cerrar sesión</span></a>
 </nav>
 
 <main id="main">
   <section class="page active" id="page-resumen">
     <a class="card link-card" href="#principal" aria-label="Administrar el bot principal">
       <span class="avatar"><svg class="ic"><use href="#i-bot"/></svg></span>
-      <div class="hero-id"><h2><span class="dot" id="rs-dot"></span><span id="rs-name">Cargando...</span></h2><p class="muted">Activo <span class="uptime" id="rs-uptime">—</span></p></div>
+      <div class="hero-id"><h2><span class="dot" id="rs-dot"></span><span id="rs-name" data-i18n="main.loading">Cargando...</span></h2><p class="muted"><span data-i18n="main.active">Activo</span> <span class="uptime" id="rs-uptime">—</span></p></div>
       <span class="badge" id="rs-badge"></span>
     </a>
     <div class="card">
-      <div class="row-between"><h2>Sub-bots <span class="count" id="sub-count"></span></h2><a class="btn small ghost" href="#subbots" id="goto-subbots">Ver todos</a></div>
+      <div class="row-between"><h2><span data-i18n="sub.title">Sub-bots</span> <span class="count" id="sub-count"></span></h2><a class="btn small ghost" href="#subbots" id="goto-subbots" data-i18n="sub.seeAll">Ver todos</a></div>
       <div class="tiles">
-        <div class="tile"><b id="t-online">0</b><span><i class="dot on"></i>En línea</span></div>
-        <div class="tile"><b id="t-connecting">0</b><span><i class="dot warn"></i>Conectando</span></div>
-        <div class="tile"><b id="t-offline">0</b><span><i class="dot"></i>Sin conexión</span></div>
-        <div class="tile"><b id="t-error">0</b><span><i class="dot off"></i>Con error</span></div>
+        <div class="tile"><b id="t-online">0</b><span><i class="dot on"></i><span data-i18n="sub.online">En línea</span></span></div>
+        <div class="tile"><b id="t-connecting">0</b><span><i class="dot warn"></i><span data-i18n="sub.connecting">Conectando</span></span></div>
+        <div class="tile"><b id="t-offline">0</b><span><i class="dot"></i><span data-i18n="sub.offline">Sin conexión</span></span></div>
+        <div class="tile"><b id="t-error">0</b><span><i class="dot off"></i><span data-i18n="sub.error">Con error</span></span></div>
       </div>
     </div>
   </section>
 
   <section class="page" id="page-principal">
-    <div class="page-head"><h2>Bot principal</h2></div>
+    <div class="page-head"><h2 data-i18n="main.bot">Bot principal</h2></div>
     <div class="card hero" id="main-bot">
       <div class="hero-top">
         <span class="avatar"><svg class="ic"><use href="#i-bot"/></svg></span>
         <div class="hero-id">
-          <h2><span class="dot" id="main-dot"></span><span id="main-name">Cargando...</span></h2>
+          <h2><span class="dot" id="main-dot"></span><span id="main-name" data-i18n="main.loading">Cargando...</span></h2>
           <p class="muted" id="main-number"></p>
         </div>
         <span class="badge" id="main-badge"></span>
       </div>
-      <div class="hero-up"><span class="muted">Tiempo activo</span><span class="uptime" id="main-uptime">—</span></div>
-      <button id="restart-btn" class="btn ghost warn" type="button"><svg class="ic"><use href="#i-refresh"/></svg>Reiniciar bot</button>
+      <div class="hero-up"><span class="muted" data-i18n="main.uptime">Tiempo activo</span><span class="uptime" id="main-uptime">—</span></div>
+      <button id="restart-btn" class="btn ghost warn" type="button"><svg class="ic"><use href="#i-refresh"/></svg><span data-i18n="main.restart">Reiniciar bot</span></button>
     </div>
-    <h3 class="group">Ajustes del bot principal</h3>
+    <h3 class="group" data-i18n="main.settings">Ajustes del bot principal</h3>
     <div class="card list" id="bot-settings"><div class="skel-row"></div></div>
   </section>
 
   <section class="page" id="page-subbots">
     <div class="page-head">
-      <h2>Sub-bots <span class="count" id="sub-count-2"></span></h2>
-      <button class="btn primary" id="open-connect" type="button"><svg class="ic"><use href="#i-plus"/></svg>Conectar</button>
+      <h2><span data-i18n="sub.title">Sub-bots</span> <span class="count" id="sub-count-2"></span></h2>
+      <button class="btn primary" id="open-connect" type="button"><svg class="ic"><use href="#i-plus"/></svg><span data-i18n="sub.connect">Conectar</span></button>
     </div>
     <div id="sub-list"><div class="card skel"></div></div>
   </section>
 
   <section class="page" id="page-avisos">
-    <div class="page-head"><h2>Avisos de inicio</h2></div>
-    <p class="muted small group-note">Lo que antes salía en la consola al arrancar, como sub-bots y cookies de YouTube.</p>
-    <div class="card"><ul class="feed" id="notices"><li class="empty">Sin avisos.</li></ul></div>
+    <div class="page-head"><h2 data-i18n="notices.title">Avisos de inicio</h2></div>
+    <p class="muted small group-note" data-i18n="notices.note">Lo que antes salía en la consola al arrancar, como sub-bots y cookies de YouTube.</p>
+    <div class="card"><ul class="feed" id="notices"><li class="empty" data-i18n="notices.empty">Sin avisos.</li></ul></div>
   </section>
 
   <section class="page" id="page-actividad">
-    <div class="page-head"><h2>Actividad reciente</h2></div>
-    <div class="card"><ul class="feed" id="activity"><li class="empty">Sin actividad aún.</li></ul></div>
+    <div class="page-head"><h2 data-i18n="activity.title">Actividad reciente</h2></div>
+    <div class="card"><ul class="feed" id="activity"><li class="empty" data-i18n="activity.emptyTitle">Sin actividad aún.</li></ul></div>
   </section>
 
   <section class="page" id="page-ajustes">
-    <div class="page-head"><h2>Ajustes</h2></div>
+    <div class="page-head"><h2 data-i18n="settings.title">Ajustes</h2></div>
 
-    <h3 class="group">Cookies de YouTube</h3>
+    <h3 class="group" data-i18n="cookies.title">Cookies de YouTube</h3>
     <div class="card">
-      <p class="status-line" id="cookies-status">Cargando...</p>
-      <p class="muted small">Sin cookies, YouTube puede marcar la IP como bot y las descargas de audio y video fallan. Sube el archivo de cookies (formato Netscape o cabecera) y se aplica sin reiniciar.</p>
+      <p class="status-line" id="cookies-status" data-i18n="cookies.loading">Cargando...</p>
+      <p class="muted small" data-i18n="cookies.help">Sin cookies, YouTube puede marcar la IP como bot y las descargas de audio y video fallan. Sube el archivo de cookies (formato Netscape o cabecera) y se aplica sin reiniciar.</p>
       <input type="file" id="cookies-file" accept=".txt" class="vh">
-      <label for="cookies-file" class="filepick"><svg class="ic"><use href="#i-upload"/></svg><span id="cookies-name">Elegir archivo .txt</span></label>
+      <label for="cookies-file" class="filepick"><svg class="ic"><use href="#i-upload"/></svg><span id="cookies-name" data-i18n="cookies.choose">Elegir archivo .txt</span></label>
       <div class="row">
-        <button id="cookies-upload" class="btn primary" type="button">Subir cookies</button>
-        <button id="cookies-remove" class="btn ghost danger" type="button">Quitar</button>
+        <button id="cookies-upload" class="btn primary" type="button" data-i18n="cookies.upload">Subir cookies</button>
+        <button id="cookies-remove" class="btn ghost danger" type="button" data-i18n="cookies.remove">Quitar</button>
       </div>
     </div>
 
-    <h3 class="group">Cuenta</h3>
+    <h3 class="group" data-i18n="account.title">Cuenta</h3>
     <div class="card">
-      <h3>Cambiar contraseña del panel</h3>
+      <h3 data-i18n="account.changePass">Cambiar contraseña del panel</h3>
       <form id="password-form" autocomplete="off">
-        <input type="password" id="new-password" placeholder="Nueva contraseña (mínimo 4 caracteres)" minlength="4" required autocomplete="new-password">
-        <button type="submit" class="btn primary full">Guardar contraseña</button>
+        <input type="password" id="new-password" placeholder="Nueva contraseña (mínimo 4 caracteres)" data-i18n-ph="account.newPassPh" minlength="4" required autocomplete="new-password">
+        <button type="submit" class="btn primary full" data-i18n="account.savePass">Guardar contraseña</button>
       </form>
     </div>
-    <a class="btn ghost full" href="/logout"><svg class="ic"><use href="#i-logout"/></svg>Cerrar sesión</a>
+    <a class="btn ghost full" href="/logout"><svg class="ic"><use href="#i-logout"/></svg><span data-i18n="nav.logout">Cerrar sesión</span></a>
   </section>
 </main>
 
 <dialog id="connect-sheet" aria-labelledby="cs-title">
   <div class="sheet-body">
-    <div class="row-between"><h3 id="cs-title">Conectar un sub-bot</h3><button class="btn ghost icon" id="connect-close" type="button" aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="row-between"><h3 id="cs-title" data-i18n="connect.title">Conectar un sub-bot</h3><button class="btn ghost icon" id="connect-close" type="button" aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
     <form id="connect-form">
-      <label class="field-label" for="connect-number">Número con código de país</label>
+      <label class="field-label" for="connect-number" data-i18n="connect.numberLabel">Número con código de país</label>
       <input type="tel" id="connect-number" placeholder="5219991234567" inputmode="numeric" required>
       <div class="seg" role="radiogroup" aria-label="Método de vinculación">
-        <label><input type="radio" name="method" value="qr" checked><span>Código QR</span></label>
-        <label><input type="radio" name="method" value="code"><span>Código de emparejamiento</span></label>
+        <label><input type="radio" name="method" value="qr" checked><span data-i18n="connect.qr">Código QR</span></label>
+        <label><input type="radio" name="method" value="code"><span data-i18n="connect.code">Código de emparejamiento</span></label>
       </div>
-      <button type="submit" id="connect-btn" class="btn primary full">Conectar</button>
+      <button type="submit" id="connect-btn" class="btn primary full" data-i18n="connect.btn">Conectar</button>
     </form>
     <div id="connect-area" hidden>
       <p id="connect-status" class="muted"></p>
       <img id="connect-qr" alt="Código QR" hidden>
       <div id="connect-code" class="code" hidden></div>
-      <button id="connect-copy" class="btn ghost full" type="button" hidden><svg class="ic"><use href="#i-copy"/></svg>Copiar código</button>
-      <button id="connect-cancel" class="btn ghost danger full" type="button">Cancelar</button>
+      <button id="connect-copy" class="btn ghost full" type="button" hidden><svg class="ic"><use href="#i-copy"/></svg><span data-i18n="connect.copy">Copiar código</span></button>
+      <button id="connect-cancel" class="btn ghost danger full" type="button" data-i18n="connect.cancel">Cancelar</button>
     </div>
   </div>
 </dialog>
@@ -182,7 +183,7 @@
     <h3 id="c-title"></h3>
     <p id="c-text" class="muted"></p>
     <div class="row">
-      <button value="cancel" class="btn ghost">Cancelar</button>
+      <button value="cancel" class="btn ghost" data-i18n="confirm.cancel">Cancelar</button>
       <button value="ok" id="c-ok" class="btn primary">Aceptar</button>
     </div>
   </form>

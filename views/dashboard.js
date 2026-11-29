@@ -1,7 +1,755 @@
 // Panel del bot — lógica de la página (vanilla JS + socket.io).
 const $ = (id) => document.getElementById(id);
 const SECTIONS = ['resumen', 'principal', 'subbots', 'avisos', 'actividad', 'ajustes'];
-const STATUS_TEXT = { online: 'En línea', connecting: 'Conectando', offline: 'Sin conexión', error: 'Error' };
+const I18N = {
+  es: {
+    'app.title': 'Panel del bot',
+    'lang.label': 'Idioma',
+    'net.offline': 'Sin conexión con el panel. Reconectando...',
+    'nav.resumen': 'Resumen',
+    'nav.principal': 'Principal',
+    'nav.subbots': 'Sub-bots',
+    'nav.avisos': 'Avisos',
+    'nav.actividad': 'Actividad',
+    'nav.ajustes': 'Ajustes',
+    'nav.logout': 'Cerrar sesión',
+    'main.loading': 'Cargando...',
+    'main.active': 'Activo',
+    'main.notConnected': 'Sin conectar',
+    'main.bot': 'Bot principal',
+    'main.uptime': 'Tiempo activo',
+    'main.restart': 'Reiniciar bot',
+    'main.settings': 'Ajustes del bot principal',
+    'sub.title': 'Sub-bots',
+    'sub.connect': 'Conectar',
+    'sub.seeAll': 'Ver todos',
+    'sub.online': 'En línea',
+    'sub.connecting': 'Conectando',
+    'sub.offline': 'Sin conexión',
+    'sub.error': 'Con error',
+    'sub.emptyTitle': 'Aún no hay sub-bots',
+    'sub.emptyText': 'Conecta un número y aparecerá aquí.',
+    'sub.emptyBtn': 'Conectar un sub-bot',
+    'sub.active': 'activo',
+    'sub.settings': 'Ajustes',
+    'sub.reconnect': 'Reconectar',
+    'sub.disconnect': 'Desconectar',
+    'sub.delete': 'Eliminar',
+    'notices.title': 'Avisos de inicio',
+    'notices.note': 'Lo que antes salía en la consola al arrancar, como sub-bots y cookies de YouTube.',
+    'notices.empty': 'Sin avisos.',
+    'activity.title': 'Actividad reciente',
+    'activity.emptyTitle': 'Sin actividad aún',
+    'activity.emptyText': 'Aquí verás lo que hagan tus bots.',
+    'settings.title': 'Ajustes',
+    'cookies.title': 'Cookies de YouTube',
+    'cookies.loading': 'Cargando...',
+    'cookies.loaded': 'Cargadas',
+    'cookies.empty': 'Sin subir',
+    'cookies.help': 'Sin cookies, YouTube puede marcar la IP como bot y las descargas de audio y video fallan. Sube el archivo de cookies (formato Netscape o cabecera) y se aplica sin reiniciar.',
+    'cookies.choose': 'Elegir archivo .txt',
+    'cookies.upload': 'Subir cookies',
+    'cookies.remove': 'Quitar',
+    'account.title': 'Cuenta',
+    'account.changePass': 'Cambiar contraseña del panel',
+    'account.newPassPh': 'Nueva contraseña (mínimo 4 caracteres)',
+    'account.savePass': 'Guardar contraseña',
+    'connect.title': 'Conectar un sub-bot',
+    'connect.numberLabel': 'Número con código de país',
+    'connect.qr': 'Código QR',
+    'connect.code': 'Código de emparejamiento',
+    'connect.btn': 'Conectar',
+    'connect.cancel': 'Cancelar',
+    'connect.copy': 'Copiar código',
+    'connect.genCode': 'Generando el código de emparejamiento...',
+    'connect.genQr': 'Generando el código QR...',
+    'connect.scanQr': 'Escanea el código con WhatsApp, en Dispositivos vinculados.',
+    'connect.enterCode': 'En WhatsApp ve a Dispositivos vinculados, toca Vincular con el número de teléfono y escribe este código.',
+    'botSettings.title': 'Ajustes de {name}',
+    'confirm.cancel': 'Cancelar',
+    'confirm.ok': 'Aceptar',
+    'toast.reconnecting': 'Reconectando...',
+    'toast.disconnected': 'Sub-bot desconectado',
+    'toast.deleted': 'Sub-bot eliminado',
+    'toast.saved': 'Cambio guardado',
+    'toast.restarting': 'Reiniciando... el panel volverá solo en unos segundos.',
+    'toast.copied': 'Código copiado',
+    'toast.copyFail': 'No se pudo copiar',
+    'toast.passChanged': 'Contraseña cambiada',
+    'toast.chooseCookies': 'Elige primero el archivo de cookies.',
+    'toast.cookiesUp': 'Cookies subidas. Se aplican sin reiniciar.',
+    'toast.cookiesRemoved': 'Cookies quitadas',
+    'toast.subConnected': 'Sub-bot +{number} conectado',
+    'ask.disconnectTitle': '¿Desconectar este sub-bot?',
+    'ask.disconnectText': 'Su sesión se guarda y se puede volver a conectar.',
+    'ask.disconnectBtn': 'Desconectar',
+    'ask.deleteTitle': '¿Eliminar este sub-bot?',
+    'ask.deleteText': 'Se borra su sesión y hay que vincularlo de nuevo.',
+    'ask.deleteBtn': 'Eliminar',
+    'ask.restartTitle': '¿Reiniciar el bot principal?',
+    'ask.restartText': 'Se desconectará unos segundos y volverá solo.',
+    'ask.restartBtn': 'Reiniciar',
+    'ask.cookiesTitle': '¿Quitar las cookies de YouTube?',
+    'ask.cookiesText': 'Las descargas pueden fallar si YouTube marca la IP como bot.',
+    'ask.cookiesBtn': 'Quitar',
+    'api.sessionExpired': 'Sesión expirada',
+    'setting.self.label': 'Solo yo (self)',
+    'setting.self.desc': 'El bot solo responde a su dueño. Solo afecta a este bot.',
+    'setting.autoread.label': 'Lectura automática',
+    'setting.autoread.desc': 'Marca los mensajes como leídos al recibirlos.',
+    'setting.audios_bot.label': 'Audios del bot',
+    'setting.audios_bot.desc': 'El bot responde a los audios y notas de voz.',
+    'setting.antispam.label': 'Anti-spam',
+    'setting.antispam.desc': 'Bloquea comandos repetidos muy rápido.',
+    'setting.anticall.label': 'Anti-llamadas',
+    'setting.anticall.desc': 'Rechaza las llamadas y avisa al que llama.',
+    'setting.antiprivado.label': 'Anti-privado',
+    'setting.antiprivado.desc': 'Bloquea los mensajes en privado.',
+    'setting.restrict.label': 'Restringir',
+    'setting.restrict.desc': 'Restringe funciones de grupo.',
+    'setting.modejadibot.label': 'Permitir sub-bots',
+    'setting.modejadibot.desc': 'Si está apagado, el comando .serbot no funciona.',
+    'setting.modoia.label': 'Modo IA',
+    'setting.modoia.desc': 'Respuestas con inteligencia artificial.',
+    'setting.nyimak.label': 'Modo nyimak',
+    'setting.nyimak.desc': 'El bot solo observa y no responde nada. Solo afecta a este bot.',
+    'setting.pconly.label': 'Solo privados',
+    'setting.pconly.desc': 'El bot solo responde en chats privados. Solo afecta a este bot.',
+    'setting.gconly.label': 'Solo grupos',
+    'setting.gconly.desc': 'El bot solo responde en grupos. Solo afecta a este bot.',
+    'setting.swonly.label': 'Solo estados',
+    'setting.swonly.desc': 'El bot solo responde a estados. Solo afecta a este bot.',
+  },
+  en: {
+    'app.title': 'Bot panel',
+    'lang.label': 'Language',
+    'net.offline': 'No connection to the panel. Reconnecting...',
+    'nav.resumen': 'Overview',
+    'nav.principal': 'Main',
+    'nav.subbots': 'Sub-bots',
+    'nav.avisos': 'Notices',
+    'nav.actividad': 'Activity',
+    'nav.ajustes': 'Settings',
+    'nav.logout': 'Log out',
+    'main.loading': 'Loading...',
+    'main.active': 'Active',
+    'main.notConnected': 'Not connected',
+    'main.bot': 'Main bot',
+    'main.uptime': 'Uptime',
+    'main.restart': 'Restart bot',
+    'main.settings': 'Main bot settings',
+    'sub.title': 'Sub-bots',
+    'sub.connect': 'Connect',
+    'sub.seeAll': 'See all',
+    'sub.online': 'Online',
+    'sub.connecting': 'Connecting',
+    'sub.offline': 'Offline',
+    'sub.error': 'Error',
+    'sub.emptyTitle': 'No sub-bots yet',
+    'sub.emptyText': 'Connect a number and it will show up here.',
+    'sub.emptyBtn': 'Connect a sub-bot',
+    'sub.active': 'active',
+    'sub.settings': 'Settings',
+    'sub.reconnect': 'Reconnect',
+    'sub.disconnect': 'Disconnect',
+    'sub.delete': 'Delete',
+    'notices.title': 'Startup notices',
+    'notices.note': 'What used to show in the console at startup, like sub-bots and YouTube cookies.',
+    'notices.empty': 'No notices.',
+    'activity.title': 'Recent activity',
+    'activity.emptyTitle': 'No activity yet',
+    'activity.emptyText': 'Here you will see what your bots do.',
+    'settings.title': 'Settings',
+    'cookies.title': 'YouTube cookies',
+    'cookies.loading': 'Loading...',
+    'cookies.loaded': 'Uploaded',
+    'cookies.empty': 'Not uploaded',
+    'cookies.help': 'Without cookies, YouTube may flag the IP as a bot and audio and video downloads fail. Upload the cookies file (Netscape or header format) and it applies without restarting.',
+    'cookies.choose': 'Choose a .txt file',
+    'cookies.upload': 'Upload cookies',
+    'cookies.remove': 'Remove',
+    'account.title': 'Account',
+    'account.changePass': 'Change panel password',
+    'account.newPassPh': 'New password (at least 4 characters)',
+    'account.savePass': 'Save password',
+    'connect.title': 'Connect a sub-bot',
+    'connect.numberLabel': 'Number with country code',
+    'connect.qr': 'QR code',
+    'connect.code': 'Pairing code',
+    'connect.btn': 'Connect',
+    'connect.cancel': 'Cancel',
+    'connect.copy': 'Copy code',
+    'connect.genCode': 'Generating the pairing code...',
+    'connect.genQr': 'Generating the QR code...',
+    'connect.scanQr': 'Scan the code with WhatsApp, in Linked devices.',
+    'connect.enterCode': 'In WhatsApp go to Linked devices, tap Link with phone number and type this code.',
+    'botSettings.title': 'Settings for {name}',
+    'confirm.cancel': 'Cancel',
+    'confirm.ok': 'OK',
+    'toast.reconnecting': 'Reconnecting...',
+    'toast.disconnected': 'Sub-bot disconnected',
+    'toast.deleted': 'Sub-bot deleted',
+    'toast.saved': 'Change saved',
+    'toast.restarting': 'Restarting... the panel will be back in a few seconds.',
+    'toast.copied': 'Code copied',
+    'toast.copyFail': 'Could not copy',
+    'toast.passChanged': 'Password changed',
+    'toast.chooseCookies': 'Choose the cookies file first.',
+    'toast.cookiesUp': 'Cookies uploaded. They apply without restarting.',
+    'toast.cookiesRemoved': 'Cookies removed',
+    'toast.subConnected': 'Sub-bot +{number} connected',
+    'ask.disconnectTitle': 'Disconnect this sub-bot?',
+    'ask.disconnectText': 'Its session is saved and it can be reconnected.',
+    'ask.disconnectBtn': 'Disconnect',
+    'ask.deleteTitle': 'Delete this sub-bot?',
+    'ask.deleteText': 'Its session is deleted and it has to be linked again.',
+    'ask.deleteBtn': 'Delete',
+    'ask.restartTitle': 'Restart the main bot?',
+    'ask.restartText': 'It will disconnect for a few seconds and come back on its own.',
+    'ask.restartBtn': 'Restart',
+    'ask.cookiesTitle': 'Remove the YouTube cookies?',
+    'ask.cookiesText': 'Downloads may fail if YouTube flags the IP as a bot.',
+    'ask.cookiesBtn': 'Remove',
+    'api.sessionExpired': 'Session expired',
+    'setting.self.label': 'Only me (self)',
+    'setting.self.desc': 'The bot only replies to its owner. Only affects this bot.',
+    'setting.autoread.label': 'Auto-read',
+    'setting.autoread.desc': 'Marks messages as read when they arrive.',
+    'setting.audios_bot.label': 'Bot audios',
+    'setting.audios_bot.desc': 'The bot replies to audios and voice notes.',
+    'setting.antispam.label': 'Anti-spam',
+    'setting.antispam.desc': 'Blocks commands repeated too fast.',
+    'setting.anticall.label': 'Anti-call',
+    'setting.anticall.desc': 'Rejects calls and notifies the caller.',
+    'setting.antiprivado.label': 'Anti-private',
+    'setting.antiprivado.desc': 'Blocks messages in private chat.',
+    'setting.restrict.label': 'Restrict',
+    'setting.restrict.desc': 'Restricts group features.',
+    'setting.modejadibot.label': 'Allow sub-bots',
+    'setting.modejadibot.desc': 'If off, the .serbot command does not work.',
+    'setting.modoia.label': 'AI mode',
+    'setting.modoia.desc': 'Replies with artificial intelligence.',
+    'setting.nyimak.label': 'Nyimak mode',
+    'setting.nyimak.desc': 'The bot only watches and replies to nothing. Only affects this bot.',
+    'setting.pconly.label': 'Private only',
+    'setting.pconly.desc': 'The bot only replies in private chats. Only affects this bot.',
+    'setting.gconly.label': 'Groups only',
+    'setting.gconly.desc': 'The bot only replies in groups. Only affects this bot.',
+    'setting.swonly.label': 'Status only',
+    'setting.swonly.desc': 'The bot only replies to statuses. Only affects this bot.',
+  },
+  ar: {
+    'app.title': 'لوحة البوت',
+    'lang.label': 'اللغة',
+    'net.offline': 'لا يوجد اتصال باللوحة. جارٍ إعادة الاتصال...',
+    'nav.resumen': 'الملخص',
+    'nav.principal': 'الرئيسي',
+    'nav.subbots': 'البوتات الفرعية',
+    'nav.avisos': 'التنبيهات',
+    'nav.actividad': 'النشاط',
+    'nav.ajustes': 'الإعدادات',
+    'nav.logout': 'تسجيل الخروج',
+    'main.loading': 'جارٍ التحميل...',
+    'main.active': 'نشط',
+    'main.notConnected': 'غير متصل',
+    'main.bot': 'البوت الرئيسي',
+    'main.uptime': 'مدة التشغيل',
+    'main.restart': 'إعادة تشغيل البوت',
+    'main.settings': 'إعدادات البوت الرئيسي',
+    'sub.title': 'البوتات الفرعية',
+    'sub.connect': 'ربط',
+    'sub.seeAll': 'عرض الكل',
+    'sub.online': 'متصل',
+    'sub.connecting': 'جارٍ الاتصال',
+    'sub.offline': 'غير متصل',
+    'sub.error': 'خطأ',
+    'sub.emptyTitle': 'لا توجد بوتات فرعية بعد',
+    'sub.emptyText': 'اربط رقماً وسيظهر هنا.',
+    'sub.emptyBtn': 'ربط بوت فرعي',
+    'sub.active': 'نشط',
+    'sub.settings': 'الإعدادات',
+    'sub.reconnect': 'إعادة الاتصال',
+    'sub.disconnect': 'قطع الاتصال',
+    'sub.delete': 'حذف',
+    'notices.title': 'تنبيهات البدء',
+    'notices.note': 'ما كان يظهر في وحدة التحكم عند التشغيل، مثل البوتات الفرعية وملفات تعريف ارتباط يوتيوب.',
+    'notices.empty': 'لا توجد تنبيهات.',
+    'activity.title': 'النشاط الأخير',
+    'activity.emptyTitle': 'لا يوجد نشاط بعد',
+    'activity.emptyText': 'هنا سترى ما تفعله بوتاتك.',
+    'settings.title': 'الإعدادات',
+    'cookies.title': 'ملفات تعريف ارتباط يوتيوب',
+    'cookies.loading': 'جارٍ التحميل...',
+    'cookies.loaded': 'تم الرفع',
+    'cookies.empty': 'لم يتم الرفع',
+    'cookies.help': 'بدون ملفات تعريف الارتباط، قد يعتبر يوتيوب عنوان IP بوتاً وتفشل تنزيلات الصوت والفيديو. ارفع ملف ملفات تعريف الارتباط (بتنسيق Netscape أو الترويسة) وسيُطبق دون إعادة التشغيل.',
+    'cookies.choose': 'اختر ملف .txt',
+    'cookies.upload': 'رفع ملفات تعريف الارتباط',
+    'cookies.remove': 'إزالة',
+    'account.title': 'الحساب',
+    'account.changePass': 'تغيير كلمة مرور اللوحة',
+    'account.newPassPh': 'كلمة مرور جديدة (4 أحرف على الأقل)',
+    'account.savePass': 'حفظ كلمة المرور',
+    'connect.title': 'ربط بوت فرعي',
+    'connect.numberLabel': 'الرقم مع رمز البلد',
+    'connect.qr': 'رمز QR',
+    'connect.code': 'رمز الاقتران',
+    'connect.btn': 'ربط',
+    'connect.cancel': 'إلغاء',
+    'connect.copy': 'نسخ الرمز',
+    'connect.genCode': 'جارٍ إنشاء رمز الاقتران...',
+    'connect.genQr': 'جارٍ إنشاء رمز QR...',
+    'connect.scanQr': 'امسح الرمز بتطبيق واتساب، في الأجهزة المرتبطة.',
+    'connect.enterCode': 'في واتساب انتقل إلى الأجهزة المرتبطة، واضغط على الربط برقم الهاتف واكتب هذا الرمز.',
+    'botSettings.title': 'إعدادات {name}',
+    'confirm.cancel': 'إلغاء',
+    'confirm.ok': 'موافق',
+    'toast.reconnecting': 'جارٍ إعادة الاتصال...',
+    'toast.disconnected': 'تم قطع اتصال البوت الفرعي',
+    'toast.deleted': 'تم حذف البوت الفرعي',
+    'toast.saved': 'تم حفظ التغيير',
+    'toast.restarting': 'جارٍ إعادة التشغيل... ستعود اللوحة وحدها خلال ثوانٍ.',
+    'toast.copied': 'تم نسخ الرمز',
+    'toast.copyFail': 'تعذر النسخ',
+    'toast.passChanged': 'تم تغيير كلمة المرور',
+    'toast.chooseCookies': 'اختر ملف ملفات تعريف الارتباط أولاً.',
+    'toast.cookiesUp': 'تم رفع ملفات تعريف الارتباط. تُطبق دون إعادة التشغيل.',
+    'toast.cookiesRemoved': 'تمت إزالة ملفات تعريف الارتباط',
+    'toast.subConnected': 'تم ربط البوت الفرعي +{number}',
+    'ask.disconnectTitle': 'قطع اتصال هذا البوت الفرعي؟',
+    'ask.disconnectText': 'جلسته محفوظة ويمكن إعادة ربطه.',
+    'ask.disconnectBtn': 'قطع الاتصال',
+    'ask.deleteTitle': 'حذف هذا البوت الفرعي؟',
+    'ask.deleteText': 'سيتم حذف جلسته ويجب ربطه من جديد.',
+    'ask.deleteBtn': 'حذف',
+    'ask.restartTitle': 'إعادة تشغيل البوت الرئيسي؟',
+    'ask.restartText': 'سينقطع لبضع ثوانٍ ويعود وحده.',
+    'ask.restartBtn': 'إعادة التشغيل',
+    'ask.cookiesTitle': 'إزالة ملفات تعريف ارتباط يوتيوب؟',
+    'ask.cookiesText': 'قد تفشل التنزيلات إذا اعتبر يوتيوب عنوان IP بوتاً.',
+    'ask.cookiesBtn': 'إزالة',
+    'api.sessionExpired': 'انتهت الجلسة',
+    'setting.self.label': 'أنا فقط (self)',
+    'setting.self.desc': 'البوت يرد على مالكه فقط. يؤثر على هذا البوت فقط.',
+    'setting.autoread.label': 'القراءة التلقائية',
+    'setting.autoread.desc': 'يضع علامة مقروء على الرسائل عند وصولها.',
+    'setting.audios_bot.label': 'صوتيات البوت',
+    'setting.audios_bot.desc': 'البوت يرد على الصوتيات والرسائل الصوتية.',
+    'setting.antispam.label': 'مكافحة البريد المزعج',
+    'setting.antispam.desc': 'يحظر الأوامر المكررة بسرعة كبيرة.',
+    'setting.anticall.label': 'مكافحة المكالمات',
+    'setting.anticall.desc': 'يرفض المكالمات ويُعلم المتصل.',
+    'setting.antiprivado.label': 'مكافحة الخاص',
+    'setting.antiprivado.desc': 'يحظر الرسائل في المحادثات الخاصة.',
+    'setting.restrict.label': 'تقييد',
+    'setting.restrict.desc': 'يقيد وظائف المجموعة.',
+    'setting.modejadibot.label': 'السماح بالبوتات الفرعية',
+    'setting.modejadibot.desc': 'إذا كان مغلقاً، لا يعمل الأمر .serbot.',
+    'setting.modoia.label': 'وضع الذكاء الاصطناعي',
+    'setting.modoia.desc': 'ردود بالذكاء الاصطناعي.',
+    'setting.nyimak.label': 'وضع nyimak',
+    'setting.nyimak.desc': 'البوت يراقب فقط ولا يرد على شيء. يؤثر على هذا البوت فقط.',
+    'setting.pconly.label': 'الخاص فقط',
+    'setting.pconly.desc': 'البوت يرد في المحادثات الخاصة فقط. يؤثر على هذا البوت فقط.',
+    'setting.gconly.label': 'المجموعات فقط',
+    'setting.gconly.desc': 'البوت يرد في المجموعات فقط. يؤثر على هذا البوت فقط.',
+    'setting.swonly.label': 'الحالات فقط',
+    'setting.swonly.desc': 'البوت يرد على الحالات فقط. يؤثر على هذا البوت فقط.',
+  },
+  fr: {
+    'app.title': 'Panneau du bot',
+    'lang.label': 'Langue',
+    'net.offline': 'Pas de connexion au panneau. Reconnexion...',
+    'nav.resumen': 'Résumé',
+    'nav.principal': 'Principal',
+    'nav.subbots': 'Sous-bots',
+    'nav.avisos': 'Avis',
+    'nav.actividad': 'Activité',
+    'nav.ajustes': 'Réglages',
+    'nav.logout': 'Se déconnecter',
+    'main.loading': 'Chargement...',
+    'main.active': 'Actif',
+    'main.notConnected': 'Non connecté',
+    'main.bot': 'Bot principal',
+    'main.uptime': 'Temps actif',
+    'main.restart': 'Redémarrer le bot',
+    'main.settings': 'Réglages du bot principal',
+    'sub.title': 'Sous-bots',
+    'sub.connect': 'Connecter',
+    'sub.seeAll': 'Tout voir',
+    'sub.online': 'En ligne',
+    'sub.connecting': 'Connexion',
+    'sub.offline': 'Hors ligne',
+    'sub.error': 'Erreur',
+    'sub.emptyTitle': 'Aucun sous-bot pour le moment',
+    'sub.emptyText': 'Connectez un numéro et il apparaîtra ici.',
+    'sub.emptyBtn': 'Connecter un sous-bot',
+    'sub.active': 'actif',
+    'sub.settings': 'Réglages',
+    'sub.reconnect': 'Reconnecter',
+    'sub.disconnect': 'Déconnecter',
+    'sub.delete': 'Supprimer',
+    'notices.title': 'Avis de démarrage',
+    'notices.note': 'Ce qui s’affichait dans la console au démarrage, comme les sous-bots et les cookies YouTube.',
+    'notices.empty': 'Aucun avis.',
+    'activity.title': 'Activité récente',
+    'activity.emptyTitle': 'Aucune activité pour le moment',
+    'activity.emptyText': 'Vous verrez ici ce que font vos bots.',
+    'settings.title': 'Réglages',
+    'cookies.title': 'Cookies YouTube',
+    'cookies.loading': 'Chargement...',
+    'cookies.loaded': 'Importés',
+    'cookies.empty': 'Non importés',
+    'cookies.help': 'Sans cookies, YouTube peut marquer l’IP comme bot et les téléchargements audio et vidéo échouent. Importez le fichier de cookies (format Netscape ou en-tête) et il s’applique sans redémarrer.',
+    'cookies.choose': 'Choisir un fichier .txt',
+    'cookies.upload': 'Importer les cookies',
+    'cookies.remove': 'Retirer',
+    'account.title': 'Compte',
+    'account.changePass': 'Changer le mot de passe du panneau',
+    'account.newPassPh': 'Nouveau mot de passe (4 caractères minimum)',
+    'account.savePass': 'Enregistrer le mot de passe',
+    'connect.title': 'Connecter un sous-bot',
+    'connect.numberLabel': 'Numéro avec l’indicatif du pays',
+    'connect.qr': 'Code QR',
+    'connect.code': 'Code d’appairage',
+    'connect.btn': 'Connecter',
+    'connect.cancel': 'Annuler',
+    'connect.copy': 'Copier le code',
+    'connect.genCode': 'Génération du code d’appairage...',
+    'connect.genQr': 'Génération du code QR...',
+    'connect.scanQr': 'Scannez le code avec WhatsApp, dans Appareils connectés.',
+    'connect.enterCode': 'Dans WhatsApp, allez dans Appareils connectés, touchez Associer avec le numéro de téléphone et saisissez ce code.',
+    'botSettings.title': 'Réglages de {name}',
+    'confirm.cancel': 'Annuler',
+    'confirm.ok': 'Accepter',
+    'toast.reconnecting': 'Reconnexion...',
+    'toast.disconnected': 'Sous-bot déconnecté',
+    'toast.deleted': 'Sous-bot supprimé',
+    'toast.saved': 'Changement enregistré',
+    'toast.restarting': 'Redémarrage... le panneau reviendra seul dans quelques secondes.',
+    'toast.copied': 'Code copié',
+    'toast.copyFail': 'Impossible de copier',
+    'toast.passChanged': 'Mot de passe changé',
+    'toast.chooseCookies': 'Choisissez d’abord le fichier de cookies.',
+    'toast.cookiesUp': 'Cookies importés. Ils s’appliquent sans redémarrer.',
+    'toast.cookiesRemoved': 'Cookies retirés',
+    'toast.subConnected': 'Sous-bot +{number} connecté',
+    'ask.disconnectTitle': 'Déconnecter ce sous-bot ?',
+    'ask.disconnectText': 'Sa session est enregistrée et il peut être reconnecté.',
+    'ask.disconnectBtn': 'Déconnecter',
+    'ask.deleteTitle': 'Supprimer ce sous-bot ?',
+    'ask.deleteText': 'Sa session est supprimée et il faudra le lier à nouveau.',
+    'ask.deleteBtn': 'Supprimer',
+    'ask.restartTitle': 'Redémarrer le bot principal ?',
+    'ask.restartText': 'Il se déconnectera quelques secondes puis reviendra seul.',
+    'ask.restartBtn': 'Redémarrer',
+    'ask.cookiesTitle': 'Retirer les cookies YouTube ?',
+    'ask.cookiesText': 'Les téléchargements peuvent échouer si YouTube marque l’IP comme bot.',
+    'ask.cookiesBtn': 'Retirer',
+    'api.sessionExpired': 'Session expirée',
+    'setting.self.label': 'Moi seul (self)',
+    'setting.self.desc': 'Le bot ne répond qu’à son propriétaire. Ne concerne que ce bot.',
+    'setting.autoread.label': 'Lecture automatique',
+    'setting.autoread.desc': 'Marque les messages comme lus à leur réception.',
+    'setting.audios_bot.label': 'Audios du bot',
+    'setting.audios_bot.desc': 'Le bot répond aux audios et aux notes vocales.',
+    'setting.antispam.label': 'Anti-spam',
+    'setting.antispam.desc': 'Bloque les commandes répétées trop vite.',
+    'setting.anticall.label': 'Anti-appels',
+    'setting.anticall.desc': 'Rejette les appels et prévient l’appelant.',
+    'setting.antiprivado.label': 'Anti-privé',
+    'setting.antiprivado.desc': 'Bloque les messages en privé.',
+    'setting.restrict.label': 'Restreindre',
+    'setting.restrict.desc': 'Restreint les fonctions de groupe.',
+    'setting.modejadibot.label': 'Autoriser les sous-bots',
+    'setting.modejadibot.desc': 'Si c’est désactivé, la commande .serbot ne fonctionne pas.',
+    'setting.modoia.label': 'Mode IA',
+    'setting.modoia.desc': 'Réponses avec l’intelligence artificielle.',
+    'setting.nyimak.label': 'Mode nyimak',
+    'setting.nyimak.desc': 'Le bot observe seulement et ne répond à rien. Ne concerne que ce bot.',
+    'setting.pconly.label': 'Privés seulement',
+    'setting.pconly.desc': 'Le bot ne répond que dans les chats privés. Ne concerne que ce bot.',
+    'setting.gconly.label': 'Groupes seulement',
+    'setting.gconly.desc': 'Le bot ne répond que dans les groupes. Ne concerne que ce bot.',
+    'setting.swonly.label': 'Statuts seulement',
+    'setting.swonly.desc': 'Le bot ne répond qu’aux statuts. Ne concerne que ce bot.',
+  },
+  'pt-br': {
+    'app.title': 'Painel do bot',
+    'lang.label': 'Idioma',
+    'net.offline': 'Sem conexão com o painel. Reconectando...',
+    'nav.resumen': 'Resumo',
+    'nav.principal': 'Principal',
+    'nav.subbots': 'Sub-bots',
+    'nav.avisos': 'Avisos',
+    'nav.actividad': 'Atividade',
+    'nav.ajustes': 'Ajustes',
+    'nav.logout': 'Sair',
+    'main.loading': 'Carregando...',
+    'main.active': 'Ativo',
+    'main.notConnected': 'Sem conexão',
+    'main.bot': 'Bot principal',
+    'main.uptime': 'Tempo ativo',
+    'main.restart': 'Reiniciar bot',
+    'main.settings': 'Ajustes do bot principal',
+    'sub.title': 'Sub-bots',
+    'sub.connect': 'Conectar',
+    'sub.seeAll': 'Ver todos',
+    'sub.online': 'Online',
+    'sub.connecting': 'Conectando',
+    'sub.offline': 'Sem conexão',
+    'sub.error': 'Erro',
+    'sub.emptyTitle': 'Ainda não há sub-bots',
+    'sub.emptyText': 'Conecte um número e ele aparecerá aqui.',
+    'sub.emptyBtn': 'Conectar um sub-bot',
+    'sub.active': 'ativo',
+    'sub.settings': 'Ajustes',
+    'sub.reconnect': 'Reconectar',
+    'sub.disconnect': 'Desconectar',
+    'sub.delete': 'Excluir',
+    'notices.title': 'Avisos de início',
+    'notices.note': 'O que antes aparecia no console ao iniciar, como sub-bots e cookies do YouTube.',
+    'notices.empty': 'Sem avisos.',
+    'activity.title': 'Atividade recente',
+    'activity.emptyTitle': 'Sem atividade ainda',
+    'activity.emptyText': 'Aqui você verá o que seus bots fazem.',
+    'settings.title': 'Ajustes',
+    'cookies.title': 'Cookies do YouTube',
+    'cookies.loading': 'Carregando...',
+    'cookies.loaded': 'Enviados',
+    'cookies.empty': 'Sem enviar',
+    'cookies.help': 'Sem cookies, o YouTube pode marcar o IP como bot e os downloads de áudio e vídeo falham. Envie o arquivo de cookies (formato Netscape ou cabeçalho) e ele é aplicado sem reiniciar.',
+    'cookies.choose': 'Escolher arquivo .txt',
+    'cookies.upload': 'Enviar cookies',
+    'cookies.remove': 'Remover',
+    'account.title': 'Conta',
+    'account.changePass': 'Trocar senha do painel',
+    'account.newPassPh': 'Nova senha (mínimo de 4 caracteres)',
+    'account.savePass': 'Salvar senha',
+    'connect.title': 'Conectar um sub-bot',
+    'connect.numberLabel': 'Número com código do país',
+    'connect.qr': 'Código QR',
+    'connect.code': 'Código de emparelhamento',
+    'connect.btn': 'Conectar',
+    'connect.cancel': 'Cancelar',
+    'connect.copy': 'Copiar código',
+    'connect.genCode': 'Gerando o código de emparelhamento...',
+    'connect.genQr': 'Gerando o código QR...',
+    'connect.scanQr': 'Escaneie o código com o WhatsApp, em Aparelhos conectados.',
+    'connect.enterCode': 'No WhatsApp vá em Aparelhos conectados, toque em Vincular com o número de telefone e digite este código.',
+    'botSettings.title': 'Ajustes de {name}',
+    'confirm.cancel': 'Cancelar',
+    'confirm.ok': 'Aceitar',
+    'toast.reconnecting': 'Reconectando...',
+    'toast.disconnected': 'Sub-bot desconectado',
+    'toast.deleted': 'Sub-bot excluído',
+    'toast.saved': 'Alteração salva',
+    'toast.restarting': 'Reiniciando... o painel voltará sozinho em alguns segundos.',
+    'toast.copied': 'Código copiado',
+    'toast.copyFail': 'Não foi possível copiar',
+    'toast.passChanged': 'Senha alterada',
+    'toast.chooseCookies': 'Escolha primeiro o arquivo de cookies.',
+    'toast.cookiesUp': 'Cookies enviados. São aplicados sem reiniciar.',
+    'toast.cookiesRemoved': 'Cookies removidos',
+    'toast.subConnected': 'Sub-bot +{number} conectado',
+    'ask.disconnectTitle': 'Desconectar este sub-bot?',
+    'ask.disconnectText': 'A sessão é salva e pode ser reconectada.',
+    'ask.disconnectBtn': 'Desconectar',
+    'ask.deleteTitle': 'Excluir este sub-bot?',
+    'ask.deleteText': 'A sessão é apagada e será preciso vinculá-lo de novo.',
+    'ask.deleteBtn': 'Excluir',
+    'ask.restartTitle': 'Reiniciar o bot principal?',
+    'ask.restartText': 'Ele vai desconectar por alguns segundos e voltar sozinho.',
+    'ask.restartBtn': 'Reiniciar',
+    'ask.cookiesTitle': 'Remover os cookies do YouTube?',
+    'ask.cookiesText': 'Os downloads podem falhar se o YouTube marcar o IP como bot.',
+    'ask.cookiesBtn': 'Remover',
+    'api.sessionExpired': 'Sessão expirada',
+    'setting.self.label': 'Só eu (self)',
+    'setting.self.desc': 'O bot só responde ao dono. Afeta só este bot.',
+    'setting.autoread.label': 'Leitura automática',
+    'setting.autoread.desc': 'Marca as mensagens como lidas ao recebê-las.',
+    'setting.audios_bot.label': 'Áudios do bot',
+    'setting.audios_bot.desc': 'O bot responde aos áudios e notas de voz.',
+    'setting.antispam.label': 'Anti-spam',
+    'setting.antispam.desc': 'Bloqueia comandos repetidos muito rápido.',
+    'setting.anticall.label': 'Anti-ligação',
+    'setting.anticall.desc': 'Rejeita as ligações e avisa quem ligou.',
+    'setting.antiprivado.label': 'Anti-privado',
+    'setting.antiprivado.desc': 'Bloqueia as mensagens no privado.',
+    'setting.restrict.label': 'Restringir',
+    'setting.restrict.desc': 'Restringe funções de grupo.',
+    'setting.modejadibot.label': 'Permitir sub-bots',
+    'setting.modejadibot.desc': 'Se estiver desligado, o comando .serbot não funciona.',
+    'setting.modoia.label': 'Modo IA',
+    'setting.modoia.desc': 'Respostas com inteligência artificial.',
+    'setting.nyimak.label': 'Modo nyimak',
+    'setting.nyimak.desc': 'O bot só observa e não responde nada. Afeta só este bot.',
+    'setting.pconly.label': 'Só privados',
+    'setting.pconly.desc': 'O bot só responde em chats privados. Afeta só este bot.',
+    'setting.gconly.label': 'Só grupos',
+    'setting.gconly.desc': 'O bot só responde em grupos. Afeta só este bot.',
+    'setting.swonly.label': 'Só status',
+    'setting.swonly.desc': 'O bot só responde a status. Afeta só este bot.',
+  },
+  ru: {
+    'app.title': 'Панель бота',
+    'lang.label': 'Язык',
+    'net.offline': 'Нет соединения с панелью. Переподключение...',
+    'nav.resumen': 'Обзор',
+    'nav.principal': 'Главный',
+    'nav.subbots': 'Суб-боты',
+    'nav.avisos': 'Уведомления',
+    'nav.actividad': 'Активность',
+    'nav.ajustes': 'Настройки',
+    'nav.logout': 'Выйти',
+    'main.loading': 'Загрузка...',
+    'main.active': 'Активен',
+    'main.notConnected': 'Не подключён',
+    'main.bot': 'Основной бот',
+    'main.uptime': 'Время работы',
+    'main.restart': 'Перезапустить бота',
+    'main.settings': 'Настройки основного бота',
+    'sub.title': 'Суб-боты',
+    'sub.connect': 'Подключить',
+    'sub.seeAll': 'Показать все',
+    'sub.online': 'В сети',
+    'sub.connecting': 'Подключение',
+    'sub.offline': 'Не в сети',
+    'sub.error': 'Ошибка',
+    'sub.emptyTitle': 'Суб-ботов пока нет',
+    'sub.emptyText': 'Подключите номер, и он появится здесь.',
+    'sub.emptyBtn': 'Подключить суб-бота',
+    'sub.active': 'активен',
+    'sub.settings': 'Настройки',
+    'sub.reconnect': 'Переподключить',
+    'sub.disconnect': 'Отключить',
+    'sub.delete': 'Удалить',
+    'notices.title': 'Уведомления запуска',
+    'notices.note': 'То, что раньше выводилось в консоль при запуске: суб-боты и куки YouTube.',
+    'notices.empty': 'Нет уведомлений.',
+    'activity.title': 'Недавняя активность',
+    'activity.emptyTitle': 'Пока нет активности',
+    'activity.emptyText': 'Здесь будет видно, что делают ваши боты.',
+    'settings.title': 'Настройки',
+    'cookies.title': 'Куки YouTube',
+    'cookies.loading': 'Загрузка...',
+    'cookies.loaded': 'Загружены',
+    'cookies.empty': 'Не загружены',
+    'cookies.help': 'Без куки YouTube может пометить IP как бота, и загрузка аудио и видео не будет работать. Загрузите файл куки (формат Netscape или заголовок), он применится без перезапуска.',
+    'cookies.choose': 'Выбрать файл .txt',
+    'cookies.upload': 'Загрузить куки',
+    'cookies.remove': 'Удалить',
+    'account.title': 'Учётная запись',
+    'account.changePass': 'Сменить пароль панели',
+    'account.newPassPh': 'Новый пароль (минимум 4 символа)',
+    'account.savePass': 'Сохранить пароль',
+    'connect.title': 'Подключить суб-бота',
+    'connect.numberLabel': 'Номер с кодом страны',
+    'connect.qr': 'QR-код',
+    'connect.code': 'Код сопряжения',
+    'connect.btn': 'Подключить',
+    'connect.cancel': 'Отмена',
+    'connect.copy': 'Скопировать код',
+    'connect.genCode': 'Создание кода сопряжения...',
+    'connect.genQr': 'Создание QR-кода...',
+    'connect.scanQr': 'Отсканируйте код в WhatsApp, в разделе «Связанные устройства».',
+    'connect.enterCode': 'В WhatsApp откройте «Связанные устройства», нажмите «Связать по номеру телефона» и введите этот код.',
+    'botSettings.title': 'Настройки: {name}',
+    'confirm.cancel': 'Отмена',
+    'confirm.ok': 'Принять',
+    'toast.reconnecting': 'Переподключение...',
+    'toast.disconnected': 'Суб-бот отключён',
+    'toast.deleted': 'Суб-бот удалён',
+    'toast.saved': 'Изменение сохранено',
+    'toast.restarting': 'Перезапуск... панель вернётся сама через несколько секунд.',
+    'toast.copied': 'Код скопирован',
+    'toast.copyFail': 'Не удалось скопировать',
+    'toast.passChanged': 'Пароль изменён',
+    'toast.chooseCookies': 'Сначала выберите файл куки.',
+    'toast.cookiesUp': 'Куки загружены. Применяются без перезапуска.',
+    'toast.cookiesRemoved': 'Куки удалены',
+    'toast.subConnected': 'Суб-бот +{number} подключён',
+    'ask.disconnectTitle': 'Отключить этого суб-бота?',
+    'ask.disconnectText': 'Его сессия сохранена, его можно подключить снова.',
+    'ask.disconnectBtn': 'Отключить',
+    'ask.deleteTitle': 'Удалить этого суб-бота?',
+    'ask.deleteText': 'Его сессия будет удалена, и его придётся связать заново.',
+    'ask.deleteBtn': 'Удалить',
+    'ask.restartTitle': 'Перезапустить основного бота?',
+    'ask.restartText': 'Он отключится на несколько секунд и вернётся сам.',
+    'ask.restartBtn': 'Перезапустить',
+    'ask.cookiesTitle': 'Удалить куки YouTube?',
+    'ask.cookiesText': 'Загрузки могут не работать, если YouTube пометит IP как бота.',
+    'ask.cookiesBtn': 'Удалить',
+    'api.sessionExpired': 'Сессия истекла',
+    'setting.self.label': 'Только я (self)',
+    'setting.self.desc': 'Бот отвечает только владельцу. Влияет только на этого бота.',
+    'setting.autoread.label': 'Авточтение',
+    'setting.autoread.desc': 'Помечает сообщения прочитанными при получении.',
+    'setting.audios_bot.label': 'Аудио бота',
+    'setting.audios_bot.desc': 'Бот отвечает на аудио и голосовые сообщения.',
+    'setting.antispam.label': 'Анти-спам',
+    'setting.antispam.desc': 'Блокирует слишком частые повторяющиеся команды.',
+    'setting.anticall.label': 'Анти-звонки',
+    'setting.anticall.desc': 'Отклоняет звонки и уведомляет звонящего.',
+    'setting.antiprivado.label': 'Анти-личка',
+    'setting.antiprivado.desc': 'Блокирует сообщения в личных чатах.',
+    'setting.restrict.label': 'Ограничить',
+    'setting.restrict.desc': 'Ограничивает функции групп.',
+    'setting.modejadibot.label': 'Разрешить суб-ботов',
+    'setting.modejadibot.desc': 'Если выключено, команда .serbot не работает.',
+    'setting.modoia.label': 'Режим ИИ',
+    'setting.modoia.desc': 'Ответы с искусственным интеллектом.',
+    'setting.nyimak.label': 'Режим nyimak',
+    'setting.nyimak.desc': 'Бот только наблюдает и ни на что не отвечает. Влияет только на этого бота.',
+    'setting.pconly.label': 'Только личка',
+    'setting.pconly.desc': 'Бот отвечает только в личных чатах. Влияет только на этого бота.',
+    'setting.gconly.label': 'Только группы',
+    'setting.gconly.desc': 'Бот отвечает только в группах. Влияет только на этого бота.',
+    'setting.swonly.label': 'Только статусы',
+    'setting.swonly.desc': 'Бот отвечает только на статусы. Влияет только на этого бота.',
+  },
+};
+
+
+// ---- Idioma del panel ----
+// El usuario elige en qué idioma se muestra el panel (se guarda en el
+// navegador). Los textos del bot que llegan del servidor (actividad,
+// avisos, motivo del estado) siguen en español: son datos, no interfaz.
+const LANGS = ['es', 'en', 'ar', 'fr', 'pt-br', 'ru'];
+const LOCALE = { es: 'es-MX', en: 'en-US', ar: 'ar-EG', fr: 'fr-FR', 'pt-br': 'pt-BR', ru: 'ru-RU' };
+let currentLang = localStorage.getItem('mystic-panel-lang') || 'es';
+if (!LANGS.includes(currentLang)) currentLang = 'es';
+
+function t(key, fallback) {
+  const lang = I18N[currentLang] || I18N.es;
+  let s = lang[key];
+  if (s == null) s = I18N.es[key];
+  if (s == null) s = fallback != null ? fallback : key;
+  return s;
+}
+
+function applyI18n() {
+  document.documentElement.lang = currentLang;
+  document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+  document.title = t('app.title') + ' | The Mystic Bot MD';
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
+  const sel = $('lang-select');
+  if (sel) sel.value = currentLang;
+  // Volver a dibujar lo dinámico (insignias, tarjetas, ajustes) en el idioma nuevo.
+  refreshStatus().catch(() => {});
+  loadMainSettings().catch(() => {});
+}
+
+function setLang(lang) {
+  if (!LANGS.includes(lang)) lang = 'es';
+  currentLang = lang;
+  try { localStorage.setItem('mystic-panel-lang', lang); } catch {}
+  applyI18n();
+}
+
 
 let connectSessionId = null;
 
@@ -23,14 +771,14 @@ function fmtUptime(ms) {
 }
 
 function fmtTime(ts) {
-  return new Date(ts).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+  return new Date(ts).toLocaleTimeString(LOCALE[currentLang] || 'es-MX', { hour: '2-digit', minute: '2-digit' });
 }
 
 async function api(path, options) {
   const res = await fetch(path, options);
   if (res.redirected && /\/login/.test(res.url)) {
     window.location.href = '/login';
-    throw new Error('Sesión expirada');
+    throw new Error(t('api.sessionExpired'));
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || 'Error ' + res.status);
@@ -52,7 +800,7 @@ function ask(title, text, okLabel, danger) {
     $('c-title').textContent = title;
     $('c-text').textContent = text;
     const ok = $('c-ok');
-    ok.textContent = okLabel || 'Aceptar';
+    ok.textContent = okLabel || t('confirm.ok');
     ok.className = 'btn primary' + (danger ? ' danger' : '');
     dlg.returnValue = '';
     dlg.addEventListener('close', () => resolve(dlg.returnValue === 'ok'), { once: true });
@@ -100,18 +848,18 @@ function renderStatus(status) {
   const main = status.main;
   const mainState = main.status || (main.connected ? 'online' : 'offline');
   $('main-dot').className = 'dot ' + (main.connected ? 'on live' : 'off');
-  $('main-name').textContent = main.name || 'Bot principal';
+  $('main-name').textContent = main.name || t('main.bot');
   $('main-badge').className = 'badge ' + mainState;
-  $('main-badge').textContent = STATUS_TEXT[mainState] || '';
-  $('main-number').textContent = main.number ? '+' + main.number : 'Sin conectar';
+  $('main-badge').textContent = t('sub.' + mainState);
+  $('main-number').textContent = main.number ? '+' + main.number : t('main.notConnected');
   const mainUp = $('main-uptime');
   mainUp.dataset.uptime = main.uptime;
   mainUp.dataset.uptimeAt = Date.now();
   mainUp.textContent = fmtUptime(main.uptime);
   $('rs-dot').className = 'dot ' + (main.connected ? 'on live' : 'off');
-  $('rs-name').textContent = main.name || 'Bot principal';
+  $('rs-name').textContent = main.name || t('main.bot');
   $('rs-badge').className = 'badge ' + mainState;
-  $('rs-badge').textContent = STATUS_TEXT[mainState] || '';
+  $('rs-badge').textContent = t('sub.' + mainState);
   const rsUp = $('rs-uptime');
   rsUp.dataset.uptime = main.uptime;
   rsUp.dataset.uptimeAt = Date.now();
@@ -132,26 +880,26 @@ function renderStatus(status) {
         <span class="avatar">${escapeHtml((b.name || '?').trim().charAt(0).toUpperCase())}<span class="dot ${dotClass(b.status)}"></span></span>
         <div class="info">
           <div class="name">${escapeHtml(b.name)}</div>
-          <div class="num">+${escapeHtml(b.number)}, activo ${uptimeSpan(b.uptime)}${b.reason ? `<span class="reason">${escapeHtml(b.reason)}</span>` : ''}</div>
+          <div class="num">+${escapeHtml(b.number)}, ${t('sub.active')} ${uptimeSpan(b.uptime)}${b.reason ? `<span class="reason">${escapeHtml(b.reason)}</span>` : ''}</div>
         </div>
         <div class="actions">
-          ${b.status === 'online' ? `<button class="btn small ghost" data-settings="${escapeHtml(b.jid)}" data-name="${escapeHtml(b.name)}" aria-label="Ajustes" title="Ajustes">${ic('sliders')}</button>` : ''}
-          ${b.status === 'offline' || b.status === 'error' ? `<button class="btn small ghost" data-reconnect="${escapeHtml(b.jid)}" aria-label="Reconectar" title="Reconectar">${ic('refresh')}</button>` : ''}
-          ${b.status === 'online' ? `<button class="btn small ghost" data-disconnect="${escapeHtml(b.jid)}" aria-label="Desconectar" title="Desconectar">${ic('power')}</button>` : ''}
-          <button class="btn small ghost danger" data-delete="${escapeHtml(b.jid)}" aria-label="Eliminar" title="Eliminar">${ic('trash')}</button>
+          ${b.status === 'online' ? `<button class="btn small ghost" data-settings="${escapeHtml(b.jid)}" data-name="${escapeHtml(b.name)}" aria-label="${t('sub.settings')}" title="${t('sub.settings')}">${ic('sliders')}</button>` : ''}
+          ${b.status === 'offline' || b.status === 'error' ? `<button class="btn small ghost" data-reconnect="${escapeHtml(b.jid)}" aria-label="${t('sub.reconnect')}" title="${t('sub.reconnect')}">${ic('refresh')}</button>` : ''}
+          ${b.status === 'online' ? `<button class="btn small ghost" data-disconnect="${escapeHtml(b.jid)}" aria-label="${t('sub.disconnect')}" title="${t('sub.disconnect')}">${ic('power')}</button>` : ''}
+          <button class="btn small ghost danger" data-delete="${escapeHtml(b.jid)}" aria-label="${t('sub.delete')}" title="${t('sub.delete')}">${ic('trash')}</button>
         </div>
       </div></div>`).join('')
-    : `<div class="card"><div class="empty"><b>Aún no hay sub-bots</b>Conecta un número y aparecerá aquí.<br><button class="btn primary" data-open-connect type="button">${ic('plus')}Conectar un sub-bot</button></div></div>`;
+    : `<div class="card"><div class="empty"><b>${t('sub.emptyTitle')}</b>${t('sub.emptyText')}<br><button class="btn primary" data-open-connect type="button">${ic('plus')}${t('sub.emptyBtn')}</button></div></div>`;
 
   const notices = status.notices || [];
   $('notices').innerHTML = notices.length
     ? notices.map((n) => `<li><span class="time">${fmtTime(n.time)}</span><span>${escapeHtml(n.text)}</span></li>`).join('')
-    : '<li class="empty">Sin avisos.</li>';
+    : '<li class="empty">' + t('notices.empty') + '</li>';
 
   const cookies = status.cookies || {};
   $('cookies-status').textContent = cookies.loaded
-    ? `Cargadas (${Math.round(((cookies.size || 0) / 1024) * 10) / 10} KB${cookies.updatedAt ? ', ' + new Date(cookies.updatedAt).toLocaleDateString('es-MX') : ''})`
-    : 'Sin subir';
+    ? `${t('cookies.loaded')} (${Math.round(((cookies.size || 0) / 1024) * 10) / 10} KB${cookies.updatedAt ? ', ' + new Date(cookies.updatedAt).toLocaleDateString(LOCALE[currentLang] || 'es-MX') : ''})`
+    : t('cookies.empty');
 
   renderActivity(status.activity || []);
 }
@@ -159,7 +907,7 @@ function renderStatus(status) {
 function renderActivity(items) {
   $('activity').innerHTML = items.length
     ? items.map((a) => `<li><span class="time">${fmtTime(a.time)}</span><span>${escapeHtml(a.text)}</span></li>`).join('')
-    : '<li class="empty"><b>Sin actividad aún</b>Aquí verás lo que hagan tus bots.</li>';
+    : '<li class="empty"><b>' + t('activity.emptyTitle') + '</b>' + t('activity.emptyText') + '</li>';
 }
 
 // Acciones de la lista de sub-bots (un solo escucha, sin importar cuántas veces se redibuje).
@@ -173,15 +921,15 @@ $('sub-list').addEventListener('click', async (e) => {
     if (d.reconnect) {
       btn.disabled = true;
       await api('/api/subbots/' + encodeURIComponent(d.reconnect) + '/reconnect', { method: 'POST' });
-      toast('Reconectando...');
+      toast(t('toast.reconnecting'));
     } else if (d.disconnect) {
-      if (!(await ask('¿Desconectar este sub-bot?', 'Su sesión se guarda y se puede volver a conectar.', 'Desconectar'))) return;
+      if (!(await ask(t('ask.disconnectTitle'), t('ask.disconnectText'), t('ask.disconnectBtn')))) return;
       await api('/api/subbots/' + encodeURIComponent(d.disconnect) + '/disconnect', { method: 'POST' });
-      toast('Sub-bot desconectado');
+      toast(t('toast.disconnected'));
     } else if (d.delete) {
-      if (!(await ask('¿Eliminar este sub-bot?', 'Se borra su sesión y hay que vincularlo de nuevo.', 'Eliminar', true))) return;
+      if (!(await ask(t('ask.deleteTitle'), t('ask.deleteText'), t('ask.deleteBtn'), true))) return;
       await api('/api/subbots/' + encodeURIComponent(d.delete), { method: 'DELETE' });
-      toast('Sub-bot eliminado');
+      toast(t('toast.deleted'));
     }
     refreshStatus().catch(() => {});
   } catch (err) {
@@ -200,7 +948,7 @@ async function loadMainSettings() {
 }
 
 async function openBotSettings(jid, name) {
-  $('bs-title').textContent = 'Ajustes de ' + name;
+  $('bs-title').textContent = t('botSettings.title').replace('{name}', name);
   $('sub-settings').innerHTML = '<div class="skel-row"></div>';
   $('bot-sheet').showModal();
   try {
@@ -216,7 +964,7 @@ $('bot-close').addEventListener('click', () => $('bot-sheet').close());
 function renderToggles(container, meta, values, bot) {
   container.innerHTML = meta.map((s) => `
     <label class="toggle">
-      <span><span class="label">${escapeHtml(s.label)}</span><span class="desc">${escapeHtml(s.desc)}</span></span>
+      <span><span class="label">${escapeHtml(t('setting.' + s.key + '.label', s.label))}</span><span class="desc">${escapeHtml(t('setting.' + s.key + '.desc', s.desc))}</span></span>
       <span class="switch"><input type="checkbox" data-key="${escapeHtml(s.key)}" ${values[s.key] ? 'checked' : ''}><span class="slider"></span></span>
     </label>`).join('');
   container.querySelectorAll('input[type="checkbox"]').forEach((input) => {
@@ -228,7 +976,7 @@ function renderToggles(container, meta, values, bot) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ bot, key: input.dataset.key, value: input.checked }),
         });
-        toast('Cambio guardado');
+        toast(t('toast.saved'));
       } catch (e) {
         toast(e.message, true);
         input.checked = !input.checked;
@@ -244,10 +992,10 @@ async function refreshStatus() {
 
 // ---- Reiniciar el bot principal ----
 $('restart-btn').addEventListener('click', async () => {
-  if (!(await ask('¿Reiniciar el bot principal?', 'Se desconectará unos segundos y volverá solo.', 'Reiniciar'))) return;
+  if (!(await ask(t('ask.restartTitle'), t('ask.restartText'), t('ask.restartBtn')))) return;
   try {
     await api('/api/restart', { method: 'POST' });
-    toast('Reiniciando... el panel volverá solo en unos segundos.');
+    toast(t('toast.restarting'));
   } catch (e) {
     toast(e.message, true);
   }
@@ -295,8 +1043,8 @@ $('connect-form').addEventListener('submit', async (e) => {
     $('connect-form').hidden = true;
     $('connect-area').hidden = false;
     $('connect-status').textContent = method === 'code'
-      ? 'Generando el código de emparejamiento...'
-      : 'Generando el código QR...';
+      ? t('connect.genCode')
+      : t('connect.genQr');
   } catch (err) {
     toast(err.message, true);
   }
@@ -305,7 +1053,7 @@ $('connect-form').addEventListener('submit', async (e) => {
 
 $('connect-copy').addEventListener('click', () => {
   navigator.clipboard.writeText($('connect-code').textContent.trim())
-    .then(() => toast('Código copiado'), () => toast('No se pudo copiar', true));
+    .then(() => toast(t('toast.copied')), () => toast(t('toast.copyFail'), true));
 });
 
 // ---- Contraseña ----
@@ -318,7 +1066,7 @@ $('password-form').addEventListener('submit', async (e) => {
       body: JSON.stringify({ password: $('new-password').value }),
     });
     $('new-password').value = '';
-    toast('Contraseña cambiada');
+    toast(t('toast.passChanged'));
   } catch (err) {
     toast(err.message, true);
   }
@@ -328,20 +1076,20 @@ $('password-form').addEventListener('submit', async (e) => {
 // El archivo se lee en el navegador y se manda como texto en JSON.
 $('cookies-file').addEventListener('change', () => {
   const f = $('cookies-file').files[0];
-  $('cookies-name').textContent = f ? f.name : 'Elegir archivo .txt';
+  $('cookies-name').textContent = f ? f.name : t('cookies.choose');
   $('cookies-name').closest('.filepick').classList.toggle('has', !!f);
 });
 
 $('cookies-upload').addEventListener('click', async () => {
   const file = $('cookies-file').files[0];
-  if (!file) return toast('Elige primero el archivo de cookies.', true);
+  if (!file) return toast(t('toast.chooseCookies'), true);
   try {
     await api('/api/cookies', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ content: await file.text() }),
     });
-    toast('Cookies subidas. Se aplican sin reiniciar.');
+    toast(t('toast.cookiesUp'));
     $('cookies-file').value = '';
     $('cookies-file').dispatchEvent(new Event('change'));
     refreshStatus().catch(() => {});
@@ -351,10 +1099,10 @@ $('cookies-upload').addEventListener('click', async () => {
 });
 
 $('cookies-remove').addEventListener('click', async () => {
-  if (!(await ask('¿Quitar las cookies de YouTube?', 'Las descargas pueden fallar si YouTube marca la IP como bot.', 'Quitar', true))) return;
+  if (!(await ask(t('ask.cookiesTitle'), t('ask.cookiesText'), t('ask.cookiesBtn'), true))) return;
   try {
     await api('/api/cookies', { method: 'DELETE' });
-    toast('Cookies quitadas');
+    toast(t('toast.cookiesRemoved'));
     refreshStatus().catch(() => {});
   } catch (err) {
     toast(err.message, true);
@@ -373,18 +1121,18 @@ socket.on('subbot-qr', ({ sessionId, dataUrl }) => {
   if (sessionId !== connectSessionId) return;
   $('connect-qr').src = dataUrl;
   $('connect-qr').hidden = false;
-  $('connect-status').textContent = 'Escanea el código con WhatsApp, en Dispositivos vinculados.';
+  $('connect-status').textContent = t('connect.scanQr');
 });
 socket.on('subbot-code-requested', ({ sessionId }) => {
   if (sessionId !== connectSessionId) return;
-  $('connect-status').textContent = 'Generando el código de emparejamiento...';
+  $('connect-status').textContent = t('connect.genCode');
 });
 socket.on('subbot-code', ({ sessionId, code }) => {
   if (sessionId !== connectSessionId) return;
   $('connect-code').textContent = code;
   $('connect-code').hidden = false;
   $('connect-copy').hidden = false;
-  $('connect-status').textContent = 'En WhatsApp ve a Dispositivos vinculados, toca Vincular con el número de teléfono y escribe este código.';
+  $('connect-status').textContent = t('connect.enterCode');
 });
 socket.on('subbot-connected', async ({ sessionId, number }) => {
   if (sessionId !== connectSessionId) return;
@@ -392,7 +1140,7 @@ socket.on('subbot-connected', async ({ sessionId, number }) => {
   sheet.close();
   $('connect-number').value = '';
   await refreshStatus().catch(() => {});
-  toast('Sub-bot +' + number + ' conectado');
+  toast(t('toast.subConnected').replace('{number}', number));
 });
 socket.on('subbot-error', ({ sessionId, message }) => {
   if (sessionId !== connectSessionId) return;
@@ -400,6 +1148,10 @@ socket.on('subbot-error', ({ sessionId, message }) => {
   connectSessionId = null;
 });
 
+// ---- Selector de idioma ----
+$('lang-select').addEventListener('change', (e) => setLang(e.target.value));
+
 // ---- Inicio ----
-refreshStatus().catch(() => { window.location.href = '/login'; });
-loadMainSettings().catch(() => {});
+// applyI18n pone los textos estáticos en el idioma elegido y vuelve a
+// dibujar lo dinámico (estado y ajustes) en ese idioma.
+applyI18n();
