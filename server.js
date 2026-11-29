@@ -116,6 +116,14 @@ function connect(conn, PORT) {
     logActivity(`Web: ${action}${target ? ' (' + target + ')' : ''}.`);
   }
 
+  // Un JID LID trae sufijo (ej. 5219833079450:5@lid): se quita el ":5"
+  // para que el número coincida con la carpeta de sesión y no se vea
+  // el sufijo en el panel ni en la consola. Sin esto, Desconectar
+  // creaba una segunda entrada en el mapa (la del arranque es
+  // "5219833079450" y la de desconectar "5219833079450:5") y Reconectar
+  // buscaba la sesión "52198330794505" (el 5 pegado) y fallaba.
+  const normalizeNumber = (value) => String(value || '').split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
+
   // Estado de cada sub-bot (online, connecting, offline, error): se
   // recuerda aunque se desconecte, para que el panel lo siga mostrando
   // con su estado en vez de que desaparezca de la lista. Al arrancar
@@ -232,8 +240,8 @@ function connect(conn, PORT) {
   function getStatus() {
     const main = mainConn?.user ? {
       jid: mainConn.user.id,
-      number: mainConn.user.id.split('@')[0],
-      name: mainConn.user.name || mainConn.user.id.split('@')[0],
+      number: normalizeNumber(mainConn.user.id),
+      name: mainConn.user.name || normalizeNumber(mainConn.user.id),
       connected: true,
       status: 'online',
       uptime: Math.floor(process.uptime() * 1000),
@@ -264,10 +272,10 @@ function connect(conn, PORT) {
   app.get('/api/settings', requireAuth, (req, res) => {
     const botJid = req.query.bot === 'main' || !req.query.bot ? mainConn?.user?.id : req.query.bot;
     const bot = botJid === mainConn?.user?.id
-      ? { jid: botJid, number: botJid.split('@')[0], name: mainConn.user.name || botJid.split('@')[0], isMain: true }
+      ? { jid: botJid, number: normalizeNumber(botJid), name: mainConn.user.name || normalizeNumber(botJid), isMain: true }
       : (() => {
         const sub = findSubBot(botJid);
-        return sub ? { jid: sub.user.id, number: sub.user.id.split('@')[0], name: sub.user.name || sub.user.id.split('@')[0], isMain: false } : null;
+        return sub ? { jid: sub.user.id, number: normalizeNumber(sub.user.id), name: sub.user.name || normalizeNumber(sub.user.id), isMain: false } : null;
       })();
     if (!bot) return res.status(404).json({ error: 'Bot no encontrado' });
     const stored = global.db?.data?.settings?.[bot.jid] || {};
@@ -289,8 +297,8 @@ function connect(conn, PORT) {
       if (typeof global.db.data.settings[botJid] !== 'object' || !global.db.data.settings[botJid]) global.db.data.settings[botJid] = {};
       global.db.data.settings[botJid][botDef.dbKey] = on;
       global.db.write().catch(() => {});
-      logWebAction(`ajuste "${botDef.label}" ${on ? 'activado' : 'desactivado'}`, `bot +${botJid.split('@')[0]}`);
-      logActivity(`Ajuste "${botDef.label}" ${on ? 'activado' : 'desactivado'} (${botJid.split('@')[0]}).`);
+      logWebAction(`ajuste "${botDef.label}" ${on ? 'activado' : 'desactivado'}`, `bot +${normalizeNumber(botJid)}`);
+      logActivity(`Ajuste "${botDef.label}" ${on ? 'activado' : 'desactivado'} (${normalizeNumber(botJid)}).`);
       broadcastStatus();
       return res.json({ ok: true });
     }
@@ -366,7 +374,7 @@ function connect(conn, PORT) {
   }
 
   app.post('/api/connect', requireAuth, async (req, res) => {
-    const number = String(req.body?.number || '').replace(/[^0-9]/g, '');
+    const number = normalizeNumber(req.body?.number);
     const method = req.body?.method === 'code' ? 'code' : 'qr';
     if (number.length < 7 || number.length > 15) return res.status(400).json({ error: 'Número inválido (7 a 15 dígitos)' });
     if (findSubBot(number)) return res.status(400).json({ error: 'Ese número ya está conectado como sub-bot' });
@@ -411,7 +419,7 @@ function connect(conn, PORT) {
 
   // Reconecta un sub-bot con su sesión guardada (sin QR ni código).
   app.post('/api/subbots/:jid/reconnect', requireAuth, async (req, res) => {
-    const number = String(req.params.jid || '').split('@')[0].replace(/[^0-9]/g, '');
+    const number = normalizeNumber(req.params.jid);
     if (!number) return res.status(400).json({ error: 'Sub-bot no válido' });
     if (findSubBot(number)) return res.status(400).json({ error: 'Ese sub-bot ya está conectado' });
     if (!fs.existsSync(sessionFolder(number))) return res.status(400).json({ error: 'Sin sesión guardada: conéctalo de nuevo por QR o código' });
@@ -442,7 +450,7 @@ function connect(conn, PORT) {
   app.post('/api/subbots/:jid/disconnect', requireAuth, async (req, res) => {
     const ok = await disconnectSubBot(req.params.jid);
     if (!ok) return res.status(404).json({ error: 'Sub-bot no encontrado' });
-    const number = String(req.params.jid || '').split('@')[0];
+    const number = normalizeNumber(req.params.jid);
     setSubBotState(number, { status: 'offline', reason: 'Desconectado desde el panel' });
     logWebAction('desconexión de sub-bot', '+' + number);
     logActivity(`Sub-bot ${number} desconectado.`);
@@ -452,7 +460,7 @@ function connect(conn, PORT) {
 
   app.delete('/api/subbots/:jid', requireAuth, async (req, res) => {
     await deleteSubBot(req.params.jid);
-    const number = String(req.params.jid || '').split('@')[0];
+    const number = normalizeNumber(req.params.jid);
     subBotStates.delete(number);
     logWebAction('eliminación de sub-bot', '+' + number);
     logActivity(`Sub-bot ${number} eliminado.`);
