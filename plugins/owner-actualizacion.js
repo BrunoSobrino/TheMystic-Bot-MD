@@ -21,6 +21,7 @@ const handler = async (m, {conn, text, usedPrefix, command}) => {
     const login = author?.login || 'desconocido';
     conn.sendMessage(m.chat, {text: `${tradutor.texto2[0]} ${html_url}\n${tradutor.texto2[1]} ${message}\n${tradutor.texto2[2]} ${login}`}, {quoted: m});
   } catch (error) {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
     console.error(error);
     m.reply(tradutor.texto3);
   }

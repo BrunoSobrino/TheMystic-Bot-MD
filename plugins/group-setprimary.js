@@ -32,6 +32,7 @@ const handler = async (m, { conn, command }) => {
       chat.setPrimaryBot = who;
       conn.reply(m.chat, `${tradutor.texto4}${who.split`@`[0]}${tradutor.texto4_1}`, m, { mentions: [who] });
     } catch (e) {
+      import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, e)).catch(() => {});
       await m.reply(tradutor.texto5);
     }
   } else if (command === 'delprimary') {
@@ -44,6 +45,7 @@ const handler = async (m, { conn, command }) => {
       delete chat.setPrimaryBot
       conn.reply(m.chat, `${tradutor.texto7}${previousBot.split`@`[0]}${tradutor.texto7_1}`, m, { mentions: [previousBot] });
     } catch (e) {
+      import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, e)).catch(() => {});
       await m.reply(tradutor.texto8);
     }
   }

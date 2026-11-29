@@ -17,6 +17,7 @@ const handler = async (m, { conn, usedPrefix, command }) => {
     await conn.updateProfilePicture(userJid, jpegBuffer);
     await m.reply(tradutor.texto2);
   } catch (err) {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, err)).catch(() => {});
     await m.reply(`${tradutor.texto3}${err?.message || err}${tradutor.texto3_1}`);
   }
 };

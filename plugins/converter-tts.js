@@ -19,11 +19,13 @@ const handler = async (m, {conn, args, usedPrefix, command}) => {
  try {
    res = googleTTS.getAudioUrl(text, { lang: lang || 'es', slow: false, host: 'https://translate.google.com' });
  } catch (e) {
+   import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, e)).catch(() => {});
    // Si el idioma pedido falla, reintentar con el idioma por defecto
    // (antes el respaldo llamaba a gtts(), que nunca se importó).
    try {
      res = googleTTS.getAudioUrl(text, { lang: defaultLang, slow: false, host: 'https://translate.google.com' });
    } catch (e2) {
+     import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, e2)).catch(() => {});
      return m.reply(e2 + '');
    }
  }

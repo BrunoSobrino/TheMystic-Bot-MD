@@ -20,6 +20,7 @@ const handler = async (m, {conn, text, usedPrefix, command}) => {
       // await delay(1500)
     }
   } catch {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, null)).catch(() => {});
     await m.reply(`${tradutor.texto2}`);
   }
 };

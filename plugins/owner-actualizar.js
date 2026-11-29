@@ -12,7 +12,8 @@ const handler = async (m, { conn, text }) => {
           if (messager.includes('Already up to date.')) messager = tradutor.texto1
           if (messager.includes('Updating')) messager = tradutor.texto2 + stdout.toString()
           conn.reply(m.chat, messager, m);
-  } catch {      
+  } catch {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, null)).catch(() => {});      
  try {    
       const status = execSync('git status --porcelain');
       if (status.length > 0) {
@@ -33,6 +34,7 @@ const handler = async (m, { conn, text }) => {
         }
       }
   } catch (error) {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
     console.error(error);
     let errorMessage2 = tradutor.texto4;
     if (error.message) {

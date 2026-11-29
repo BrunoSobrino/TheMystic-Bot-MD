@@ -25,6 +25,7 @@ const handler = async (m, {conn}) => {
         }
         if (!stdout.trim() && !stderr.trim()) m.reply('No se obtuvo resultado del speedtest.');
     } catch (e) {
+      import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, e)).catch(() => {});
         o = e.message;
         return m.reply(o)
     }

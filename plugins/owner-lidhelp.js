@@ -58,6 +58,7 @@ let handler = async (m, { conn, text, command, usedPrefix }) => {
       await conn.reply(m.chat, response, m);
       
     } catch (error) {
+      import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
       console.error('[TEST-LID] Error en testlid:', error);
       await conn.reply(m.chat, `${tradutor.texto17}${error.message}`, m);
     }
@@ -107,6 +108,7 @@ let handler = async (m, { conn, text, command, usedPrefix }) => {
       
       await conn.reply(m.chat, response, m);
     } catch (error) {
+      import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
       console.error('[TEST-LID] Error en lidcache:', error);
       await conn.reply(m.chat, `${tradutor.texto34}${error.message}`, m);
     }
@@ -140,6 +142,7 @@ let handler = async (m, { conn, text, command, usedPrefix }) => {
       
       await conn.reply(m.chat, tradutor.texto40, m);
     } catch (error) {
+      import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
       console.error('[TEST-LID] Error en clearcache:', error);
       await conn.reply(m.chat, `${tradutor.texto34}${error.message}`, m);
     }
@@ -189,6 +192,7 @@ let handler = async (m, { conn, text, command, usedPrefix }) => {
       
       await conn.reply(m.chat, response, m);
     } catch (error) {
+      import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
       console.error('[TEST-LID] Error en lidstats:', error);
       await conn.reply(m.chat, `${tradutor.texto34}${error.message}`, m);
     }
@@ -220,6 +224,7 @@ let handler = async (m, { conn, text, command, usedPrefix }) => {
       
       await conn.reply(m.chat, response, m);
     } catch (error) {
+      import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
       console.error('[TEST-LID] Error en forcesave:', error);
       await conn.reply(m.chat, `${tradutor.texto55}${error.message}`, m);
     }
@@ -288,6 +293,7 @@ let handler = async (m, { conn, text, command, usedPrefix }) => {
       await conn.reply(m.chat, response, m);
       
     } catch (error) {
+      import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
       console.error('[TEST-LID] Error en lidtest:', error);
       await conn.reply(m.chat, `${tradutor.texto70}${error.message}`, m);
     }
@@ -357,6 +363,7 @@ let handler = async (m, { conn, text, command, usedPrefix }) => {
       await conn.reply(m.chat, response, m);
       
     } catch (error) {
+      import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
       console.error('[TEST-LID] Error en lidinfo:', error);
       await conn.reply(m.chat, `${tradutor.texto91}${error.message}`, m);
     }
@@ -399,6 +406,7 @@ let handler = async (m, { conn, text, command, usedPrefix }) => {
       await conn.reply(m.chat, response, m);
       
     } catch (error) {
+      import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
       console.error('[TEST-LID] Error en listallusers:', error);
       await conn.reply(m.chat, `${tradutor.texto99}${error.message}`, m);
     }
@@ -450,6 +458,7 @@ let handler = async (m, { conn, text, command, usedPrefix }) => {
       await conn.reply(m.chat, response, m);
       
     } catch (error) {
+      import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
       console.error('[TEST-LID] Error en searchuser:', error);
       await conn.reply(m.chat, `${tradutor.texto104}${error.message}`, m);
     }
@@ -485,6 +494,7 @@ let handler = async (m, { conn, text, command, usedPrefix }) => {
       await conn.reply(m.chat, response, m);
       
     } catch (error) {
+      import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
       console.error('[TEST-LID] Error en phonevalidation:', error);
       await conn.reply(m.chat, `${tradutor.texto111}${error.message}`, m);
     }
@@ -503,6 +513,7 @@ let handler = async (m, { conn, text, command, usedPrefix }) => {
       await conn.reply(m.chat, result, m);
       
     } catch (error) {
+      import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
       console.error('[TEST-LID] Error en phonecorrection:', error);
       await conn.reply(m.chat, `${tradutor.texto112}${error.message}`, m);
     }

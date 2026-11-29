@@ -69,6 +69,7 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
       setSubBotMenuImage(number, buf, ext);
       return conn.reply(m.chat, tradutor.texto7, m);
     } catch (e) {
+      import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, e)).catch(() => {});
       return conn.reply(m.chat, `${tradutor.texto12} ${e.message || e}`, m);
     }
   }

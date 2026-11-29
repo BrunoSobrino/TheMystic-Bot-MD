@@ -30,6 +30,7 @@ let handler = async (m, { conn, args, text, usedPrefix, command }) => {
       const tagged = await tagAudioMp3(buffer, mimeType, { title: result.title, artist: result.author?.name, thumbnail: result.thumbnail, url: result.url });
       await conn.sendMessage(m.chat, { audio: tagged, mimetype: mimeType }, { quoted: m });
     } catch (error) {
+      import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
       console.log('❌ Error al descargar el audio:', error);
       conn.reply(m.chat, tradutor.texto6, m);
     }
@@ -40,6 +41,7 @@ let handler = async (m, { conn, args, text, usedPrefix, command }) => {
       const { buffer, mimeType } = await getVideoBuffer(result.videoId);
       await conn.sendMessage(m.chat, { video: buffer, mimetype: mimeType, fileName: `${result.title}.mp4` }, { quoted: m });
     } catch (error) {
+      import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
       console.log('❌ Error al descargar el video:', error);
       conn.reply(m.chat, tradutor.texto6, m);
     }

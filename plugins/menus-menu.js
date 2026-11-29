@@ -429,6 +429,7 @@ const handler = async (m, { conn, usedPrefix, __dirname, isPrems }) => {
 
         await conn.sendMessage(m.chat, { image: pp , caption: text.trim(), mentions: [m.sender] }, { quoted: m });
     } catch (e) {
+      import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, e)).catch(() => {});
         await m.reply(`${tradutor?.error_message} ${e.message}`);
     }
 };

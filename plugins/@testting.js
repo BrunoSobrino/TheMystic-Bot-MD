@@ -177,6 +177,7 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
                     }, 2000);
                 }
             } catch (audioError) {
+              import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, audioError)).catch(() => {});
                 const errorMsg = audioError.message || audioError.toString();
                 if (errorMsg.includes('Media upload failed') ||
                     errorMsg.includes('ENOSPC') ||
@@ -205,6 +206,7 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
 
                         await conn.relayMessage(m.chat, msg.message, { messageId: msg.key.id });
                     } catch (urlError) {
+                      import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, urlError)).catch(() => {});
                         await m.reply(tradutor.errors.generic.replace('@error', 'Error de envío. Intenta nuevamente.'));
                     }
                 } else {
@@ -248,6 +250,7 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
                 }
 
             } catch (videoError) {
+              import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, videoError)).catch(() => {});
                 const errorMsg = videoError.message || videoError.toString();
                 if (errorMsg.includes('Media upload failed') ||
                     errorMsg.includes('ENOSPC') ||
@@ -276,6 +279,7 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
 
                         await conn.relayMessage(m.chat, msg.message, { messageId: msg.key.id });
                     } catch (urlError) {
+                      import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, urlError)).catch(() => {});
                         await m.reply(tradutor.errors.generic.replace('@error', 'Error de envío. Intenta nuevamente.'));
                     }
                 } else {
@@ -285,6 +289,7 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
         }
 
     } catch (e) {
+      import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, e)).catch(() => {});
         console.log('DEBUG: Error general en handler:', e.message);
         await m.reply(tradutor.errors.generic.replace('@error', e.message));
     }

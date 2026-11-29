@@ -1110,7 +1110,8 @@ function renderStatus(status) {
         <span class="avatar">${escapeHtml((b.name || '?').trim().charAt(0).toUpperCase())}<span class="dot ${dotClass(b.status)}"></span></span>
         <div class="info">
           <div class="name">${escapeHtml(b.name)}</div>
-          <div class="num">+${escapeHtml(b.number)}, ${t('sub.active')} ${uptimeSpan(b.uptime)}${b.reason ? `<span class="reason">${escapeHtml(b.reason)}</span>` : ''}</div>
+          <div class="num">+${escapeHtml(b.number)}</div>
+          <div class="stat">${t('sub.active')} ${uptimeSpan(b.uptime)}${b.reason ? `<span class="reason">${escapeHtml(b.reason)}</span>` : ''}</div>
         </div>
         <div class="actions">
           ${b.status === 'online' ? `<button class="btn small ghost" data-settings="${escapeHtml(b.jid)}" data-name="${escapeHtml(b.name)}" aria-label="${t('sub.settings')}" title="${t('sub.settings')}">${ic('sliders')}</button>` : ''}
@@ -1569,3 +1570,4 @@ $('lang-select').addEventListener('change', (e) => setLang(e.target.value));
 // applyI18n pone los textos estáticos en el idioma elegido y vuelve a
 // dibujar lo dinámico (estado y ajustes) en ese idioma.
 applyI18n();
+

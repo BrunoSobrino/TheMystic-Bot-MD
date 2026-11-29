@@ -46,6 +46,7 @@ const handler = async (m, { conn, text, prefix: usedPrefix, command }) => {
     }
 
   } catch (e) {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, e)).catch(() => {});
     console.error('Error en getInfoCuevana:', e);
     m.reply(tradutor.texto11);
   }

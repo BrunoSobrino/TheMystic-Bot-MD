@@ -19,6 +19,7 @@ const handler = async (m, {text, usedPrefix, command, conn}) => {
     const res = jsons.result.map((v, index) => `*${tradutor.texto2[0]}* ${1 + index}\n* ${tradutor.texto2[1]} * ${v.title}\n*${tradutor.texto2[2]}* ${v.url}`).join`\n\n───\n\n`;
     await conn.sendFile(m.chat, sfoto, 'error.jpg', res, m);
   } catch {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, null)).catch(() => {});
     await m.reply(`*${tradutor.texto3}*`);
   }
 };

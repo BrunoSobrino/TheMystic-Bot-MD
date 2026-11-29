@@ -52,6 +52,7 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
   try {
     result = await jd.ask(input, { chatId: m.chat });
   } catch (err) {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, err)).catch(() => {});
     return conn.reply(m.chat, `${tradutor.texto4[0]}${err.message}`, m);
   }
 
@@ -107,6 +108,7 @@ async function downloadAndSend(conn, m, variant, tradutor) {
       fs.unlinkSync(file);
     } catch {}
   } catch (err) {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, err)).catch(() => {});
     await conn.reply(m.chat, `${tradutor.texto9[0]}${err.message}`, m);
   }
 }

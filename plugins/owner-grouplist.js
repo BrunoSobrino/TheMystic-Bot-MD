@@ -32,6 +32,7 @@ try {
   }
   m.reply(`${tradutor.texto3} ${totalGroups}\n\n${txt}`.trim());
 } catch {
+  import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, null)).catch(() => {});
   const groups = Object.entries(conn.chats).filter(([jid, chat]) => jid.endsWith('@g.us') && chat.isChats);
   const totalGroups = groups.length;
   for (let i = 0; i < groups.length; i++) {

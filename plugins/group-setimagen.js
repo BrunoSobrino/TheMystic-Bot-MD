@@ -22,6 +22,7 @@ const handler = async (m, { conn, usedPrefix, command, args, isOwner, isAdmin, i
 
     await m.reply(tradutor.texto3);
   } catch (err) {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, err)).catch(() => {});
     console.error('❌ Error en setppgroup:', err);
     await m.reply(typeof err === 'string' ? err : tradutor.texto4);
   }

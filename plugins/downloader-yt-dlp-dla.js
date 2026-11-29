@@ -282,6 +282,7 @@ const updateYtDlp = async (m, errorMsg = null) => {
     
     return true;
   } catch (error) {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
     console.error(`PLUGIN DLA Update error: ${error.message}`);
     const errorOutput = error.stdout || error.stderr || `${tradutor.texto3[0]}${error.message}${tradutor.texto3[1]}`;
     const finalMsg = errorMsg ? `Stderr: ${errorMsg}\n\n${errorOutput}` : errorOutput;
@@ -317,6 +318,7 @@ const uploadCookies = async (m, cookieText = null) => {
     
     await m.reply(`${tradutor.texto6[0]}${config.cookiesFile}${tradutor.texto6[1]}`);
   } catch (error) {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
     console.error(`PLUGIN DLA Cookie upload error: ${error.message}`);
     await m.reply(`${tradutor.texto7[0]}${error.message}${tradutor.texto7[1]}`);
   }
@@ -540,6 +542,7 @@ const handleRequest = async (m) => {
         break;
     }
   } catch (error) {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
     console.error(`PLUGIN DLA Error en comando dla: ${error.message}`);
     await m.reply(`${tradutor.texto11[0]}${error.message}${tradutor.texto11[1]}`);
   }

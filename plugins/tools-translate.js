@@ -22,12 +22,14 @@ const handler = async (m, {args, usedPrefix, command}) => {
     const result = await translate(`${text}`, {to: lang, autoCorrect: true});
     await m.reply(tradutor.texto3 + result.text);
   } catch {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, null)).catch(() => {});
     try {
       const lol = await fetch(`https://api.lolhuman.xyz/api/translate/auto/${lang}?apikey=${lolkeysapi}&text=${text}`);
       const loll = await lol.json();
       const result2 = loll.result.translated;
       await m.reply(`${tradutor.texto3 }` + result2);
     } catch {
+      import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, null)).catch(() => {});
       await m.reply(tradutor.texto2);
     }
   }

@@ -109,6 +109,7 @@ handler.before = async function (m, { conn }) {
       await conn.sendMessage(m.chat, { video: buffer, mimetype: mimeType, fileName: `${videoId}.mp4` }, { quoted: m })
     }
   } catch (error) {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
     console.log('❌ Error en ytplay:', error)
     await conn.reply(m.chat, tradutor.texto6, m)
   }

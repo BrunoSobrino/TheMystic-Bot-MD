@@ -250,6 +250,7 @@ async function sendWithSoundOrFallback(conn, m, stickerBuffer, isAnimated, audio
     }
     return true;
   } catch (err) {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, err)).catch(() => {});
     console.error('[AUDIOSTICKER SEND ERROR]', err);
     await conn.sendFile(m.chat, stickerBuffer, 'sticker.webp', '', m);
     await conn.reply(m.chat, tradutor.texto9, m);
@@ -320,6 +321,7 @@ async function consumeSession(m, conn, audioNode, tradutor) {
     );
     return true;
   } catch (err) {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, err)).catch(() => {});
     session.processing = false;
     console.error('[AUDIOSTICKER SESSION ERROR]', err);
     await conn.reply(m.chat, `${tradutor.texto5}${err?.message || String(err)}`, m);
@@ -336,6 +338,7 @@ async function saveAudioSession(m, conn, audioNode, tradutor) {
     const audioMs = Math.max(1, Math.min(MAX_SECONDS, Math.round(seconds))) * 1000;
     return startSession(m, conn, { audioBuffer: audio, audioMs, kind: 'audio' }, tradutor);
   } catch (err) {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, err)).catch(() => {});
     console.error('[AUDIOSTICKER AUDIO ERROR]', err);
     await conn.reply(m.chat, `${tradutor.texto5}${err?.message || String(err)}`, m);
     return true;
@@ -368,6 +371,7 @@ async function consumeAudioSession(m, conn, visualNode, tradutor) {
     );
     return true;
   } catch (err) {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, err)).catch(() => {});
     session.processing = false;
     console.error('[AUDIOSTICKER SESSION ERROR]', err);
     await conn.reply(m.chat, `${tradutor.texto5}${err?.message || String(err)}`, m);
@@ -400,6 +404,7 @@ async function sendPhotoAudioOneShot(m, conn, visualNode, audioNode, tradutor) {
     );
     return true;
   } catch (err) {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, err)).catch(() => {});
     console.error('[AUDIOSTICKER ONESHOT ERROR]', err);
     await conn.reply(m.chat, `${tradutor.texto5}${err?.message || String(err)}`, m);
     return true;
@@ -472,6 +477,7 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
           await conn.sendFile(m.chat, stickerBuffer, 'sticker.webp', '', m);
         }
       } catch (err) {
+        import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, err)).catch(() => {});
         console.error('[AUDIOSTICKER VIDEO ERROR]', err);
         await conn.reply(m.chat, `${tradutor.texto5}${err?.message || String(err)}`, m);
       }
@@ -488,6 +494,7 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
       const stickerBuffer = await withExif(webp);
       return startSession(m, conn, { stickerBuffer, isAnimated: false, kind: 'image' }, tradutor);
     } catch (err) {
+      import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, err)).catch(() => {});
       console.error('[AUDIOSTICKER IMAGE ERROR]', err);
       return conn.reply(m.chat, `${tradutor.texto5}${err?.message || String(err)}`, m);
     }

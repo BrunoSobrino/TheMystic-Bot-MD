@@ -102,6 +102,7 @@ const handler = async (m, { text }) => {
 
     m.reply(`${tradutor.texto4}${mediaType === 'audio' ? tradutor.texto4_1 : tradutor.texto4_2}${tradutor.texto4_3}${keyword}${tradutor.texto4_4}`);
   } catch (error) {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
     m.reply(`${tradutor.texto5}${error.message}`);
   }
 };

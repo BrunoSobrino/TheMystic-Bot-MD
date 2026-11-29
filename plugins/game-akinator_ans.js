@@ -45,6 +45,7 @@ export async function before(m) {
       aki.progression = anu.progression;
     }
   } catch (e) {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, e)).catch(() => {});
     aki.sesi = false;
     aki.soal = null;
     m.reply(tradutor.texto7);
