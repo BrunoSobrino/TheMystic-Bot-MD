@@ -41,8 +41,21 @@ const handler = async (m, { conn, usedPrefix, __dirname, isPrems }) => {
             date = d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
         }
         
-        const _uptime = process.uptime() * 1000;
+        // El uptime es el de ESTA conexión, no el del proceso: el bot
+        // principal y los sub-bots comparten proceso, así que con
+        // process.uptime() todos mostraban lo mismo. Los sub-bots
+        // guardan su inicio en conn.uptime; el principal usa el
+        // uptime del proceso (que es el suyo).
+        const _uptime = conn.uptime ? Date.now() - new Date(conn.uptime).getTime() : process.uptime() * 1000;
         const uptime = clockString(_uptime);
+
+        // Principal o sub-bot: la etiqueta del menú, con el número
+        // del sub-bot para distinguirlo del principal.
+        const isSubBot = conn.user?.jid && global.conn?.user?.jid && conn.user.jid !== global.conn.user.jid;
+        const botNumber = conn.user?.jid?.split('@')[0] || '';
+        const botType = isSubBot
+            ? (tradutor.bot_type_sub || 'Sub-bot') + (botNumber ? ' • +' + botNumber : '')
+            : (tradutor.bot_type_main || 'Bot principal');
         const rtotalreg = Object.values(global.db.data.users).filter(user => user.registered == true).length;
         const rtotal = Object.keys(global.db.data.users).length || '0';
 
@@ -269,6 +282,7 @@ const handler = async (m, { conn, usedPrefix, __dirname, isPrems }) => {
                 .replace('@week', week)
                 .replace('@date', date)
                 .replace('@uptime', uptime)
+                .replace('@bottype', botType)
                 .replace('@rtotal', rtotal)
                 .replace('@rtotalreg', rtotalreg),
             

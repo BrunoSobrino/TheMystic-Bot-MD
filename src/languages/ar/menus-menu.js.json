@@ -1,12 +1,14 @@
 {
   "plugins": {
     "menu": {
-      "menu_header": "╭═══〘 ✯✯✯✯✯✯✯✯✯ 〙══╮\n║ ◉— *𝐓𝐡𝐞 𝐌𝐲𝐬𝐭𝐢𝐜 - 𝐁𝐨𝐭* —◉\n║≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡║\n║➤ *مرحباً،* @username\n║≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡║\n║➤ *المالك:* @author\n║➤ *الرقم:* wa.me/@owner\n║➤ *PayPal:* paypal.me/BrunoSob\n║➤ *التاريخ:* @week, @date\n║➤ *مدة التشغيل:* @uptime\n║➤ *المستخدمون:* @rtotal\n║➤ *المسجلون:* @rtotalreg\n╰═══╡✯✯✯✯✯✯✯✯✯╞═══╯",
+      "menu_header": "╭═══〘 ✯✯✯✯✯✯✯✯✯ 〙══╮\n║ ◉— *𝐓𝐡𝐞 𝐌𝐲𝐬𝐭𝐢𝐜 - 𝐁𝐨𝐭* —◉\n║≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡║\n║➤ *مرحباً،* @username\n║≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡║\n║➤ *المالك:* @author\n║➤ *الرقم:* wa.me/@owner\n║➤ *PayPal:* paypal.me/BrunoSob\n║➤ *التاريخ:* @week, @date\n║➤ *مدة التشغيل:* @uptime\n║➤ *البوت:* @bottype\n║➤ *المستخدمون:* @rtotal\n║➤ *المسجلون:* @rtotalreg\n╰═══╡✯✯✯✯✯✯✯✯✯╞═══╯",
       "user_info": "┏━━━━━━━━━━━━━━━━┓\n┃ *< معلومات المستخدم />*\n┃≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡┃\n┣ ✯ *المستوى:* @level\n┣ ✯ *الخبرة:* @exp\n┣ ✯ *الرتبة:* @role\n┣ ✯ *الماس:* @limit\n┣ ✯ *MysticCoins:* @money\n┣ ✯ *الرموز:* @joincount\n┣ ✯ *المميز:* @premium\n┗━━━━━━━━━━━━━━━━┛\n",
       "section_header": "┏━━━━━━━━━━━━━━━━┓\n┃ @category\n┃≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡┃",
       "command_item": "┣ ඬ⃟  □ @cmd @islimit",
       "section_footer": "┗━━━━━━━━━━━━━━━━┛\n",
       "error_message": "[ ❌ ] حدث خطأ أثناء إنشاء القائمة:",
+      "bot_type_main": "البوت الرئيسي",
+      "bot_type_sub": "بوت فرعي",
       "premium": {
         "yes": "✅",
         "no": "❌"
