@@ -2292,7 +2292,21 @@ export function serialize() {
                         (senderKeyDistributionMessage &&
                             senderKeyDistributionMessage !== "status@broadcast") ||
                         "";
-                    return safeDecodeJid(rawJid, this.conn);
+                    const decoded = safeDecodeJid(rawJid, this.conn);
+                    // LID (Baileys 7): desde WhatsApp Web/Escritorio el chat
+                    // privado llega como LID (...@lid) y desde el celular como
+                    // PN (...@s.whatsapp.net). El remitente ya se resuelve a
+                    // su número real, pero el chat quedaba como LID: el bot
+                    // respondía al LID y el mensaje no llegaba (o no se veía
+                    // en la web). Se resuelve al número real cuando el mapeo
+                    // LID lo conoce, igual que el getter `sender`; si no hay
+                    // mapeo, se queda el LID (comportamiento actual). Los
+                    // grupos (@g.us) y status@broadcast no se tocan.
+                    if (decoded && decoded.endsWith('@lid')) {
+                        const resolved = this.conn?.resolveUser?.(decoded)?.jid;
+                        if (resolved) return resolved;
+                    }
+                    return decoded;
                 } catch (e) {
                     console.error("Error en chat getter:", e);
                     return "";
@@ -3067,3 +3081,4 @@ export function serialize() {
     function nullish(args) {
         return !(args !== null && args !== undefined);
     }
+
