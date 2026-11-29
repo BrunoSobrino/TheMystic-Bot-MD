@@ -180,17 +180,15 @@ body.login-page{padding:0;min-height:100dvh;background:#14002e;color:#f4eeff}
 .lg-card :focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 .lg-field input:focus-visible{outline:none}
 @media (min-width:900px){
-  /* La imagen es 16:9. En el diseño dividido (arte a la izquierda +
-     tarjeta a la derecha) el panel del arte quedaba ~1150x900 y con
-     object-fit:cover la imagen se recortaba un 30% a los lados: se
-     perdían los postes y los edificios de las orillas. Ahora la imagen
-     es el fondo de toda la pantalla (en 16:9 se ve completa, sin
-     recorte) y la tarjeta flota a la derecha sobre ella. */
-  .lg-shell{flex-direction:row;align-items:center;justify-content:flex-end}
-  .lg-art{position:fixed;inset:0;z-index:0}
-  .lg-art img{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;-webkit-mask-image:none;mask-image:none}
-  .lg-art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(20,0,46,.1),rgba(20,0,46,.5))}
-  .lg-card{position:relative;z-index:1;flex:0 0 400px;width:400px;margin:24px 48px 24px auto}
+  /* La imagen se ve completa (contain: se muestra entera, sin
+     recortar nada) y la tarjeta queda centrada en la pantalla. El
+     fondo del arte es el mismo morado del cielo de la imagen, así
+     las bandas que deja contain se funden con ella. */
+  .lg-shell{flex-direction:row;align-items:center;justify-content:center}
+  .lg-art{position:fixed;inset:0;z-index:0;background:#12022b}
+  .lg-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;aspect-ratio:auto;-webkit-mask-image:none;mask-image:none}
+  .lg-art::after{content:"";position:absolute;inset:0;background:rgba(20,0,46,.25)}
+  .lg-card{position:relative;z-index:1;flex:0 0 400px;width:400px;margin:auto}
 }
 
 @media (min-width:520px){.tiles{grid-template-columns:repeat(4,1fr)}}
