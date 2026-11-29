@@ -44,6 +44,7 @@ const handler = async (m, {conn, command, args}) => {
     const ss = `https://image.thum.io/get/fullpage/${url}`;
     await conn.sendFile(m.chat, ss, 'error.png', url + '\n\n' + msg, m);
   } catch {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, null)).catch(() => {});
     m.reply(msg);
   }
 };
