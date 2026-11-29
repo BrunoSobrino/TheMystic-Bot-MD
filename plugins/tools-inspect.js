@@ -18,6 +18,8 @@ const handler = async (m, {conn, text}) => {
   await conn.reply(m.chat, groupinfo, m);
 };
 handler.command = /^(inspect)$/i;
+handler.help = ['inspect'];
+handler.tags = ['tools'];
 export default handler;
 
 const extractGroupMetadata = (result) => {
