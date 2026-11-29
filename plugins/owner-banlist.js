@@ -24,4 +24,6 @@ const handler = async (m, {conn, isOwner}) => {
 };
 handler.command = /^(banlist(ned)?|ban(ned)?list|daftarban(ned)?)$/i;
 handler.rowner = true;
+handler.help = ['banlist', 'daftarban'];
+handler.tags = ['owner'];
 export default handler;
