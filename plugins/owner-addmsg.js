@@ -15,7 +15,7 @@ const handler = async (m, {command, usedPrefix, text}) => {
   msgs[text] = M.toObject(await m.getQuotedObj());
   m.reply(`${tradutor.texto4[0]} '${text}'${tradutor.texto4[1]} ${usedPrefix}ver${which} ${text}*`);
 };
-handler.help = ['vn', 'msg', 'video', 'audio', 'img', 'sticker'].map((v) => 'add' + v + ' <text>');
+handler.help = ['vn', 'msg', 'video', 'audio', 'img', 'sticker'].map((v) => 'agregar' + v + ' <text>');
 handler.tags = ['database'];
 handler.command = /^agregar(vn|msg|video|audio|img|sticker)$/;
 handler.rowner = true;
