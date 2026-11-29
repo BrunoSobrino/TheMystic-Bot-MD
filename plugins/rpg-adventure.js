@@ -316,6 +316,7 @@ ${cmenua}`;
     conn.reply(m.chat, `${htki} ${tradutor.texto5[0]} ${htka}\n\n${text}`, m);
     user.lastadventure = new Date() * 1;
   } catch {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, null)).catch(() => {});
     conn.reply(
         m.chat,
         `${tradutor.texto5[1]}`,
