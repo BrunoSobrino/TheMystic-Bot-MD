@@ -34,6 +34,12 @@
       <p class="muted" id="sub-summary">Cargando...</p>
       <button id="goto-subbots">Ver sub-bots</button>
     </div>
+
+    <div class="card">
+      <h2>Avisos de inicio</h2>
+      <p class="muted small">Lo que antes salía en la consola al arrancar (sub-bots, cookies de YouTube...).</p>
+      <ul id="notices"><li class="muted">Sin avisos.</li></ul>
+    </div>
   </section>
 
   <section class="page" id="page-subbots">
@@ -68,6 +74,16 @@
       <h3>Ajustes globales</h3>
       <p class="muted small">Afectan a TODOS los bots (principal y sub-bots).</p>
       <div id="global-settings"></div>
+    </div>
+
+    <div class="card">
+      <h2>Cookies de YouTube</h2>
+      <p class="muted" id="cookies-status">Cargando...</p>
+      <p class="muted small">Sin cookies, YouTube puede marcar la IP como bot y las descargas de audio/video fallan. Sube el archivo de cookies de YouTube (formato Netscape o cabecera) y se aplica sin reiniciar.</p>
+      <input type="file" id="cookies-file" accept=".txt">
+      <button id="cookies-upload">Subir cookies</button>
+      <button id="cookies-remove" class="danger">Quitar cookies</button>
+      <p class="muted small" id="cookies-msg"></p>
     </div>
   </section>
 

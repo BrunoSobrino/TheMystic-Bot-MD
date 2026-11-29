@@ -108,6 +108,27 @@ function connect(conn, PORT) {
     io.emit('activity', activity.slice(0, 30));
   }
 
+  // Avisos de inicio (sub-bots, cookies de YouTube...): antes se
+  // imprimían en la consola al arrancar; ahora se guardan en
+  // global.startupNotices y el panel los muestra (arranque limpio).
+  function getNotices() {
+    if (!Array.isArray(global.startupNotices)) global.startupNotices = [];
+    return global.startupNotices.slice(0, 50);
+  }
+
+  // Cookies de YouTube (src/libraries/ytmusic.txt): se suben desde el
+  // panel y ytmusic.js las lee en cada uso, sin reiniciar.
+  const YT_COOKIE_PATH = path.join(__dirname, 'src', 'libraries', 'ytmusic.txt');
+  function getCookieStatus() {
+    try {
+      const stat = fs.statSync(YT_COOKIE_PATH);
+      const content = fs.readFileSync(YT_COOKIE_PATH, 'utf-8');
+      return { loaded: content.trim().length > 0, size: stat.size, updatedAt: stat.mtimeMs };
+    } catch {
+      return { loaded: false, size: 0, updatedAt: null };
+    }
+  }
+
   // Aviso en consola cuando se ejecuta algo desde el panel: remarcado
   // para que se distinga de los mensajes del bot.
   function logWebAction(action, target) {
@@ -180,7 +201,7 @@ function connect(conn, PORT) {
     return res.redirect('/login');
   }
 
-  app.use(express.json());
+  app.use(express.json({ limit: '2mb' })); // las cookies pueden pesar hasta 1 MB
   app.use(express.urlencoded({ extended: true }));
 
   // ---- Páginas ----
@@ -258,7 +279,7 @@ function connect(conn, PORT) {
     for (const [number, b] of live) {
       if (!subBotStates.has(number)) subbots.push({ jid: b.jid, number: b.number, name: b.name, status: 'online', reason: '', uptime: b.uptime });
     }
-    return { main, subbots, activity: activity.slice(0, 30) };
+    return { main, subbots, activity: activity.slice(0, 30), notices: getNotices(), cookies: getCookieStatus() };
   }
 
   function broadcastStatus() {
@@ -378,6 +399,12 @@ function connect(conn, PORT) {
     const method = req.body?.method === 'code' ? 'code' : 'qr';
     if (number.length < 7 || number.length > 15) return res.status(400).json({ error: 'Número inválido (7 a 15 dígitos)' });
     if (findSubBot(number)) return res.status(400).json({ error: 'Ese número ya está conectado como sub-bot' });
+    // El formulario es solo para sub-bots NUEVOS. Si ya existe una
+    // sesión para ese número (aunque esté sin conexión), no se arranca
+    // otro QR encima: se reconecta con el botón Reconectar de la lista.
+    // Antes se dejaba crear y el panel mostraba el aviso "conectado"
+    // con la lista todavía en "Conectando...".
+    if (fs.existsSync(sessionFolder(number))) return res.status(400).json({ error: 'Ese sub-bot ya existe. Usa el botón Reconectar en la lista de sub-bots.' });
     for (const s of connectSessions.values()) {
       if (s.number === number) return res.status(400).json({ error: 'Ya hay una conexión en curso para ese número' });
     }
@@ -466,6 +493,38 @@ function connect(conn, PORT) {
     logActivity(`Sub-bot ${number} eliminado.`);
     broadcastStatus();
     return res.json({ ok: true });
+  });
+
+  // Cookies de YouTube: se suben como texto (el navegador lee el
+  // archivo con FileReader y lo manda en JSON, sin dependencias nuevas)
+  // y se guardan en src/libraries/ytmusic.txt. ytmusic.js las lee en
+  // cada descarga, así que no hace falta reiniciar. Máximo 1 MB.
+  app.post('/api/cookies', requireAuth, (req, res) => {
+    const content = req.body?.content;
+    if (typeof content !== 'string' || !content.trim()) return res.status(400).json({ error: 'El archivo de cookies está vacío' });
+    if (content.length > 1024 * 1024) return res.status(400).json({ error: 'El archivo es demasiado grande (máximo 1 MB)' });
+    try {
+      fs.mkdirSync(path.dirname(YT_COOKIE_PATH), { recursive: true });
+      fs.writeFileSync(YT_COOKIE_PATH, content);
+    } catch (e) {
+      return res.status(500).json({ error: 'No se pudo guardar el archivo: ' + (e?.message || e) });
+    }
+    if (Array.isArray(global.startupNotices)) global.startupNotices.push({ time: Date.now(), text: 'Cookies de YouTube subidas desde el panel.' });
+    logWebAction('subida de cookies de YouTube', 'ytmusic.txt');
+    logActivity('Cookies de YouTube subidas desde el panel.');
+    broadcastStatus();
+    return res.json({ ok: true, cookies: getCookieStatus() });
+  });
+
+  app.delete('/api/cookies', requireAuth, (req, res) => {
+    try {
+      fs.unlinkSync(YT_COOKIE_PATH);
+    } catch {}
+    if (Array.isArray(global.startupNotices)) global.startupNotices.push({ time: Date.now(), text: 'Cookies de YouTube quitadas desde el panel.' });
+    logWebAction('eliminación de cookies de YouTube', 'ytmusic.txt');
+    logActivity('Cookies de YouTube quitadas desde el panel.');
+    broadcastStatus();
+    return res.json({ ok: true, cookies: getCookieStatus() });
   });
 
   // ---- Tiempo real ----

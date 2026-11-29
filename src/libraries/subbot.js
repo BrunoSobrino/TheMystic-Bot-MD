@@ -373,3 +373,72 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
 
   return start();
 }
+
+// Arranca los sub-bots guardados al iniciar el bot principal.
+// Reemplaza al viejo subBotManager (obfuscado): usa el mismo motor
+// limpio que .serbot y el panel. No imprime nada en consola: los
+// avisos van a global.startupNotices, que muestra el panel web.
+// Respeta la última decisión: una sesión marcada como detenida
+// (creds.json con fstop:true, por .stop o Desconectar) NO se arranca.
+export async function initializeSubBots() {
+  const notice = (text) => {
+    if (!Array.isArray(global.startupNotices)) global.startupNotices = [];
+    global.startupNotices.push({ time: Date.now(), text });
+  };
+  const mainJid = global.conn?.user?.jid || global.conn?.user?.id;
+  const modejadibot = global.db?.data?.settings?.[mainJid]?.modejadibot ?? true;
+  if (!modejadibot) {
+    notice('El modo sub-bot está desactivado en la configuración del bot principal.');
+    return { started: 0, skipped: 0 };
+  }
+  if (!fs.existsSync('./jadibts')) {
+    notice('No hay sub-bots guardados.');
+    return { started: 0, skipped: 0 };
+  }
+  let started = 0;
+  let skipped = 0;
+  for (const dir of fs.readdirSync('./jadibts', { withFileTypes: true })) {
+    if (!dir.isDirectory() || !/^[0-9]+$/.test(dir.name)) continue;
+    const credsPath = `./jadibts/${dir.name}/creds.json`;
+    if (!fs.existsSync(credsPath)) {
+      skipped++;
+      continue;
+    }
+    let creds;
+    try {
+      creds = JSON.parse(fs.readFileSync(credsPath, 'utf-8'));
+    } catch {
+      notice(`Sub-bot ${dir.name}: no se pudo leer su sesión, no se arranca.`);
+      skipped++;
+      continue;
+    }
+    if (creds.fstop === true) {
+      notice(`Sub-bot ${dir.name}: detenido, no se auto-conecta (usa Reconectar).`);
+      skipped++;
+      continue;
+    }
+    try {
+      await connectSubBot({
+        number: dir.name,
+        useCode: false,
+        emit: async (event) => {
+          if (event.type === 'connected') notice(`Sub-bot ${dir.name} conectado.`);
+          else if (event.type === 'closed') {
+            const reason = event.kind === 'bad-session' ? 'sesión inválida, se borró'
+              : event.kind === 'logged-out' ? 'sesión cerrada desde el teléfono'
+              : event.kind === 'retries-exhausted' ? 'se agotaron los reintentos'
+              : event.kind === 'stopped' ? 'detenido'
+              : 'desconectado';
+            notice(`Sub-bot ${dir.name}: ${reason}.`);
+          } else if (event.type === 'version-error') notice(`Sub-bot ${dir.name}: no se pudo obtener la versión de WhatsApp Web.`);
+          else if (event.type === 'invalid-token') notice(`Sub-bot ${dir.name}: token inválido.`);
+        },
+      });
+      started++;
+    } catch (e) {
+      notice(`Sub-bot ${dir.name}: error al arrancar (${e?.message || e}).`);
+      skipped++;
+    }
+  }
+  return { started, skipped };
+}

@@ -98,6 +98,18 @@ function renderStatus(status) {
         </div>
       </div>`).join('');
   }
+
+  // Avisos de inicio (antes salían en la consola al arrancar).
+  const notices = status.notices || [];
+  $('notices').innerHTML = notices.length
+    ? notices.map((n) => `<li><span class="time">${fmtTime(n.time)}</span>${escapeHtml(n.text)}</li>`).join('')
+    : '<li class="muted">Sin avisos.</li>';
+
+  // Cookies de YouTube.
+  const cookies = status.cookies || {};
+  $('cookies-status').textContent = cookies.loaded
+    ? `Cargadas (${Math.round((cookies.size || 0) / 1024 * 10) / 10} KB${cookies.updatedAt ? ' · ' + new Date(cookies.updatedAt).toLocaleDateString('es-MX') : ''}).`
+    : 'Sin subir.';
   list.querySelectorAll('[data-reconnect]').forEach((btn) => {
     btn.onclick = async () => {
       btn.disabled = true;
@@ -253,6 +265,41 @@ $('password-form').addEventListener('submit', async (e) => {
   }
 });
 
+// ---- Cookies de YouTube ----
+// El archivo se lee en el navegador (FileReader) y se manda como texto
+// en JSON, sin dependencias nuevas. Se aplica sin reiniciar.
+$('cookies-upload').addEventListener('click', async () => {
+  const file = $('cookies-file').files[0];
+  if (!file) {
+    $('cookies-msg').textContent = 'Elige primero el archivo de cookies.';
+    return;
+  }
+  try {
+    const content = await file.text();
+    await api('/api/cookies', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content }),
+    });
+    $('cookies-msg').textContent = 'Cookies subidas. Se aplican sin reiniciar.';
+    $('cookies-file').value = '';
+    refreshStatus().catch(() => {});
+  } catch (err) {
+    $('cookies-msg').textContent = err.message;
+  }
+});
+
+$('cookies-remove').addEventListener('click', async () => {
+  if (!confirm('¿Quitar las cookies de YouTube? Las descargas pueden fallar si YouTube marca la IP como bot.')) return;
+  try {
+    await api('/api/cookies', { method: 'DELETE' });
+    $('cookies-msg').textContent = 'Cookies quitadas.';
+    refreshStatus().catch(() => {});
+  } catch (err) {
+    $('cookies-msg').textContent = err.message;
+  }
+});
+
 // ---- Tiempo real ----
 const socket = io();
 socket.on('status', renderStatus);
@@ -275,14 +322,17 @@ socket.on('subbot-code', ({ sessionId, code }) => {
   el.hidden = false;
   $('connect-status').textContent = 'En WhatsApp, ve a Dispositivos vinculados > Vincular con el número de teléfono y escribe este código.';
 });
-socket.on('subbot-connected', ({ sessionId, number }) => {
+socket.on('subbot-connected', async ({ sessionId, number }) => {
   if (sessionId !== connectSessionId) return;
   connectSessionId = null;
   $('connect-area').hidden = true;
   $('connect-number').value = '';
+  // Primero se actualiza la lista y DESPUÉS se avisa: el alert()
+  // bloquea el hilo, así que si se avisaba antes la lista que se veía
+  // detrás todavía decía "Conectando..." aunque ya estaba conectado.
+  await refreshStatus().catch(() => {});
+  loadSettings().catch(() => {});
   alert('Sub-bot +' + number + ' conectado.');
-  refreshStatus();
-  loadSettings();
 });
 socket.on('subbot-error', ({ sessionId, message }) => {
   if (sessionId !== connectSessionId) return;

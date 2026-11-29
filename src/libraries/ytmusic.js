@@ -123,6 +123,12 @@ function ytDlpCookieFlags() {
 // La sesión debe traer SAPISID o __Secure-3PAPISID; si la cookie
 // está incompleta, el constructor de Ytdl lanza y rompería todo el
 // módulo, así que se atrapa y se sigue sin sesión.
+// Estado de las cookies para el panel web (sin imprimir en consola:
+// el arranque debe ser limpio y los avisos se gestionan desde la web).
+function pushStartupNotice(text) {
+    if (!Array.isArray(globalThis.startupNotices)) globalThis.startupNotices = [];
+    globalThis.startupNotices.push({ time: Date.now(), text });
+}
 let yt;
 let lastCookie = '';
 try {
@@ -130,12 +136,12 @@ try {
     yt = new Ytdl(initialCookie ? { cookie: initialCookie, fetch: webStreamFetch } : { fetch: webStreamFetch });
     lastCookie = initialCookie;
 } catch (e) {
-    console.log('⚠️ Cookies de YouTube inválidas en ytmusic.txt, ytdl-core sin sesión:', e.message);
+    pushStartupNotice('Cookies de YouTube inválidas en ytmusic.txt, ytdl-core sin sesión: ' + e.message);
     yt = new Ytdl({ fetch: webStreamFetch });
     lastCookie = '';
 }
-if (lastCookie) console.log('✅ Cookies de YouTube cargadas desde src/libraries/ytmusic.txt');
-else console.log('ℹ️ Sin cookies de YouTube (src/libraries/ytmusic.txt no encontrado o vacío): las descargas pueden fallar si YouTube marca la IP como bot');
+if (lastCookie) pushStartupNotice('Cookies de YouTube cargadas desde src/libraries/ytmusic.txt.');
+else pushStartupNotice('Sin cookies de YouTube (src/libraries/ytmusic.txt no encontrado o vacío): súbelas desde el panel, las descargas pueden fallar si YouTube marca la IP como bot.');
 
 // Busca la info del video con reintento: 2 intentos con la sesión
 // (si hay) y, si la cookie está caducada, 1 último sin ella.

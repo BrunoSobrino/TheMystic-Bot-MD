@@ -16,11 +16,16 @@ import pino from 'pino';
 import Pino from 'pino';
 import { Boom } from '@hapi/boom';
 import { makeWASocket, protoType, serialize } from './src/libraries/simple.js';
-import { initializeSubBots } from './src/libraries/subBotManager.js';
+import { initializeSubBots } from './src/libraries/subbot.js';
 import { Low, JSONFile } from 'lowdb';
 import store from './src/libraries/store.js';
 
 import { clearTmp, deleteCoreFiles, shouldLogError, clockString } from './src/libraries/functions.js';
+
+// Avisos de inicio (sub-bots, cookies de YouTube...): ya no se imprimen
+// en la consola para que el arranque sea limpio; se guardan aquí y el
+// panel web los muestra y los gestiona.
+if (!Array.isArray(global.startupNotices)) global.startupNotices = [];
 const { DisconnectReason, useMultiFileAuthState, fetchLatestBaileysVersion, makeCacheableSignalKeyStore, jidNormalizedUser } = await import("baileys");
 // Baileys 7 ya no exporta PHONENUMBER_MCC: lista local de prefijos telefónicos
 // internacionales (códigos de país E.164) para validar el número antes de pedir
@@ -110,7 +115,6 @@ let version;
 for (let attempt = 1; attempt <= 3 && !version; attempt++) {
   try {
     const versionInfo = await fetchLatestBaileysVersion();
-    console.log(versionInfo);
     version = versionInfo?.version;
   } catch (e) {
     console.error(`[ ⚠️ ] No se pudo obtener la versión de WhatsApp Web (intento ${attempt}/3):`, e?.message || e);
