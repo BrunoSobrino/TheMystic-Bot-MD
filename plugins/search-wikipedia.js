@@ -29,6 +29,7 @@ const handler = async (m, {conn, text, usedPrefix, command}) => {
     const res = await wikipedia(`${text}`);
     m.reply(`*${tradutor.texto2}*\n\n` + res.result.isi);
   } catch (e) {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, e)).catch(() => {});
     m.reply(`*${tradutor.texto3}*`);
   }
 };
