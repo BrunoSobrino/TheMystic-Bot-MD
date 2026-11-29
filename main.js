@@ -439,6 +439,19 @@ global.reloadHandler = async function (restatConn) {
     const chats = Object.entries(conn.chats).filter(([jid, chat]) => !jid.endsWith('@g.us') && chat.isChats).map((v) => v[0]);
   }
 
+  // DIAGNÓSTICO TEMPORAL (Web no responde): loguea cada mensaje tal
+  // cual lo entrega Baileys, ANTES del handler. Así se ve si el
+  // mensaje de Web llega, con qué remoteJid (LID o PN), qué tipo
+  // (notify/append) y qué texto trae. Se borra al encontrar la causa.
+  conn.ev.on('messages.upsert', (chatUpdate) => {
+    try {
+      const msgs = chatUpdate?.messages || [];
+      for (const mm of msgs) {
+        const txt = mm?.message?.conversation || mm?.message?.extendedTextMessage?.text || '';
+        console.log('[DIAG-MAIN] type=' + chatUpdate?.type + ' remoteJid=' + mm?.key?.remoteJid + ' remoteJidAlt=' + mm?.key?.remoteJidAlt + ' participant=' + mm?.key?.participant + ' fromMe=' + mm?.key?.fromMe + ' id=' + mm?.key?.id + ' text=' + JSON.stringify(txt));
+      }
+    } catch {}
+  });
   conn.ev.on('messages.upsert', conn.handler);
   conn.ev.on('group-participants.update', conn.participantsUpdate);
   conn.ev.on('groups.update', conn.groupsUpdate);
@@ -518,5 +531,6 @@ setInterval(async () => {
   const bio = `• Activo: ${uptime} | TheMystic-Bot-MD`;
   await conn?.updateProfileStatus(bio).catch((_) => _);
 }, 60000);
+
 
 

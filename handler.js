@@ -66,6 +66,16 @@ export async function handler(chatUpdate) {
   if (!chatUpdate) {
     return;
   }
+  // DIAGNÓSTICO TEMPORAL (Web no responde): loguea la entrada al
+  // handler, antes de smsg y del bucle. Si esta línea sale para el
+  // `.s` de Web, el handler sí lo recibe; si no sale, el mensaje no
+  // llega al handler aunque Baileys lo entregue. Se borra al
+  // encontrar la causa.
+  try {
+    const _m0 = chatUpdate.messages?.[chatUpdate.messages.length - 1];
+    const _t0 = _m0?.message?.conversation || _m0?.message?.extendedTextMessage?.text || '';
+    console.log('[DIAG-ENTRY] type=' + chatUpdate?.type + ' n=' + (chatUpdate.messages?.length || 0) + ' remoteJid=' + _m0?.key?.remoteJid + ' text=' + JSON.stringify(_t0));
+  } catch {}
   this.pushMessage(chatUpdate.messages).catch(console.error);
   let m = chatUpdate.messages[chatUpdate.messages.length - 1];
   if (!m) {
