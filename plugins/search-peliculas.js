@@ -26,6 +26,8 @@ const handler = async (m, {text, usedPrefix, command, conn}) => {
  }    
 };   
 handler.command = ['cuevana', 'pelisplus', 'peliculas'];
+handler.help = ['cuevana', 'pelisplus', 'peliculas'];
+handler.tags = ['search'];
 export default handler;
 
 async function searchC(query) {
