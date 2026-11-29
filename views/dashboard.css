@@ -99,7 +99,8 @@ input:focus,select:focus{border-color:var(--acc);outline:none}
 .sub .avatar .dot{position:absolute;right:-3px;bottom:-3px;margin:0;width:14px;height:14px;border:3px solid var(--card)}
 .sub .info{flex:1;min-width:0}
 .sub .name{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sub .num{font-size:.85rem;color:var(--mute)}
+.sub .num{font-size:.85rem;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub .stat{font-size:.85rem;color:var(--mute)}
 .sub .reason{display:block;font-size:.8rem;color:var(--bad);margin-top:2px}
 .sub .actions{display:flex;gap:6px;flex:none}
 .sub-card{padding:14px}
@@ -230,4 +231,5 @@ body.login-page{padding:0;min-height:100dvh;background:#14002e;color:#f4eeff}
   #toasts{bottom:24px;left:232px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
 
