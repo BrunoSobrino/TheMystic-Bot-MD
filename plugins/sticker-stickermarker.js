@@ -34,6 +34,7 @@ ${effects.map((effect) => `_> ${effect}_`).join('\n')}
     const stiker = await sticker(null, apiUrl, global.packname, global.author);
     conn.sendFile(m.chat, stiker, null, {asSticker: true});
   } catch (e) {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, e)).catch(() => {});
     m.reply(tradutor.texto4);
     await conn.sendFile(m.chat, apiUrl, 'image.png', null, m);
   }
