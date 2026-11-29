@@ -352,6 +352,15 @@ export async function handler(chatUpdate) {
               plugin.command === command :
               false;
 
+        // DIAGNÓSTICO TEMPORAL (bot no responde desde WhatsApp Web):
+        // muestra el texto tal cual llega (JSON, así se ven los
+        // caracteres invisibles), el prefijo, el comando, si el plugin
+        // lo acepta, el id del mensaje y si se marcó como Baileys.
+        // Se quita cuando se encuentre la causa.
+        try {
+          console.log('[DIAG-WEB] text=' + JSON.stringify(m.text) + ' prefix=' + JSON.stringify(usedPrefix) + ' command=' + JSON.stringify(command) + ' plugin=' + name + ' isAccept=' + isAccept + ' id=' + JSON.stringify(m.id) + ' isBaileys=' + m.isBaileys + ' chat=' + m.chat + ' sender=' + m.sender);
+        } catch {}
+
         if (!isAccept) {
           continue;
         }
@@ -494,7 +503,15 @@ ${tradutor.texto1[1]} ${messageNumber}/3
           text
         });
         try {
+          // DIAGNÓSTICO TEMPORAL: el plugin pasó todos los filtros y va
+          // a ejecutarse. Se quita cuando se encuentre la causa.
+          try {
+            console.log('[DIAG-WEB] EJECUTANDO plugin=' + name + ' command=' + command + ' chat=' + m.chat);
+          } catch {}
           await plugin.call(this, m, properPluginsHandler);
+          try {
+            console.log('[DIAG-WEB] plugin OK=' + name + ' command=' + command);
+          } catch {}
           if (!isPrems) {
             m.limit = m.limit || plugin.limit || false;
           }
