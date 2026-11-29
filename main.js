@@ -244,7 +244,13 @@ if (!opts['test']) {
   }
 }
 
-if (opts['server']) (await import('./server.js')).default(global.conn, PORT);
+// El panel web arranca siempre (antes solo con --server): es el dashboard
+// del bot (sub-bots + ajustes). Si el puerto está ocupado, solo avisa.
+try {
+  (await import('./server.js')).default(global.conn, PORT);
+} catch (e) {
+  console.error('[ ⚠️ ] No se pudo iniciar el panel web:', e?.message || e);
+}
 
 const dirToWatchccc = path.join(__dirname, './');
 fs.watch(dirToWatchccc, (eventType, filename) => {

@@ -164,7 +164,9 @@ export async function handler(chatUpdate) {
     if (opts['nyimak']) {
       return;
     }
-    if (!m.fromMe && opts['self']) {
+    // Modo self: el global (--self / .enable public) o el propio de este
+    // bot (settings.self, que se cambia desde el panel web o .enable).
+    if (!m.fromMe && (opts['self'] || global.db.data?.settings?.[this.user?.id]?.self)) {
       return;
     }
     if (opts['pconly'] && m.chat.endsWith('g.us')) {
@@ -599,7 +601,7 @@ export async function participantsUpdate({ id, participants, action }) {
   // objetos { id, phoneNumber, admin } y no como JIDs. Normalizar
   // a JID (se prefiere el número real para menciones y perfil).
   const who = (participants || []).map((p) => (typeof p === 'string' ? p : (p?.phoneNumber || p?.id || ''))).filter(Boolean);
-  if (opts['self']) return;
+  if (opts['self'] || global.db.data?.settings?.[conn?.user?.id]?.self) return;
   if (global.db.data == null) await loadDatabase();
   const chat = global.db.data.chats[id] || {};
   const botTt = global.db.data.settings[conn?.user?.id] || {};
@@ -664,7 +666,7 @@ export async function groupsUpdate(groupsUpdate) {
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.handler.participantsUpdate
 
-  if (opts['self']) {
+  if (opts['self'] || global.db.data?.settings?.[conn?.user?.id]?.self) {
     return;
   }
   for (const groupUpdate of groupsUpdate) {
