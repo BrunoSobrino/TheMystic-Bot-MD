@@ -4888,8 +4888,6 @@
   "sticker_audiosticker": {
    "texto1": "Responde a un video con *.audiosticker* para convertirlo en sticker animado con su sonido (máx. 10 s). También puedes mandar una foto con el comando y luego enviar el audio o nota de voz.",
    "texto2": "Foto guardada. Ahora manda el audio o nota de voz en este chat (tienes 60 segundos). Para cancelar escribe *.audiosticker cancelar*.",
-   "texto3": "Creando tu sticker con sonido...",
-   "texto4": "Ese video no tiene audio audible, te mando el sticker normal.",
    "texto5": "No pude crear el sticker: ",
    "texto6": "No hay ninguna sesión activa. Manda primero una foto con *.audiosticker* y luego el audio.",
    "texto7": "Se acabó el tiempo (60 s). Manda la foto de nuevo con *.audiosticker*.",
