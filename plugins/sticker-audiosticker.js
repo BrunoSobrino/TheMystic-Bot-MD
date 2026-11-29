@@ -100,26 +100,71 @@ async function encodeAnimatedWebp(inPath, dir) {
     [6, 24, 320],
     [5, 24, 256],
   ];
+  let src = inPath;
+  let colorFixed = false;
   for (const [fps, qv, size] of profiles) {
-    await execFileAsync('ffmpeg', [
-      '-y', '-loglevel', 'error',
-      '-i', inPath,
-      '-t', String(MAX_SECONDS),
-      '-vf', `format=yuv420p,fps=${fps},scale=${size}:${size}:force_original_aspect_ratio=decrease,format=yuva420p,pad=${size}:${size}:(ow-iw)/2:(oh-ih)/2:color=#00000000,setsar=1`,
-      '-c:v', 'libwebp',
-      '-lossless', '0',
-      '-compression_level', '6',
-      '-q:v', String(qv),
-      '-loop', '0',
-      '-preset', 'picture',
-      '-an',
-      '-vsync', '0',
-      outPath,
-    ], { timeout: 120000 });
+    try {
+      await runAnimatedEncode(src, outPath, fps, qv, size);
+    } catch (err) {
+      // Algunos videos traen el espacio de color como "reserved" (metadatos
+      // inválidos) y ffmpeg 7 rechaza el frame antes de codificar
+      // ("Invalid color space/range"). Se reescribe el VUI a bt709 con
+      // copia de stream (sin re-encode) y se reintenta una sola vez.
+      if (colorFixed) throw err;
+      const fixed = await fixColorMetadata(inPath, dir).catch(() => null);
+      if (!fixed) throw err;
+      colorFixed = true;
+      src = fixed;
+      await runAnimatedEncode(src, outPath, fps, qv, size);
+    }
     const webp = await fs.promises.readFile(outPath);
     if (webp.length <= MAX_ANIMATED_BYTES - 2000) return webp;
   }
   throw new Error('WEBP-500KB');
+}
+
+async function runAnimatedEncode(inPath, outPath, fps, qv, size) {
+  await execFileAsync('ffmpeg', [
+    '-y', '-loglevel', 'error',
+    '-i', inPath,
+    '-t', String(MAX_SECONDS),
+    '-vf', `format=yuv420p,fps=${fps},scale=${size}:${size}:force_original_aspect_ratio=decrease,format=yuva420p,pad=${size}:${size}:(ow-iw)/2:(oh-ih)/2:color=#00000000,setsar=1`,
+    '-c:v', 'libwebp',
+    '-lossless', '0',
+    '-compression_level', '6',
+    '-q:v', String(qv),
+    '-loop', '0',
+    '-preset', 'picture',
+    '-an',
+    '-vsync', '0',
+    outPath,
+  ], { timeout: 120000 });
+}
+
+async function fixColorMetadata(inPath, dir) {
+  const outPath = path.join(dir, 'video-fixed.mp4');
+  let codec = '';
+  try {
+    await execFileAsync('ffmpeg', ['-i', inPath], { timeout: 30000 });
+  } catch (err) {
+    const text = String(err.stderr || err.stdout || '');
+    const m = text.match(/Stream #\d+:\d+(?:\[[^\]]*\])?(?:\([^)]*\))?: Video: (\w+)/);
+    codec = m ? m[1].toLowerCase() : '';
+  }
+  const bsf = codec === 'hevc'
+    ? 'hevc_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1'
+    : codec === 'h264'
+      ? 'h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1'
+      : null;
+  if (!bsf) return null;
+  await execFileAsync('ffmpeg', [
+    '-y', '-loglevel', 'error',
+    '-i', inPath,
+    '-c', 'copy',
+    '-bsf:v', bsf,
+    outPath,
+  ], { timeout: 60000 });
+  return outPath;
 }
 
 async function encodeStaticWebp(inPath, dir) {
