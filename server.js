@@ -40,6 +40,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { connectSubBot, listSubBots, findSubBot, disconnectSubBot, deleteSubBot, sessionFolder, subbotEvents } from './src/libraries/subbot.js';
+import { listErrors, getError, deleteError, clearErrors, errorEvents } from './src/libraries/errorReport.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -292,7 +293,7 @@ function connect(conn, PORT) {
     for (const [number, b] of live) {
       if (!subBotStates.has(number)) subbots.push({ jid: b.jid, number: b.number, name: b.name, status: 'online', reason: '', uptime: b.uptime });
     }
-    return { main, subbots, activity: activity.slice(0, 30), notices: getNotices(), cookies: getCookieStatus() };
+    return { main, subbots, activity: activity.slice(0, 30), notices: getNotices(), cookies: getCookieStatus(), errorCount: listErrors().length };
   }
 
   function broadcastStatus() {
@@ -535,6 +536,35 @@ function connect(conn, PORT) {
     return res.json({ ok: true, cookies: getCookieStatus() });
   });
 
+  // ---- Errores de comandos (Fase 4) ----
+  // El handler registra cada error de un comando en
+  // src/libraries/errorReport.js (en memoria + MysticSession/
+  // error-reports.json). La lista es el resumen (sin el stack) para
+  // que no sea larga; el detalle completo se pide por id.
+  app.get('/api/errors', requireAuth, (req, res) => {
+    res.json({ errors: listErrors() });
+  });
+
+  app.get('/api/errors/:id', requireAuth, (req, res) => {
+    const err = getError(req.params.id);
+    if (!err) return res.status(404).json({ error: 'Error no encontrado' });
+    res.json({ error: err });
+  });
+
+  app.delete('/api/errors/:id', requireAuth, (req, res) => {
+    if (!deleteError(req.params.id)) return res.status(404).json({ error: 'Error no encontrado' });
+    logWebAction('eliminación de un error reportado', null);
+    broadcastStatus();
+    return res.json({ ok: true });
+  });
+
+  app.delete('/api/errors', requireAuth, (req, res) => {
+    clearErrors();
+    logWebAction('limpieza de errores reportados', null);
+    broadcastStatus();
+    return res.json({ ok: true });
+  });
+
   // ---- Tiempo real ----
   io.use((socket, next) => {
     const cookie = socket.handshake?.headers?.cookie || '';
@@ -549,6 +579,13 @@ function connect(conn, PORT) {
   });
 
   subbotEvents.on('status', broadcastStatus);
+
+  // Cada error nuevo se avisa en vivo al panel (para que la lista se
+  // actualice sin recargar) y se actualiza el contador del estado.
+  errorEvents.on('reported', (err) => {
+    io.emit('error-reported', err);
+    broadcastStatus();
+  });
 
   // El panel se mantiene al día aunque nadie toque nada: cada 10 s se
   // emite el estado (y el uptime de cada bot se recalcula en el cliente
