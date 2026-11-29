@@ -4,14 +4,15 @@ const $ = (id) => document.getElementById(id);
 let currentBot = 'main';
 let connectSessionId = null;
 
+const STATUS_TEXT = { online: 'En línea', connecting: 'Conectando', offline: 'Sin conexión', error: 'Error' };
+
 function fmtUptime(ms) {
-  if (ms == null) return '';
+  if (ms == null) return '—';
   const s = Math.floor(ms / 1000);
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
-  if (h > 0) return `activo ${h}h ${m}m`;
-  if (m > 0) return `activo ${m}m`;
-  return `activo ${s}s`;
+  const sec = s % 60;
+  return [h, m, sec].map((v) => String(v).padStart(2, '0')).join(':');
 }
 
 function fmtTime(ts) {
@@ -25,29 +26,90 @@ async function api(path, options) {
   return data;
 }
 
+// ---- Secciones y menú de tres rayitas ----
+function showSection(id) {
+  document.querySelectorAll('.page').forEach((p) => p.classList.toggle('active', p.id === 'page-' + id));
+  document.querySelectorAll('#sidebar button').forEach((b) => b.classList.toggle('active', b.dataset.section === id));
+  document.body.classList.remove('nav-open');
+  window.scrollTo(0, 0);
+}
+
+document.querySelectorAll('#sidebar button').forEach((b) => {
+  b.addEventListener('click', () => showSection(b.dataset.section));
+});
+$('menu-btn').addEventListener('click', () => document.body.classList.toggle('nav-open'));
+$('goto-subbots').addEventListener('click', () => showSection('subbots'));
+
+// ---- Uptime en tiempo real ----
+// El servidor manda el uptime (ms) y el cliente lo hace avanzar cada
+// segundo, sin re-renderizar la lista (así no se pierden los botones
+// ni el foco). El estado que llega por socket vuelve a anclar el valor.
+function tickUptimes() {
+  document.querySelectorAll('[data-uptime]').forEach((el) => {
+    const base = Number(el.dataset.uptime);
+    const at = Number(el.dataset.uptimeAt);
+    if (Number.isNaN(base) || Number.isNaN(at)) return;
+    el.textContent = fmtUptime(base + (Date.now() - at));
+  });
+}
+setInterval(tickUptimes, 1000);
+
+function uptimeSpan(ms) {
+  if (ms == null) return '<span class="uptime">—</span>';
+  return `<span class="uptime" data-uptime="${ms}" data-uptime-at="${Date.now()}">${fmtUptime(ms)}</span>`;
+}
+
 function renderStatus(status) {
   const main = status.main;
   $('main-dot').className = 'dot ' + (main.connected ? 'on' : 'off');
   $('main-name').textContent = main.name || 'Bot principal';
+  $('main-badge').className = 'badge ' + (main.status || (main.connected ? 'online' : 'offline'));
+  $('main-badge').textContent = STATUS_TEXT[main.status || (main.connected ? 'online' : 'offline')] || '';
   $('main-number').textContent = main.number ? '+' + main.number : 'Sin conectar';
-  $('main-uptime').textContent = fmtUptime(main.uptime);
-  $('sub-count').textContent = `(${status.subbots.length})`;
+  const mainUp = $('main-uptime');
+  mainUp.dataset.uptime = main.uptime;
+  mainUp.dataset.uptimeAt = Date.now();
+  mainUp.textContent = fmtUptime(main.uptime);
+
+  const subs = status.subbots || [];
+  $('sub-count').textContent = `(${subs.length})`;
+  $('sub-count-2').textContent = `(${subs.length})`;
+  $('nav-sub-count').textContent = subs.length ? `(${subs.length})` : '';
+  const counts = { online: 0, connecting: 0, offline: 0, error: 0 };
+  subs.forEach((b) => { counts[b.status] = (counts[b.status] || 0) + 1; });
+  $('sub-summary').textContent = subs.length
+    ? `${counts.online || 0} en línea · ${counts.connecting || 0} conectando · ${counts.offline || 0} sin conexión · ${counts.error || 0} con error`
+    : 'No hay sub-bots. Conecta uno desde la sección Sub-bots.';
+
   const list = $('sub-list');
-  if (!status.subbots.length) {
+  if (!subs.length) {
     list.innerHTML = '<p class="muted">No hay sub-bots conectados.</p>';
   } else {
-    list.innerHTML = status.subbots.map((b) => `
+    list.innerHTML = subs.map((b) => `
       <div class="sub">
         <div class="info">
-          <div class="name"><span class="dot ${b.connected ? 'on' : 'off'}"></span>${escapeHtml(b.name)}</div>
-          <div class="num">+${escapeHtml(b.number)} · ${fmtUptime(b.uptime)}</div>
+          <div class="name"><span class="dot ${b.status === 'online' ? 'on' : b.status === 'connecting' ? 'warn' : 'off'}"></span>${escapeHtml(b.name)} <span class="badge ${b.status}">${STATUS_TEXT[b.status] || b.status}</span></div>
+          <div class="num">+${escapeHtml(b.number)} · Activo: ${uptimeSpan(b.uptime)}${b.reason ? `<br><span class="reason">${escapeHtml(b.reason)}</span>` : ''}</div>
         </div>
         <div class="actions">
-          <button class="small" data-disconnect="${escapeHtml(b.jid)}">Desconectar</button>
+          ${b.status === 'offline' || b.status === 'error' ? `<button class="small" data-reconnect="${escapeHtml(b.jid)}">Reconectar</button>` : ''}
+          ${b.status === 'online' ? `<button class="small" data-disconnect="${escapeHtml(b.jid)}">Desconectar</button>` : ''}
           <button class="small danger" data-delete="${escapeHtml(b.jid)}">Eliminar</button>
         </div>
       </div>`).join('');
   }
+  list.querySelectorAll('[data-reconnect]').forEach((btn) => {
+    btn.onclick = async () => {
+      btn.disabled = true;
+      try {
+        await api('/api/subbots/' + encodeURIComponent(btn.dataset.reconnect) + '/reconnect', { method: 'POST' });
+        refreshStatus();
+      } catch (e) {
+        alert(e.message);
+        btn.disabled = false;
+      }
+    };
+  });
   list.querySelectorAll('[data-disconnect]').forEach((btn) => {
     btn.onclick = async () => {
       if (!confirm('¿Desconectar este sub-bot? Su sesión se guarda y se puede volver a conectar.')) return;
@@ -77,8 +139,10 @@ function renderActivity(items) {
 
 function renderBotSelector(status) {
   const select = $('settings-bot');
+  // Solo los bots en línea tienen ajustes editables desde el panel.
+  const online = (status.subbots || []).filter((b) => b.status === 'online');
   const options = [{ jid: 'main', name: 'Bot principal' }].concat(
-    status.subbots.map((b) => ({ jid: b.jid, name: b.name + ' (+' + b.number + ')' })),
+    online.map((b) => ({ jid: b.jid, name: b.name + ' (+' + b.number + ')' })),
   );
   const prev = select.value || currentBot;
   select.innerHTML = options.map((o) => `<option value="${escapeHtml(o.jid)}">${escapeHtml(o.name)}</option>`).join('');
@@ -124,6 +188,17 @@ async function refreshStatus() {
   const status = await api('/api/status');
   renderStatus(status);
 }
+
+// ---- Reiniciar el bot principal ----
+$('restart-btn').addEventListener('click', async () => {
+  if (!confirm('¿Reiniciar el bot principal? Se desconectará unos segundos y volverá solo.')) return;
+  try {
+    await api('/api/restart', { method: 'POST' });
+    alert('Reiniciando... el panel volverá solo en unos segundos.');
+  } catch (e) {
+    alert(e.message);
+  }
+});
 
 // ---- Conectar sub-bot ----
 $('connect-form').addEventListener('submit', async (e) => {

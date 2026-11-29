@@ -1,9 +1,19 @@
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #101418; color: #e8eaed; }
-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; background: #1a1f24; position: sticky; top: 0; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; background: #1a1f24; position: sticky; top: 0; z-index: 20; }
 header h1 { font-size: 18px; margin: 0; }
+#menu-btn { width: auto; padding: 6px 12px; font-size: 20px; line-height: 1; background: transparent; border: 1px solid #3c4043; border-radius: 8px; color: #e8eaed; }
 .logout { color: #8ab4f8; text-decoration: none; font-size: 14px; }
+#sidebar { position: fixed; top: 57px; bottom: 0; left: 0; width: 220px; background: #1a1f24; border-right: 1px solid #2a2f36; padding: 12px 8px; display: flex; flex-direction: column; gap: 4px; transform: translateX(-100%); transition: transform .2s; z-index: 15; }
+body.nav-open #sidebar { transform: translateX(0); }
+#sidebar button { width: 100%; text-align: left; background: transparent; color: #e8eaed; border: none; border-radius: 8px; padding: 11px 12px; font-size: 15px; cursor: pointer; }
+#sidebar button:hover { background: #202124; }
+#sidebar button.active { background: #1a73e8; color: #fff; }
+.nav-count { color: #9aa0a6; font-size: 13px; }
+#sidebar button.active .nav-count { color: #cfe3ff; }
 main { max-width: 640px; margin: 0 auto; padding: 12px; }
+.page { display: none; }
+.page.active { display: block; }
 .card { background: #1a1f24; border: 1px solid #2a2f36; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
 .card h2 { font-size: 16px; margin: 0 0 10px; }
 .card h3 { font-size: 14px; margin: 14px 0 8px; }
@@ -14,19 +24,28 @@ main { max-width: 640px; margin: 0 auto; padding: 12px; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #5f6368; margin-right: 8px; }
 .dot.on { background: #34a853; }
 .dot.off { background: #ea4335; }
+.dot.warn { background: #f9ab00; }
+.badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 20px; vertical-align: middle; }
+.badge.online { background: #0d652d; color: #81c995; }
+.badge.connecting { background: #5f3d00; color: #f9ab00; }
+.badge.offline { background: #3c4043; color: #9aa0a6; }
+.badge.error { background: #5f2120; color: #f28b82; }
+.uptime { font-variant-numeric: tabular-nums; font-weight: 600; }
+.reason { color: #9aa0a6; font-size: 13px; }
 input[type="tel"], input[type="password"], select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #3c4043; background: #202124; color: #e8eaed; font-size: 15px; margin-bottom: 10px; }
 .methods { display: flex; gap: 16px; margin-bottom: 10px; font-size: 14px; }
 .methods label { display: flex; align-items: center; gap: 6px; }
 button { width: 100%; padding: 11px; border: none; border-radius: 8px; background: #1a73e8; color: #fff; font-size: 15px; cursor: pointer; }
 button:disabled { opacity: .5; cursor: default; }
 button.danger { background: #5f2120; margin-top: 10px; }
+button.warn { background: #5f3d00; margin-top: 10px; }
 button.small { width: auto; padding: 6px 12px; font-size: 13px; }
 .sub { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid #2a2f36; }
 .sub:first-child { border-top: none; }
 .sub .info { min-width: 0; }
 .sub .name { font-weight: 600; }
-.sub .num { color: #9aa0a6; font-size: 13px; }
-.sub .actions { display: flex; gap: 6px; flex-shrink: 0; }
+.sub .num { color: #9aa0a6; font-size: 13px; margin-top: 2px; }
+.sub .actions { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
 #connect-qr { display: block; width: 100%; max-width: 320px; margin: 12px auto; border-radius: 8px; background: #fff; }
 .code { font-size: 32px; font-weight: 700; letter-spacing: 6px; text-align: center; padding: 16px; background: #202124; border-radius: 8px; margin: 12px 0; }
 .toggle { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 10px 0; border-top: 1px solid #2a2f36; }
@@ -47,3 +66,8 @@ button.small { width: auto; padding: 6px 12px; font-size: 13px; }
 .login { max-width: 360px; margin: 80px auto; text-align: center; padding: 0 16px; }
 .login h1 { font-size: 22px; }
 .login .error { color: #f28b82; }
+@media (min-width: 900px) {
+  #menu-btn { display: none; }
+  #sidebar { transform: none; }
+  main { margin-left: 220px; }
+}
