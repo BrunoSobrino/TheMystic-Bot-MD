@@ -269,6 +269,8 @@ async function systemInfoPlugin(m, extra) {
   }
 }
 
+systemInfoPlugin.help = ['sysinfo'];
+systemInfoPlugin.tags = ['info'];
 systemInfoPlugin.command = ['sysinfo'];
 
 export default systemInfoPlugin;
