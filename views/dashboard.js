@@ -91,6 +91,19 @@ const I18N = {
     'connect.scanQr': 'Escanea el código con WhatsApp, en Dispositivos vinculados.',
     'connect.enterCode': 'En WhatsApp ve a Dispositivos vinculados, toca Vincular con el número de teléfono y escribe este código.',
     'botSettings.title': 'Ajustes de {name}',
+    'subbotConfig.title': 'Personalización',
+    'subbotConfig.note': 'Nombre, texto y foto del menú solo para este sub-bot. La foto y el nombre de la cuenta de WhatsApp no se pueden cambiar.',
+    'subbotConfig.nameLabel': 'Nombre en el menú',
+    'subbotConfig.menuTextLabel': 'Texto del menú',
+    'subbotConfig.varsHelp': 'Variables: @username, @botname, @bottype, @uptime, @week, @date, @rtotal, @rtotalreg. Si está vacío, se usa el texto de siempre.',
+    'subbotConfig.imageLabel': 'Foto del menú',
+    'subbotConfig.chooseImage': 'Elegir imagen (JPG, PNG o WebP)',
+    'subbotConfig.save': 'Guardar personalización',
+    'subbotConfig.removeImage': 'Quitar foto',
+    'subbotConfig.saved': 'Personalización guardada.',
+    'subbotConfig.imageSaved': 'Foto del menú guardada.',
+    'subbotConfig.imageRemoved': 'Foto del menú quitada.',
+    'subbotConfig.chooseImageFirst': 'Elige una imagen primero.',
     'confirm.cancel': 'Cancelar',
     'confirm.ok': 'Aceptar',
     'toast.reconnecting': 'Reconectando...',
@@ -234,6 +247,19 @@ const I18N = {
     'connect.scanQr': 'Scan the code with WhatsApp, in Linked devices.',
     'connect.enterCode': 'In WhatsApp go to Linked devices, tap Link with phone number and type this code.',
     'botSettings.title': 'Settings for {name}',
+    'subbotConfig.title': 'Customization',
+    'subbotConfig.note': 'Menu name, text and photo only for this sub-bot. The WhatsApp account photo and name cannot be changed.',
+    'subbotConfig.nameLabel': 'Name in the menu',
+    'subbotConfig.menuTextLabel': 'Menu text',
+    'subbotConfig.varsHelp': 'Variables: @username, @botname, @bottype, @uptime, @week, @date, @rtotal, @rtotalreg. If empty, the default text is used.',
+    'subbotConfig.imageLabel': 'Menu photo',
+    'subbotConfig.chooseImage': 'Choose image (JPG, PNG or WebP)',
+    'subbotConfig.save': 'Save customization',
+    'subbotConfig.removeImage': 'Remove photo',
+    'subbotConfig.saved': 'Customization saved.',
+    'subbotConfig.imageSaved': 'Menu photo saved.',
+    'subbotConfig.imageRemoved': 'Menu photo removed.',
+    'subbotConfig.chooseImageFirst': 'Choose an image first.',
     'confirm.cancel': 'Cancel',
     'confirm.ok': 'OK',
     'toast.reconnecting': 'Reconnecting...',
@@ -377,6 +403,19 @@ const I18N = {
     'connect.scanQr': 'امسح الرمز بتطبيق واتساب، في الأجهزة المرتبطة.',
     'connect.enterCode': 'في واتساب انتقل إلى الأجهزة المرتبطة، واضغط على الربط برقم الهاتف واكتب هذا الرمز.',
     'botSettings.title': 'إعدادات {name}',
+    'subbotConfig.title': 'التخصيص',
+    'subbotConfig.note': 'اسم القائمة ونصها وصورتها لهذا البوت الفرعي فقط. لا يمكن تغيير صورة حساب واتساب واسمه.',
+    'subbotConfig.nameLabel': 'الاسم في القائمة',
+    'subbotConfig.menuTextLabel': 'نص القائمة',
+    'subbotConfig.varsHelp': 'المتغيرات: @username و@botname و@bottype و@uptime و@week و@date و@rtotal و@rtotalreg. إذا تُرك فارغًا، يُستخدم النص الافتراضي.',
+    'subbotConfig.imageLabel': 'صورة القائمة',
+    'subbotConfig.chooseImage': 'اختيار صورة (JPG أو PNG أو WebP)',
+    'subbotConfig.save': 'حفظ التخصيص',
+    'subbotConfig.removeImage': 'إزالة الصورة',
+    'subbotConfig.saved': 'تم حفظ التخصيص.',
+    'subbotConfig.imageSaved': 'تم حفظ صورة القائمة.',
+    'subbotConfig.imageRemoved': 'تمت إزالة صورة القائمة.',
+    'subbotConfig.chooseImageFirst': 'اختر صورة أولًا.',
     'confirm.cancel': 'إلغاء',
     'confirm.ok': 'موافق',
     'toast.reconnecting': 'جارٍ إعادة الاتصال...',
@@ -520,6 +559,19 @@ const I18N = {
     'connect.scanQr': 'Scannez le code avec WhatsApp, dans Appareils connectés.',
     'connect.enterCode': 'Dans WhatsApp, allez dans Appareils connectés, touchez Associer avec le numéro de téléphone et saisissez ce code.',
     'botSettings.title': 'Réglages de {name}',
+    'subbotConfig.title': 'Personnalisation',
+    'subbotConfig.note': 'Nom, texte et photo du menu uniquement pour ce sous-bot. La photo et le nom du compte WhatsApp ne peuvent pas être changés.',
+    'subbotConfig.nameLabel': 'Nom dans le menu',
+    'subbotConfig.menuTextLabel': 'Texte du menu',
+    'subbotConfig.varsHelp': 'Variables : @username, @botname, @bottype, @uptime, @week, @date, @rtotal, @rtotalreg. Si vide, le texte par défaut est utilisé.',
+    'subbotConfig.imageLabel': 'Photo du menu',
+    'subbotConfig.chooseImage': 'Choisir une image (JPG, PNG ou WebP)',
+    'subbotConfig.save': 'Enregistrer la personnalisation',
+    'subbotConfig.removeImage': 'Retirer la photo',
+    'subbotConfig.saved': 'Personnalisation enregistrée.',
+    'subbotConfig.imageSaved': 'Photo du menu enregistrée.',
+    'subbotConfig.imageRemoved': 'Photo du menu retirée.',
+    'subbotConfig.chooseImageFirst': 'Choisissez d’abord une image.',
     'confirm.cancel': 'Annuler',
     'confirm.ok': 'Accepter',
     'toast.reconnecting': 'Reconnexion...',
@@ -663,6 +715,19 @@ const I18N = {
     'connect.scanQr': 'Escaneie o código com o WhatsApp, em Aparelhos conectados.',
     'connect.enterCode': 'No WhatsApp vá em Aparelhos conectados, toque em Vincular com o número de telefone e digite este código.',
     'botSettings.title': 'Ajustes de {name}',
+    'subbotConfig.title': 'Personalização',
+    'subbotConfig.note': 'Nome, texto e foto do menu só para este sub-bot. A foto e o nome da conta do WhatsApp não podem ser alterados.',
+    'subbotConfig.nameLabel': 'Nome no menu',
+    'subbotConfig.menuTextLabel': 'Texto do menu',
+    'subbotConfig.varsHelp': 'Variáveis: @username, @botname, @bottype, @uptime, @week, @date, @rtotal, @rtotalreg. Se vazio, usa o texto padrão.',
+    'subbotConfig.imageLabel': 'Foto do menu',
+    'subbotConfig.chooseImage': 'Escolher imagem (JPG, PNG ou WebP)',
+    'subbotConfig.save': 'Salvar personalização',
+    'subbotConfig.removeImage': 'Remover foto',
+    'subbotConfig.saved': 'Personalização salva.',
+    'subbotConfig.imageSaved': 'Foto do menu salva.',
+    'subbotConfig.imageRemoved': 'Foto do menu removida.',
+    'subbotConfig.chooseImageFirst': 'Escolha uma imagem primeiro.',
     'confirm.cancel': 'Cancelar',
     'confirm.ok': 'Aceitar',
     'toast.reconnecting': 'Reconectando...',
@@ -806,6 +871,19 @@ const I18N = {
     'connect.scanQr': 'Отсканируйте код в WhatsApp, в разделе «Связанные устройства».',
     'connect.enterCode': 'В WhatsApp откройте «Связанные устройства», нажмите «Связать по номеру телефона» и введите этот код.',
     'botSettings.title': 'Настройки: {name}',
+    'subbotConfig.title': 'Настройка',
+    'subbotConfig.note': 'Имя, текст и фото меню только для этого суб-бота. Фото и имя аккаунта WhatsApp изменить нельзя.',
+    'subbotConfig.nameLabel': 'Имя в меню',
+    'subbotConfig.menuTextLabel': 'Текст меню',
+    'subbotConfig.varsHelp': 'Переменные: @username, @botname, @bottype, @uptime, @week, @date, @rtotal, @rtotalreg. Если пусто, используется стандартный текст.',
+    'subbotConfig.imageLabel': 'Фото меню',
+    'subbotConfig.chooseImage': 'Выбрать изображение (JPG, PNG или WebP)',
+    'subbotConfig.save': 'Сохранить настройки',
+    'subbotConfig.removeImage': 'Убрать фото',
+    'subbotConfig.saved': 'Настройки сохранены.',
+    'subbotConfig.imageSaved': 'Фото меню сохранено.',
+    'subbotConfig.imageRemoved': 'Фото меню убрано.',
+    'subbotConfig.chooseImageFirst': 'Сначала выберите изображение.',
     'confirm.cancel': 'Отмена',
     'confirm.ok': 'Принять',
     'toast.reconnecting': 'Переподключение...',
@@ -1197,6 +1275,8 @@ async function loadMainSettings() {
   renderToggles($('bot-settings'), data.botMeta, data.botSettings, 'main');
 }
 
+let currentConfigJid = null;
+
 async function openBotSettings(jid, name) {
   $('bs-title').textContent = t('botSettings.title').replace('{name}', name);
   $('sub-settings').innerHTML = '<div class="skel-row"></div>';
@@ -1204,12 +1284,88 @@ async function openBotSettings(jid, name) {
   try {
     const data = await api('/api/settings?bot=' + encodeURIComponent(jid));
     renderToggles($('sub-settings'), data.botMeta, data.botSettings, jid);
+    loadSubBotConfig(jid).catch(() => {});
   } catch (e) {
     $('bot-sheet').close();
     toast(e.message, true);
   }
 }
 $('bot-close').addEventListener('click', () => $('bot-sheet').close());
+
+// ---- Personalización por sub-bot (Serbot Fase 3) ----
+// Nombre, texto y foto del menú propios de cada sub-bot.
+async function loadSubBotConfig(jid) {
+  currentConfigJid = jid;
+  $('cfg-name').value = '';
+  $('cfg-menutext').value = '';
+  $('cfg-image').value = '';
+  $('cfg-image-name').textContent = t('subbotConfig.chooseImage');
+  $('cfg-image-preview').hidden = true;
+  $('cfg-image-preview').removeAttribute('src');
+  const { config } = await api('/api/subbots/' + encodeURIComponent(jid) + '/config');
+  $('cfg-name').value = config.name || '';
+  $('cfg-menutext').value = config.menuText || '';
+  if (config.hasImage) {
+    $('cfg-image-preview').src = '/api/subbots/' + encodeURIComponent(jid) + '/config/image';
+    $('cfg-image-preview').hidden = false;
+  }
+}
+
+$('cfg-save').addEventListener('click', async () => {
+  if (!currentConfigJid) return;
+  try {
+    await api('/api/subbots/' + encodeURIComponent(currentConfigJid) + '/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: $('cfg-name').value, menuText: $('cfg-menutext').value }),
+    });
+    // La foto se sube aparte, solo si se eligió una nueva.
+    const file = $('cfg-image').files[0];
+    if (file) {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('read'));
+        reader.readAsDataURL(file);
+      });
+      await api('/api/subbots/' + encodeURIComponent(currentConfigJid) + '/config/image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: dataUrl }),
+      });
+      $('cfg-image').value = '';
+      $('cfg-image-name').textContent = t('subbotConfig.chooseImage');
+    }
+    toast(t('subbotConfig.saved'));
+    loadSubBotConfig(currentConfigJid).catch(() => {});
+  } catch (err) {
+    toast(err.message, true);
+  }
+});
+
+$('cfg-image').addEventListener('change', () => {
+  const f = $('cfg-image').files[0];
+  $('cfg-image-name').textContent = f ? f.name : t('subbotConfig.chooseImage');
+  if (f) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      $('cfg-image-preview').src = reader.result;
+      $('cfg-image-preview').hidden = false;
+    };
+    reader.readAsDataURL(f);
+  }
+});
+
+$('cfg-remove-image').addEventListener('click', async () => {
+  if (!currentConfigJid) return;
+  try {
+    await api('/api/subbots/' + encodeURIComponent(currentConfigJid) + '/config/image', { method: 'DELETE' });
+    toast(t('subbotConfig.imageRemoved'));
+    loadSubBotConfig(currentConfigJid).catch(() => {});
+  } catch (err) {
+    toast(err.message, true);
+  }
+});
 
 function renderToggles(container, meta, values, bot) {
   container.innerHTML = meta.map((s) => `
