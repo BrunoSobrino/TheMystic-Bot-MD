@@ -92,10 +92,10 @@ function parseMaxVolume(stderrText) {
 async function encodeAnimatedWebp(inPath, dir) {
   const outPath = path.join(dir, 'sticker.webp');
   const profiles = [
-    [10, 50],
-    [8, 36],
-    [6, 24],
-    [5, 16],
+    [15, 30],
+    [12, 24],
+    [10, 18],
+    [8, 14],
   ];
   for (const [fps, qv] of profiles) {
     await execFileAsync('ffmpeg', [
