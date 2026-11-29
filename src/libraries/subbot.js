@@ -50,7 +50,28 @@ export function sessionFolder(number) {
 }
 
 function normalizeNumber(number) {
-  return String(number || '').replace(/[^0-9]/g, '');
+  // Un JID LID trae sufijo (ej. 5219833079450:5@lid): se quita el
+  // ":5" para que el número coincida con la carpeta de sesión.
+  return String(number || '').split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
+}
+
+// Recuerda si un sub-bot se detuvo a propósito (.stop o Desconectar del
+// panel): se guarda en su creds.json como `fstop: true`, que es lo que
+// lee el arranque automático (subBotManager.initializeSubBots) para NO
+// volver a conectarlo al reiniciar el bot. Al reconectar se pone en
+// false, así la última decisión es la que manda.
+export function setSubBotStopped(number, stopped) {
+  const clean = normalizeNumber(number);
+  if (!clean) return false;
+  const credsPath = `${sessionFolder(clean)}/creds.json`;
+  try {
+    const creds = JSON.parse(fs.readFileSync(credsPath, 'utf-8'));
+    creds.fstop = !!stopped;
+    fs.writeFileSync(credsPath, JSON.stringify(creds));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // Busca un sub-bot conectado por su JID o por su número.
@@ -65,8 +86,8 @@ export function listSubBots() {
     .filter((c) => c?.user?.id && c.user.id !== global.conn?.user?.id)
     .map((c) => ({
       jid: c.user.id,
-      number: c.user.id.split('@')[0],
-      name: c.user.name || c.user.id.split('@')[0],
+      number: normalizeNumber(c.user.id),
+      name: c.user.name || normalizeNumber(c.user.id),
       connected: !!c.user,
       uptime: c.uptime ? Date.now() - c.uptime : null,
     }));
@@ -79,6 +100,8 @@ function removeFromConns(conn) {
 }
 
 // Desconecta un sub-bot sin borrar su sesión (se puede volver a conectar).
+// Queda marcado como detenido para que el arranque automático no lo
+// vuelva a conectar al reiniciar el bot.
 export async function disconnectSubBot(jidOrNumber) {
   const conn = findSubBot(jidOrNumber);
   if (!conn) return false;
@@ -87,6 +110,7 @@ export async function disconnectSubBot(jidOrNumber) {
     conn.ws.close();
   } catch {}
   removeFromConns(conn);
+  setSubBotStopped(jidOrNumber, true);
   return true;
 }
 
@@ -118,6 +142,9 @@ export async function deleteSubBot(jidOrNumber) {
  */
 export async function connectSubBot({ number, useCode = false, token = null, emit = () => {} }) {
   const uniqid = normalizeNumber(number);
+  // Reconectar es una decisión explícita: se borra la marca de
+  // "detenido" para que el arranque automático lo vuelva a conectar.
+  setSubBotStopped(uniqid, false);
   let currentToken = token || null;
   let conn = null;
   let cancelled = false;
