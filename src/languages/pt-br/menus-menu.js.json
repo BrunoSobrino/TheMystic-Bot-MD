@@ -1,12 +1,14 @@
 {
     "plugins": {
         "menu": {
-            "menu_header": "╭═══〘 ✯✯✯✯✯✯✯✯✯ 〙══╮\n║ ◉— *𝐓𝐡𝐞 𝐌𝐲𝐬𝐭𝐢𝐜 - 𝐁𝐨𝐭* —◉\n║≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡║\n║➤ *Olá,* @username\n║≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡║\n║➤ *Dono:* @author\n║➤ *Número:* wa.me/@owner\n║➤ *PayPal:* paypal.me/BrunoSob\n║➤ *Data:* @week, @date\n║➤ *Tempo ativo:* @uptime\n║➤ *Usuários:* @rtotal\n║➤ *Registrados:* @rtotalreg\n╰═══╡✯✯✯✯✯✯✯✯✯╞═══╯",
+            "menu_header": "╭═══〘 ✯✯✯✯✯✯✯✯✯ 〙══╮\n║ ◉— *𝐓𝐡𝐞 𝐌𝐲𝐬𝐭𝐢𝐜 - 𝐁𝐨𝐭* —◉\n║≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡║\n║➤ *Olá,* @username\n║≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡║\n║➤ *Dono:* @author\n║➤ *Número:* wa.me/@owner\n║➤ *PayPal:* paypal.me/BrunoSob\n║➤ *Data:* @week, @date\n║➤ *Tempo ativo:* @uptime\n║➤ *Bot:* @bottype\n║➤ *Usuários:* @rtotal\n║➤ *Registrados:* @rtotalreg\n╰═══╡✯✯✯✯✯✯✯✯✯╞═══╯",
             "user_info": "┏━━━━━━━━━━━━━━━━┓\n┃ *< INFORMAÇÕES DO USUÁRIO />*\n┃≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡┃\n┣ ✯ *Nível:* @level\n┣ ✯ *Experiência:* @exp\n┣ ✯ *Cargo:* @role\n┣ ✯ *Diamantes:* @limit\n┣ ✯ *MysticCoins:* @money\n┣ ✯ *Tokens:* @joincount\n┣ ✯ *Premium:* @premium\n┗━━━━━━━━━━━━━━━━┛\n",
             "section_header": "┏━━━━━━━━━━━━━━━━┓\n┃ @category\n┃≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡┃",
             "command_item": "┣ ඬ⃟  □ @cmd @islimit",
             "section_footer": "┗━━━━━━━━━━━━━━━━┛\n",
             "error_message": "[ ❌ ] Ocorreu um erro ao gerar o menu:",
+            "bot_type_main": "Bot principal",
+            "bot_type_sub": "Sub-bot",
             "premium": {
                 "yes": "✅",
                 "no": "❌"
