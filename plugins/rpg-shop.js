@@ -20,7 +20,7 @@ ${tradutor.texto1[2]} -${xpperlimit * count} XP
 ${tradutor.texto1[3]}`, m);
   } else conn.reply(m.chat, `${tradutor.texto2} *${count}* ${tradutor.texto3}`, m);
 };
-handler.help = ['Buy', 'Buyall'];
+handler.help = ['buy', 'buyall'];
 handler.tags = ['xp'];
 handler.command = ['buy', 'buyall'];
 
