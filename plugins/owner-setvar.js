@@ -65,6 +65,7 @@ const handler = async (m, { text }) => {
     await updateConfigFile(variable, value, tradutor); 
     m.reply(`${tradutor.texto5}${variable.replace(/^global\./, '')}${tradutor.texto5_1}${value}`);
   } catch (error) {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
     console.error("❌ Error al actualizar config.js:", error);
     m.reply(`${tradutor.texto2}${error.message}`);
   }
