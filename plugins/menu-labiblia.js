@@ -82,6 +82,8 @@ if (!db.data.chats[m.chat].modohorny && m.isGroup) throw `${tradutor.texto1[0]} 
 handler.command = /^(menulabiblia|labiblia|Labiblia)$/i;
 handler.exp = 50;
 handler.fail = null;
+handler.help = ['menulabiblia', 'labiblia', 'Labiblia'];
+handler.tags = ['info'];
 export default handler;
 
 function clockString(ms) {
