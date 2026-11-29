@@ -4937,6 +4937,20 @@
    ],
    "texto19": "*[❗] You are already connected, be patient, the messages are loading...*\n\n*—◉ To stop being a Bot you can use:*\n*◉ #deletebot*\n*—◉ To become a Bot again and rescan the QR code you can use:*\n*◉* ",
    "texto20": "*[❗] The time to scan the QR code ran out (3 attempts). Use *.serbot* again to generate a new one.*"
+  },
+  "mipilot_subbotconfig": {
+   "texto1": "Use:\n*.setbotname <name>* — name in the menu\n*.delbotname* — remove it\n*.setmenutext <text>* — custom menu text\n*.delmenutext* — remove it\n*.setmenuimg* — reply to an image to set it as the menu photo\n*.delmenuimg* — remove the photo\n*.mybot* — see your settings",
+   "texto2": "This only works on a sub-bot, not on the main bot.",
+   "texto3": "Bot name saved: *@name*. It already shows like that in the menu.",
+   "texto4": "Name removed. The menu shows the default one again.",
+   "texto5": "Menu text saved. It already shows like that in the menu.",
+   "texto6": "Menu text removed. The menu shows the default one again.",
+   "texto7": "Menu photo saved. It already shows in the menu.",
+   "texto8": "Menu photo removed. The menu shows the default one again.",
+   "texto9": "Reply to an image with *.setmenuimg* to set it as the menu photo.",
+   "texto10": "*Your sub-bot settings:*\n\n*Name:* @name\n*Menu text:* @menutext\n*Menu photo:* @menuimg",
+   "texto11": "This sub-bot has nothing customized yet. Use *.setbotname*, *.setmenutext* or *.setmenuimg* to change it.",
+   "texto12": "[ ❌ ] Could not save the photo:"
   }
  },
  "handler": {
