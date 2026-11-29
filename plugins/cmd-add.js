@@ -18,4 +18,6 @@ const handler = async (m, {conn, text, usedPrefix, command}) => {
 };
 handler.command = ['setcmd', 'addcmd', 'cmdadd', 'cmdset'];
 handler.rowner = true;
+handler.help = ['setcmd', 'addcmd', 'cmdadd', 'cmdset'];
+handler.tags = ['owner'];
 export default handler;
