@@ -17,6 +17,7 @@ const handler = async (m, {conn, text}) => {
     const stiker = await sticker(null, scircle, global.packname, global.author);
     conn.sendFile(m.chat, stiker, 'sticker.webp', '', m, {asSticker: true});
   } catch (e) {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, e)).catch(() => {});
     m.reply(tradutor.texto1);
   }
 };
