@@ -51,7 +51,7 @@ const handler = async (m, {conn, command, participants, usedPrefix, text}) => {
 \`\`\`${tradutor.texto4[2]}   ${totalGroups2}\`\`\`
 \`\`\`${tradutor.texto4[3]}   ${total2}\`\`\`\n\n${tradutor.texto4[4]} ${time2}*\n${totalPri2 >= 500000 ? tradutor.texto4[5] : ''}`);
 };
-handler.help = ['broadcast', 'bc'].map((v) => v + ' <teks>');
+handler.help = ['broadcastall', 'bc'].map((v) => v + ' <teks>');
 handler.tags = ['owner'];
 handler.command = /^(comunicar|comunicado|broadcastall|bc)$/i;
 
