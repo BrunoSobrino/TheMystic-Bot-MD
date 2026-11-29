@@ -29,4 +29,6 @@ const handler = async (m, {text, conn, usedPrefix, command}) => {
 };
 handler.command = /^(block|unblock)$/i;
 handler.rowner = true;
+handler.help = ['block', 'unblock'];
+handler.tags = ['owner'];
 export default handler;
