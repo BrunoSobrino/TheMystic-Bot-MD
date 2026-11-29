@@ -139,7 +139,7 @@ const handler = async (m, { text }) => {
 };
 
 handler.command = /^plg$/i;
-handler.help = ['Instalador Plugins plg <url o nombre>'];
+handler.help = ['plg'];
 handler.tags = ['tools'];
 handler.rowner = true; // Solo el propietario real puede usar este comando
 
