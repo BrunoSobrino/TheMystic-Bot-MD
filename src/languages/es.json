@@ -4937,6 +4937,20 @@
    ],
    "texto19": "*[❗] Ya estas conectado, se paciente los mensajes se estan cargando...*\n\n*—◉ Para dejar de ser Bot puedes usar:*\n*◉ #deletebot*\n*—◉ Para volver a ser Bot y reescanear el codigo QR puedes usar:*\n*◉* ",
    "texto20": "*[❗] El tiempo para escanear el código QR se agotó (3 intentos). Vuelve a usar *.serbot* para generar uno nuevo.*"
+  },
+  "mipilot_subbotconfig": {
+   "texto1": "Usa:\n*.setbotname <nombre>* — nombre en el menú\n*.delbotname* — quitarlo\n*.setmenutext <texto>* — texto propio del menú\n*.delmenutext* — quitarlo\n*.setmenuimg* — responde a una imagen para ponerla de foto del menú\n*.delmenuimg* — quitar la foto\n*.mybot* — ver tu configuración",
+   "texto2": "Esto solo funciona en un sub-bot, no en el bot principal.",
+   "texto3": "Nombre del bot guardado: *@name*. Ya sale así en el menú.",
+   "texto4": "Nombre quitado. El menú vuelve a mostrar el de siempre.",
+   "texto5": "Texto del menú guardado. Ya sale así en el menú.",
+   "texto6": "Texto del menú quitado. El menú vuelve a mostrar el de siempre.",
+   "texto7": "Foto del menú guardada. Ya sale en el menú.",
+   "texto8": "Foto del menú quitada. El menú vuelve a mostrar la de siempre.",
+   "texto9": "Responde a una imagen con *.setmenuimg* para ponerla de foto del menú.",
+   "texto10": "*Configuración de tu sub-bot:*\n\n*Nombre:* @name\n*Texto del menú:* @menutext\n*Foto del menú:* @menuimg",
+   "texto11": "Este sub-bot aún no tiene nada personalizado. Usa *.setbotname*, *.setmenutext* o *.setmenuimg* para cambiarlo.",
+   "texto12": "[ ❌ ] No se pudo guardar la foto:"
   }
  },
  "handler": {
