@@ -1,0 +1,342 @@
+/*
+ * SerBot / JadiBot — motor compartido para conectar sub-bots.
+ *
+ * Es el mismo flujo que el plugin `mipilot-serbot.js` (PR #456), movido
+ * aquí para que lo usen dos frentes con la misma lógica: el comando
+ * de WhatsApp (.serbot / .code) y el panel web (server.js).
+ *
+ * Código original de Aiden_NotLogic (https://github.com/ferhacks),
+ * creado para TheMystic-Bot-MD (https://github.com/BrunoSobrino/TheMystic-Bot-MD),
+ * con parches de ReyEndymion (https://github.com/ReyEndymion)
+ * y BrunoSobrino (https://github.com/BrunoSobrino).
+ *
+ * La librería NO manda mensajes de WhatsApp: emite eventos y el
+ * llamador decide qué hacer con ellos (mandar un mensaje, mostrar
+ * un QR en la web, etc.).
+ *
+ * Eventos que emite `connectSubBot` (vía `emit`):
+ *   { type: 'qr', qr }                          QR para escanear (solo si no es por código)
+ *   { type: 'code-requested' }                  se pidió el código de emparejamiento
+ *   { type: 'code', code }                      el código de emparejamiento (8 dígitos)
+ *   { type: 'version-error' }                   no se pudo obtener la versión de Baileys
+ *   { type: 'invalid-token' }                   el token base64 no es válido
+ *   { type: 'connected', viaToken }             la sesión abrió (sub-bot conectado)
+ *   { type: 'closed', kind, statusCode, retries }
+ *     kind: 'retries-exhausted' | 'bad-session' | 'logged-out' |
+ *           'replaced' | 'stopped' | 'closed' | 'lost' | 'timeout' | 'unknown'
+ *
+ * `subbotEvents` es un emisor global de cambios de estado ('status')
+ * para que el panel web actualice la lista de sub-bots en vivo.
+ */
+
+import { DisconnectReason, fetchLatestBaileysVersion, jidNormalizedUser, makeCacheableSignalKeyStore, useMultiFileAuthState } from 'baileys';
+import NodeCache from 'node-cache';
+import P from 'pino';
+import fs from 'fs';
+import { EventEmitter } from 'events';
+import { makeWASocket } from './simple.js';
+import store from './store.js';
+
+if (!Array.isArray(global.conns)) global.conns = [];
+if (!Array.isArray(global.dataconst)) global.dataconst = [];
+
+export const subbotEvents = new EventEmitter();
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Carpeta de sesión de un sub-bot: ./jadibts/<número>
+export function sessionFolder(number) {
+  return `./jadibts/${number}`;
+}
+
+function normalizeNumber(number) {
+  return String(number || '').replace(/[^0-9]/g, '');
+}
+
+// Busca un sub-bot conectado por su JID o por su número.
+export function findSubBot(jidOrNumber) {
+  const needle = normalizeNumber(String(jidOrNumber || '').split('@')[0]);
+  if (!needle) return null;
+  return global.conns.find((c) => normalizeNumber(c?.user?.id?.split('@')[0]) === needle) || null;
+}
+
+export function listSubBots() {
+  return global.conns
+    .filter((c) => c?.user?.id && c.user.id !== global.conn?.user?.id)
+    .map((c) => ({
+      jid: c.user.id,
+      number: c.user.id.split('@')[0],
+      name: c.user.name || c.user.id.split('@')[0],
+      connected: !!c.user,
+      uptime: c.uptime ? Date.now() - c.uptime : null,
+    }));
+}
+
+function removeFromConns(conn) {
+  const i = global.conns.indexOf(conn);
+  if (i >= 0) global.conns.splice(i, 1);
+  subbotEvents.emit('status');
+}
+
+// Desconecta un sub-bot sin borrar su sesión (se puede volver a conectar).
+export async function disconnectSubBot(jidOrNumber) {
+  const conn = findSubBot(jidOrNumber);
+  if (!conn) return false;
+  conn.fstop = true;
+  try {
+    conn.ws.close();
+  } catch {}
+  removeFromConns(conn);
+  return true;
+}
+
+// Desconecta un sub-bot y borra su sesión (hay que vincularlo de nuevo).
+export async function deleteSubBot(jidOrNumber) {
+  const number = normalizeNumber(String(jidOrNumber || '').split('@')[0]);
+  const conn = findSubBot(jidOrNumber);
+  if (conn) {
+    conn.fstop = true;
+    try {
+      conn.ws.close();
+    } catch {}
+    removeFromConns(conn);
+  }
+  if (number) {
+    try {
+      fs.rmSync(sessionFolder(number), { recursive: true, force: true });
+    } catch {}
+  }
+  return true;
+}
+
+/*
+ * Conecta un sub-bot. `number` es el número a vincular (solo dígitos),
+ * `useCode` pide código de emparejamiento en vez de QR, `token` es un
+ * token base64 de sesión (opcional, como `.serbot <token>`).
+ * Devuelve un handle `{ number, cancel }` para cancelar la conexión
+ * mientras espera el escaneo/código.
+ */
+export async function connectSubBot({ number, useCode = false, token = null, emit = () => {} }) {
+  const uniqid = normalizeNumber(number);
+  let currentToken = token || null;
+  let conn = null;
+  let cancelled = false;
+
+  const handle = {
+    number: uniqid,
+    cancel() {
+      cancelled = true;
+      if (conn) {
+        conn.fstop = true;
+        try {
+          conn.ws.close();
+        } catch {}
+      }
+    },
+  };
+
+  async function start() {
+    fs.mkdirSync(sessionFolder(uniqid), { recursive: true });
+
+    // Restaurar la sesión desde un token (.serbot <token base64>).
+    if (currentToken) {
+      try {
+        const creds = JSON.parse(Buffer.from(currentToken, 'base64').toString('utf-8'));
+        fs.writeFileSync(`${sessionFolder(uniqid)}/creds.json`, JSON.stringify(creds, null, '\t'));
+      } catch {
+        await emit({ type: 'invalid-token' });
+        return handle;
+      }
+    }
+
+    // Baileys 7: sin la versión actual de WhatsApp Web la conexión falla
+    // con 405/loggedOut (igual que en main.js).
+    let version;
+    for (let attempt = 1; attempt <= 2 && !version; attempt++) {
+      try {
+        version = (await fetchLatestBaileysVersion())?.version;
+      } catch {
+        if (attempt === 2) {
+          await emit({ type: 'version-error' });
+          return handle;
+        }
+        await sleep(2000);
+      }
+    }
+
+    const { state, saveCreds } = await useMultiFileAuthState(sessionFolder(uniqid));
+    const msgRetryCounterCache = new NodeCache({ stdTTL: 0, checkperiod: 0 });
+    const userDevicesCache = new NodeCache({ stdTTL: 0, checkperiod: 0 });
+    const connectionOptions = {
+      printQRInTerminal: false,
+      auth: {
+        creds: state.creds,
+        keys: makeCacheableSignalKeyStore(state.keys, P({ level: 'silent' })),
+      },
+      logger: P({ level: 'silent' }),
+      browser: useCode ? ['Ubuntu', 'Chrome', '20.0.04'] : ['TheMystic-Bot-MD', 'Safari', '2.0.0'],
+      markOnlineOnConnect: true,
+      generateHighQualityLinkPreview: true,
+      syncFullHistory: false,
+      getMessage: async (key) => {
+        try {
+          const jid = jidNormalizedUser(key.remoteJid);
+          const msg = await store.loadMessage(jid, key.id);
+          return msg?.message || '';
+        } catch {
+          return '';
+        }
+      },
+      msgRetryCounterCache,
+      msgRetryCounterMap: new Map(),
+      userDevicesCache,
+      defaultQueryTimeoutMs: undefined,
+      keepAliveIntervalMs: 55000,
+      maxIdleTimeMs: 60000,
+      version,
+    };
+
+    conn = makeWASocket(connectionOptions);
+    conn.isInit = false;
+    conn.uptime = Date.now();
+    let isInit = true;
+    let handlerModule = global.handler;
+
+    const number = () => conn.user?.id?.split('@')[0];
+
+    async function creloadHandler(restartConn) {
+      try {
+        const Handler = await import('../handler.js?update=' + Date.now()).catch(console.error);
+        if (Handler && Object.keys(Handler).length) handlerModule = Handler;
+      } catch (e) {
+        console.error(e);
+      }
+      if (restartConn) {
+        try {
+          conn.ws.close();
+        } catch {}
+        conn.ev.removeAllListeners();
+        conn = makeWASocket(connectionOptions);
+        conn.isInit = false;
+        conn.uptime = Date.now();
+        isInit = true;
+        const n = number();
+        if (n && global.dataconst[n]) global.dataconst[n]++;
+      }
+      if (!isInit) {
+        store.bind(conn);
+        conn.ev.off('messages.upsert', conn.handler);
+        conn.ev.off('group-participants.update', conn.participantsUpdate);
+        conn.ev.off('groups.update', conn.groupsUpdate);
+        conn.ev.off('message.delete', conn.onDelete);
+        conn.ev.off('call', conn.onCall);
+        conn.ev.off('connection.update', conn.connectionUpdate);
+        conn.ev.off('creds.update', conn.credsUpdate);
+      }
+      conn.handler = handlerModule.handler.bind(conn);
+      conn.participantsUpdate = handlerModule.participantsUpdate.bind(conn);
+      conn.groupsUpdate = handlerModule.groupsUpdate.bind(conn);
+      conn.onDelete = handlerModule.deleteUpdate.bind(conn);
+      conn.onCall = handlerModule.callUpdate.bind(conn);
+      conn.connectionUpdate = connectionUpdate.bind(conn);
+      conn.credsUpdate = saveCreds.bind(conn, true);
+      conn.ev.on('messages.upsert', conn.handler);
+      conn.ev.on('group-participants.update', conn.participantsUpdate);
+      conn.ev.on('groups.update', conn.groupsUpdate);
+      conn.ev.on('message.delete', conn.onDelete);
+      conn.ev.on('call', conn.onCall);
+      conn.ev.on('connection.update', conn.connectionUpdate);
+      conn.ev.on('creds.update', conn.credsUpdate);
+      conn.subreloadHandler = creloadHandler;
+      isInit = false;
+      return true;
+    }
+
+    async function connectionUpdate(update) {
+      const { connection, lastDisconnect, isNewLogin, qr } = update;
+      if (isNewLogin) conn.isInit = false;
+
+      if (qr && !useCode) {
+        await emit({ type: 'qr', qr });
+      }
+      if (qr && useCode) {
+        let senderNumber = uniqid;
+        // Los números de México necesitan el 1 después del 52 para el pairing.
+        if (senderNumber.startsWith('52')) senderNumber = '52' + '1' + senderNumber.slice(2);
+        const code = await conn.requestPairingCode(senderNumber);
+        await emit({ type: 'code-requested' });
+        await sleep(5000);
+        await emit({ type: 'code', code });
+      }
+
+      if (connection === 'close') {
+        const statusCode = lastDisconnect?.error?.output?.statusCode || lastDisconnect?.error?.output?.payload?.statusCode;
+        const retries = number() ? global.dataconst[number()] : undefined;
+        if (conn.user && retries == 3) {
+          await emit({ type: 'closed', kind: 'retries-exhausted', statusCode, retries });
+          return;
+        }
+        if (statusCode == 405 || statusCode == 404) {
+          try {
+            fs.unlinkSync(`${sessionFolder(uniqid)}/creds.json`);
+          } catch {}
+          // Sin limpiar el token el reintento volvería a escribir el mismo
+          // token inválido y caería en un bucle de 405.
+          currentToken = null;
+          return start();
+        }
+        if (statusCode === DisconnectReason.badSession) {
+          await emit({ type: 'closed', kind: 'bad-session', statusCode, retries });
+          fs.rmSync(sessionFolder(uniqid), { recursive: true, force: true });
+        } else if (statusCode === DisconnectReason.loggedOut) {
+          await emit({ type: 'closed', kind: 'logged-out', statusCode, retries });
+          fs.rmSync(sessionFolder(uniqid), { recursive: true, force: true });
+        } else if (statusCode === DisconnectReason.connectionReplaced) {
+          await emit({ type: 'closed', kind: 'replaced', statusCode, retries });
+        } else if (statusCode === DisconnectReason.restartRequired) {
+          await creloadHandler(true).catch(console.error);
+        } else if (statusCode === DisconnectReason.connectionClosed) {
+          if (conn.fstop) {
+            await emit({ type: 'closed', kind: 'stopped', statusCode, retries });
+          } else {
+            await emit({ type: 'closed', kind: 'closed', statusCode, retries });
+            await creloadHandler(true).catch(console.error);
+          }
+        } else if (statusCode === DisconnectReason.connectionLost || statusCode === DisconnectReason.timedOut) {
+          await emit({ type: 'closed', kind: statusCode === DisconnectReason.timedOut ? 'timeout' : 'lost', statusCode, retries });
+          await creloadHandler(true).catch(console.error);
+        } else {
+          await emit({ type: 'closed', kind: 'unknown', statusCode, retries, connection });
+        }
+        removeFromConns(conn);
+        return;
+      }
+
+      if (global.db.data == null) loadDatabase();
+      if (connection === 'open') {
+        conn.isInit = true;
+        global.conns.push(conn);
+        await emit({ type: 'connected', viaToken: !!currentToken });
+        if (number()) global.dataconst[number()] = 1;
+        subbotEvents.emit('status');
+        await creloadHandler(false).catch(console.error);
+      }
+    }
+
+    // Limpia conexiones muertas cada minuto.
+    setInterval(async () => {
+      if (!conn.user) {
+        try {
+          conn.ws.close();
+        } catch {}
+        conn.ev.removeAllListeners();
+        removeFromConns(conn);
+      }
+    }, 60000);
+
+    await creloadHandler(false);
+    return handle;
+  }
+
+  return start();
+}
