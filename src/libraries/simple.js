@@ -2199,6 +2199,20 @@ export function smsg(conn, m, hasParent) {
                 }
             }
         } catch {}
+        // WhatsApp Web/Escritorio antepone a veces un carácter invisible
+        // (\u200e, \u200f, \uFEFF, \u200B...) al texto del mensaje. El
+        // prefijo ^[#!/.] no coincide en el índice 0 y el comando no se
+        // reconoce: el bot lo recibe y lo imprime (la consola quita \u200e
+        // al mostrarlo, por eso se veía normal) pero no responde, como si
+        // no lo hubiera recibido. Se quitan los caracteres invisibles del
+        // inicio del texto; el resto del mensaje no se toca.
+        try {
+            const rawText = m.text;
+            if (typeof rawText === 'string' && rawText) {
+                const cleaned = rawText.replace(/^[\u200B-\u200F\uFEFF\u2060]+/, '');
+                if (cleaned !== rawText) m.text = cleaned;
+            }
+        } catch {}
         let protocolMessageKey;
         if (m.message) {
             if (m.mtype == "protocolMessage" && m.msg?.key) {
@@ -3100,5 +3114,6 @@ export function serialize() {
     function nullish(args) {
         return !(args !== null && args !== undefined);
     }
+
 
 
