@@ -92,17 +92,20 @@ function parseMaxVolume(stderrText) {
 async function encodeAnimatedWebp(inPath, dir) {
   const outPath = path.join(dir, 'sticker.webp');
   const profiles = [
-    [15, 30],
-    [12, 24],
-    [10, 18],
-    [8, 14],
+    [15, 30, 512],
+    [12, 24, 512],
+    [10, 18, 512],
+    [8, 14, 512],
+    [8, 20, 384],
+    [6, 24, 320],
+    [5, 24, 256],
   ];
-  for (const [fps, qv] of profiles) {
+  for (const [fps, qv, size] of profiles) {
     await execFileAsync('ffmpeg', [
       '-y', '-loglevel', 'error',
       '-i', inPath,
       '-t', String(MAX_SECONDS),
-      '-vf', `fps=${fps},scale=512:512:force_original_aspect_ratio=decrease,format=rgba,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=#00000000,setsar=1`,
+      '-vf', `fps=${fps},scale=${size}:${size}:force_original_aspect_ratio=decrease,format=rgba,pad=${size}:${size}:(ow-iw)/2:(oh-ih)/2:color=#00000000,setsar=1`,
       '-c:v', 'libwebp',
       '-lossless', '0',
       '-compression_level', '6',
@@ -290,7 +293,6 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
     if (!buf || !buf.length) return conn.reply(m.chat, `${tradutor.texto5}ARCHIVO-VACIO`, m);
     if (buf.length > MAX_INPUT_BYTES) return conn.reply(m.chat, `${tradutor.texto5}ARCHIVO-GRANDE`, m);
     const ext = extFor(visual.kind, mime);
-    await conn.reply(m.chat, tradutor.texto3, m);
 
     if (visual.kind === 'video') {
       try {
@@ -312,7 +314,6 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
           );
         } else {
           await conn.sendFile(m.chat, stickerBuffer, 'sticker.webp', '', m);
-          await conn.reply(m.chat, tradutor.texto4, m);
         }
       } catch (err) {
         console.error('[AUDIOSTICKER VIDEO ERROR]', err);
