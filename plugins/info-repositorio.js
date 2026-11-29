@@ -21,4 +21,6 @@ const handler = async (m, { conn, args, usedPrefix }) => {
    await conn.sendMessage(m.chat, { text: txt.trim(), mentions: [...txt.matchAll(/@([0-9]{5,16}|0)/g)].map((v) => v[1] + '@s.whatsapp.net'), contextInfo: { forwardingScore: 9999999, isForwarded: true, mentionedJid: [...txt.matchAll(/@([0-9]{5,16}|0)/g)].map((v) => v[1] + '@s.whatsapp.net') } }, { quoted: m });
 };
 handler.command = ['script', 'repositorio', 'repo']
+handler.help = ['script', 'repositorio', 'repo'];
+handler.tags = ['info'];
 export default handler;
