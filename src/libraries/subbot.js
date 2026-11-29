@@ -140,6 +140,11 @@ export async function deleteSubBot(jidOrNumber) {
  * Devuelve un handle `{ number, cancel }` para cancelar la conexión
  * mientras espera el escaneo/código.
  */
+// Cuántas veces se envía el QR antes de cancelar por no vincular a
+// tiempo (el QR expira a los 60 s el primero y a los 20 s los
+// siguientes; Baileys genera uno nuevo mientras queden refs).
+const MAX_QR_ATTEMPTS = 3;
+
 export async function connectSubBot({ number, useCode = false, token = null, emit = () => {} }) {
   const uniqid = normalizeNumber(number);
   // Reconectar es una decisión explícita: se borra la marca de
@@ -148,6 +153,21 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
   let currentToken = token || null;
   let conn = null;
   let cancelled = false;
+  // Contadores de la fase QR (antes de vincular, conn.user no existe):
+  // qrCount = QR enviados, qrRestarts = reinicios sin haber llegado a
+  // enviar un QR (p. ej. fallo de red). Con cualquiera de los dos en 3
+  // se cancela en vez de reintentar para siempre.
+  let qrCount = 0;
+  let qrRestarts = 0;
+  let qrExpiredEmitted = false;
+
+  // Aviso único de que se acabó el tiempo del QR (no se emite dos
+  // veces aunque el cierre del socket vuelva a pasar por aquí).
+  async function emitQrExpired(statusCode) {
+    if (qrExpiredEmitted) return;
+    qrExpiredEmitted = true;
+    await emit({ type: 'closed', kind: 'qr-expired', statusCode });
+  }
 
   const handle = {
     number: uniqid,
@@ -290,7 +310,18 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
       if (isNewLogin) conn.isInit = false;
 
       if (qr && !useCode) {
-        await emit({ type: 'qr', qr });
+        qrCount++;
+        if (qrCount > MAX_QR_ATTEMPTS) {
+          // Ya se enviaron los 3 QR y no se vinculó a tiempo: se
+          // cancela, no se manda un cuarto QR.
+          await emitQrExpired();
+          try {
+            conn.ws.close();
+          } catch {}
+          removeFromConns(conn);
+          return;
+        }
+        await emit({ type: 'qr', qr, attempt: qrCount });
       }
       if (qr && useCode) {
         let senderNumber = uniqid;
@@ -307,6 +338,22 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
         const retries = number() ? global.dataconst[number()] : undefined;
         if (conn.user && retries == 3) {
           await emit({ type: 'closed', kind: 'retries-exhausted', statusCode, retries });
+          return;
+        }
+        // Fase QR: el sub-bot aún no se ha vinculado (no hay conn.user)
+        // y el socket se cerró (QR expirado o conexión caída antes de
+        // vincular). No es un error de reconexión: se reintenta en
+        // silencio para que llegue el siguiente QR, sin mandar el
+        // mensaje de "se intentará reconectar... 0/3". Con 3 QR
+        // enviados (o 3 reinicios sin QR) se cancela.
+        if (!conn.user && !conn.fstop && (statusCode === DisconnectReason.timedOut || statusCode === DisconnectReason.connectionClosed || statusCode === DisconnectReason.connectionLost)) {
+          qrRestarts++;
+          if (qrCount >= MAX_QR_ATTEMPTS || qrRestarts >= MAX_QR_ATTEMPTS) {
+            await emitQrExpired(statusCode);
+            removeFromConns(conn);
+            return;
+          }
+          await creloadHandler(true).catch(console.error);
           return;
         }
         if (statusCode == 405 || statusCode == 404) {
@@ -356,9 +403,13 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
       }
     }
 
-    // Limpia conexiones muertas cada minuto.
+    // Limpia conexiones muertas cada minuto. No toca un socket que
+    // todavía está en la fase de QR (esperando a que escaneen): esa
+    // fase tiene su propio límite de 3 QR y su cancelación. Antes este
+    // intervalo cerraba el socket a los 60 s (justo cuando expira el
+    // primer QR) y por eso solo llegaban 2 QR en vez de 3.
     setInterval(async () => {
-      if (!conn.user) {
+      if (!conn.user && qrCount >= MAX_QR_ATTEMPTS) {
         try {
           conn.ws.close();
         } catch {}
