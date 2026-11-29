@@ -130,6 +130,7 @@ const handler = async (m, { text }) => {
       m.reply(result);
     }
   } catch (error) {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
     console.error("Error al procesar el comando:", error);
     const errorMessage = error.message.includes(tradutor.texto5)
       ? error.message
