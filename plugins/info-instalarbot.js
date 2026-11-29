@@ -27,4 +27,6 @@ const handler = async (m, {conn, usedPrefix}) => {
   conn.sendMessage(m.chat, buttonMessage, {quoted: m});
 };
 handler.command = ['instalarbot', 'instalarbot'];
+handler.help = ['instalarbot'];
+handler.tags = ['info'];
 export default handler;
