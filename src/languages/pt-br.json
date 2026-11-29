@@ -4888,8 +4888,6 @@
   "sticker_audiosticker": {
    "texto1": "Responda a um vídeo com *.audiosticker* para transformá-lo em figurinha animada com som (máx. 10 s). Você também pode mandar uma foto com o comando e depois enviar o áudio ou mensagem de voz.",
    "texto2": "Foto salva. Agora mande o áudio ou mensagem de voz neste chat (você tem 60 segundos). Para cancelar, digite *.audiosticker cancelar*.",
-   "texto3": "Criando sua figurinha com som...",
-   "texto4": "Esse vídeo não tem áudio audível, vou mandar a figurinha normal.",
    "texto5": "Não consegui criar a figurinha: ",
    "texto6": "Não há nenhuma sessão ativa. Mande primeiro uma foto com *.audiosticker* e depois o áudio.",
    "texto7": "O tempo acabou (60 s). Mande a foto de novo com *.audiosticker*.",
