@@ -2,20 +2,27 @@
  * Panel web de TheMystic-Bot-MD — dashboard para gestionar el bot.
  *
  * Sirve una página (views/dashboard.html) con:
- *   - Estado del bot principal y de los sub-bots (en vivo por socket.io).
- *   - Conectar un sub-bot nuevo por QR o por código de emparejamiento.
- *   - Desconectar / eliminar sub-bots.
+ *   - Secciones (Resumen, Sub-bots, Ajustes, Actividad, Contraseña)
+ *     con menú lateral y botón de tres rayitas en el celular.
+ *   - Estado del bot principal y de los sub-bots en vivo por socket.io,
+ *     con uptime que se actualiza cada segundo y estado de cada
+ *     sub-bot (en línea, conectando, sin conexión, error).
+ *   - Conectar un sub-bot nuevo por QR o por código de emparejamiento,
+ *     reconectar uno con sesión guardada, desconectar / eliminar.
+ *   - Reiniciar el bot principal desde el panel.
  *   - Ajustes del bot (autoread, self, antispam, etc.) con efecto real:
  *     escriben exactamente lo mismo que el comando `.enable`
  *     (plugins/config-funciones.js) — por bot en la base de datos
  *     o globales en `global.opts` — y la base de datos se guarda sola
  *     cada 30 segundos (main.js), así que el cambio queda guardado.
  *   - Registro de actividad reciente.
+ *   - Todo lo que se ejecuta desde el panel se anuncia en la consola
+ *     con un aviso remarcado ("Se ejecutó ... desde la web").
  *
  * Acceso solo con contraseña: se toma de la variable de entorno
- * WEB_PASSWORD, y si no hay, se genera una y se guarda en la base
- * de datos (settings del bot principal) y se muestra en la consola
- * al arrancar. Se puede cambiar desde el propio panel.
+ * WEB_PASSWORD, y si no hay, se genera una y se guarda en
+ * MysticSession/web-password.txt y se muestra en la consola al
+ * arrancar. Se puede cambiar desde el propio panel.
  *
  * Reemplaza al server.js anterior (49 líneas), que solo servía el QR
  * del bot principal como PNG y solo arrancaba con --server.
@@ -26,10 +33,11 @@ import { createServer } from 'http';
 import { Server } from 'socket.io';
 import { toDataURL } from 'qrcode';
 import crypto from 'crypto';
+import chalk from 'chalk';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { connectSubBot, listSubBots, findSubBot, disconnectSubBot, deleteSubBot, subbotEvents } from './src/libraries/subbot.js';
+import { connectSubBot, listSubBots, findSubBot, disconnectSubBot, deleteSubBot, sessionFolder, subbotEvents } from './src/libraries/subbot.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -87,6 +95,30 @@ function connect(conn, PORT) {
     if (activity.length > 100) activity.length = 100;
     io.emit('activity', activity.slice(0, 30));
   }
+
+  // Aviso en consola cuando se ejecuta algo desde el panel: remarcado
+  // para que se distinga de los mensajes del bot.
+  function logWebAction(action, target) {
+    const tag = chalk.black(chalk.bgCyan(' 🌐 WEB '));
+    console.log(`${tag} ${chalk.cyan(`Se ejecutó ${action}${target ? ' para ' + target : ''} desde la web`)}`);
+    logActivity(`Web: ${action}${target ? ' (' + target + ')' : ''}.`);
+  }
+
+  // Estado de cada sub-bot (online, connecting, offline, error): se
+  // recuerda aunque se desconecte, para que el panel lo siga mostrando
+  // con su estado en vez de que desaparezca de la lista. Al arrancar
+  // se listan las sesiones guardadas en ./jadibts/ como "offline"
+  // (se pueden reconectar desde el panel).
+  const subBotStates = new Map(); // number -> { jid, number, name, status, reason, updatedAt }
+  function setSubBotState(number, patch) {
+    const prev = subBotStates.get(number) || { jid: number + '@s.whatsapp.net', number, name: '+' + number, status: 'offline', reason: '', updatedAt: Date.now() };
+    subBotStates.set(number, { ...prev, ...patch, updatedAt: Date.now() });
+  }
+  try {
+    for (const dir of fs.readdirSync('./jadibts', { withFileTypes: true })) {
+      if (dir.isDirectory() && /^[0-9]+$/.test(dir.name)) setSubBotState(dir.name, { status: 'offline', reason: 'Sin conectar desde el arranque' });
+    }
+  } catch {}
 
   // La contraseña vive en un archivo junto a la sesión (MysticSession/,
   // que está en .gitignore), NO en la base de datos: antes se guardaba
@@ -170,15 +202,39 @@ function connect(conn, PORT) {
   });
 
   // ---- API ----
+  // Estado de un sub-bot a partir de cómo se cerró su conexión.
+  function statusFromClosedKind(kind) {
+    if (kind === 'stopped') return { status: 'offline', reason: 'Detenido' };
+    if (kind === 'logged-out') return { status: 'error', reason: 'Sesión cerrada desde el teléfono' };
+    if (kind === 'bad-session') return { status: 'error', reason: 'Sesión inválida' };
+    if (kind === 'replaced') return { status: 'error', reason: 'Conexión reemplazada' };
+    if (kind === 'retries-exhausted') return { status: 'error', reason: 'Se agotaron los reintentos' };
+    if (kind === 'closed' || kind === 'lost' || kind === 'timeout') return { status: 'connecting', reason: 'Reintentando conectar...' };
+    return { status: 'error', reason: CLOSED_MESSAGES[kind] || CLOSED_MESSAGES.unknown };
+  }
+
   function getStatus() {
     const main = mainConn?.user ? {
       jid: mainConn.user.id,
       number: mainConn.user.id.split('@')[0],
       name: mainConn.user.name || mainConn.user.id.split('@')[0],
-      connected: !!mainConn.user,
+      connected: true,
+      status: 'online',
       uptime: Math.floor(process.uptime() * 1000),
-    } : { jid: null, number: null, name: 'Bot principal', connected: false, uptime: Math.floor(process.uptime() * 1000) };
-    return { main, subbots: listSubBots(), activity: activity.slice(0, 30) };
+    } : { jid: null, number: null, name: 'Bot principal', connected: false, status: 'offline', uptime: Math.floor(process.uptime() * 1000) };
+    // Los conectados mandan (uptime en vivo); los que están en el mapa
+    // pero no conectados conservan su estado (offline / error).
+    const live = new Map(listSubBots().map((b) => [b.number, b]));
+    const subbots = [];
+    for (const [number, s] of subBotStates) {
+      const b = live.get(number);
+      if (b) subbots.push({ jid: b.jid, number: b.number, name: b.name, status: 'online', reason: '', uptime: b.uptime });
+      else subbots.push({ jid: s.jid, number: s.number, name: s.name, status: s.status, reason: s.reason, uptime: null });
+    }
+    for (const [number, b] of live) {
+      if (!subBotStates.has(number)) subbots.push({ jid: b.jid, number: b.number, name: b.name, status: 'online', reason: '', uptime: b.uptime });
+    }
+    return { main, subbots, activity: activity.slice(0, 30) };
   }
 
   function broadcastStatus() {
@@ -217,6 +273,7 @@ function connect(conn, PORT) {
       if (typeof global.db.data.settings[botJid] !== 'object' || !global.db.data.settings[botJid]) global.db.data.settings[botJid] = {};
       global.db.data.settings[botJid][botDef.dbKey] = on;
       global.db.write().catch(() => {});
+      logWebAction(`ajuste "${botDef.label}" ${on ? 'activado' : 'desactivado'}`, `bot +${botJid.split('@')[0]}`);
       logActivity(`Ajuste "${botDef.label}" ${on ? 'activado' : 'desactivado'} (${botJid.split('@')[0]}).`);
       broadcastStatus();
       return res.json({ ok: true });
@@ -224,6 +281,7 @@ function connect(conn, PORT) {
     const globalDef = GLOBAL_SETTINGS.find((s) => s.key === key);
     if (globalDef) {
       global.opts[globalDef.optKey] = globalDef.invert ? !on : on;
+      logWebAction(`ajuste global "${globalDef.label}" ${on ? 'activado' : 'desactivado'}`, 'todos los bots');
       logActivity(`Ajuste global "${globalDef.label}" ${on ? 'activado' : 'desactivado'}.`);
       broadcastStatus();
       return res.json({ ok: true });
@@ -241,9 +299,55 @@ function connect(conn, PORT) {
     } catch {
       return res.status(500).json({ error: 'No se pudo guardar la contraseña' });
     }
+    logWebAction('cambio de contraseña del panel', null);
     logActivity('Contraseña del panel cambiada.');
     return res.json({ ok: true });
   });
+
+  // Eventos de una conexión de sub-bot (nueva o reconexión): actualiza
+  // el estado recordado, avisa al cliente que espera el QR/código
+  // (sessionId) y emite el estado general. Con sessionId null (una
+  // reconexión sin UI) solo se actualiza el estado.
+  async function handleSubBotEvent(sessionId, event, number) {
+    if (event.type === 'qr') {
+      if (!sessionId) return;
+      const dataUrl = await toDataURL(event.qr, { width: 512, margin: 1 });
+      io.emit('subbot-qr', { sessionId, dataUrl });
+    } else if (event.type === 'code-requested') {
+      if (sessionId) io.emit('subbot-code-requested', { sessionId });
+    } else if (event.type === 'code') {
+      if (sessionId) io.emit('subbot-code', { sessionId, code: event.code });
+    } else if (event.type === 'version-error') {
+      setSubBotState(number, { status: 'error', reason: 'No se pudo obtener la versión de WhatsApp Web.' });
+      if (sessionId) {
+        io.emit('subbot-error', { sessionId, message: 'No se pudo obtener la versión de WhatsApp Web.' });
+        connectSessions.delete(sessionId);
+      }
+      broadcastStatus();
+    } else if (event.type === 'invalid-token') {
+      setSubBotState(number, { status: 'error', reason: 'Token inválido.' });
+      if (sessionId) {
+        io.emit('subbot-error', { sessionId, message: 'Token inválido.' });
+        connectSessions.delete(sessionId);
+      }
+      broadcastStatus();
+    } else if (event.type === 'connected') {
+      setSubBotState(number, { status: 'online', reason: '' });
+      if (sessionId) {
+        io.emit('subbot-connected', { sessionId, number });
+        connectSessions.delete(sessionId);
+      }
+      logActivity(`Sub-bot ${number} conectado.`);
+      broadcastStatus();
+    } else if (event.type === 'closed') {
+      setSubBotState(number, statusFromClosedKind(event.kind));
+      if (sessionId) {
+        io.emit('subbot-error', { sessionId, message: CLOSED_MESSAGES[event.kind] || CLOSED_MESSAGES.unknown });
+        if (['bad-session', 'logged-out', 'replaced', 'retries-exhausted', 'stopped'].includes(event.kind)) connectSessions.delete(sessionId);
+      }
+      broadcastStatus();
+    }
+  }
 
   app.post('/api/connect', requireAuth, async (req, res) => {
     const number = String(req.body?.number || '').replace(/[^0-9]/g, '');
@@ -256,39 +360,20 @@ function connect(conn, PORT) {
     const sessionId = crypto.randomUUID();
     const session = { number, handle: null };
     connectSessions.set(sessionId, session);
+    setSubBotState(number, { status: 'connecting', reason: 'Conectando...' });
+    logWebAction(`conexión de sub-bot por ${method === 'code' ? 'código' : 'QR'}`, '+' + number);
     logActivity(`Conectando sub-bot ${number} por ${method === 'code' ? 'código' : 'QR'}...`);
+    broadcastStatus();
     try {
       session.handle = await connectSubBot({
         number,
         useCode: method === 'code',
-        emit: async (event) => {
-          if (event.type === 'qr') {
-            const dataUrl = await toDataURL(event.qr, { width: 512, margin: 1 });
-            io.emit('subbot-qr', { sessionId, dataUrl });
-          } else if (event.type === 'code-requested') {
-            io.emit('subbot-code-requested', { sessionId });
-          } else if (event.type === 'code') {
-            io.emit('subbot-code', { sessionId, code: event.code });
-          } else if (event.type === 'version-error') {
-            io.emit('subbot-error', { sessionId, message: 'No se pudo obtener la versión de WhatsApp Web.' });
-            connectSessions.delete(sessionId);
-          } else if (event.type === 'invalid-token') {
-            io.emit('subbot-error', { sessionId, message: 'Token inválido.' });
-            connectSessions.delete(sessionId);
-          } else if (event.type === 'connected') {
-            io.emit('subbot-connected', { sessionId, number });
-            logActivity(`Sub-bot ${number} conectado.`);
-            connectSessions.delete(sessionId);
-            broadcastStatus();
-          } else if (event.type === 'closed') {
-            io.emit('subbot-error', { sessionId, message: CLOSED_MESSAGES[event.kind] || CLOSED_MESSAGES.unknown });
-            if (['bad-session', 'logged-out', 'replaced', 'retries-exhausted', 'stopped'].includes(event.kind)) connectSessions.delete(sessionId);
-            broadcastStatus();
-          }
-        },
+        emit: async (event) => handleSubBotEvent(sessionId, event, number),
       });
     } catch (e) {
       connectSessions.delete(sessionId);
+      setSubBotState(number, { status: 'error', reason: 'No se pudo iniciar la conexión: ' + (e?.message || e) });
+      broadcastStatus();
       return res.status(500).json({ error: 'No se pudo iniciar la conexión: ' + (e?.message || e) });
     }
     return res.json({ sessionId });
@@ -301,21 +386,60 @@ function connect(conn, PORT) {
       session.handle?.cancel();
     } catch {}
     connectSessions.delete(req.params.sessionId);
+    setSubBotState(session.number, { status: 'offline', reason: 'Conexión cancelada' });
+    logWebAction('cancelación de conexión de sub-bot', '+' + session.number);
     logActivity(`Conexión de sub-bot ${session.number} cancelada.`);
+    broadcastStatus();
     return res.json({ ok: true });
+  });
+
+  // Reconecta un sub-bot con su sesión guardada (sin QR ni código).
+  app.post('/api/subbots/:jid/reconnect', requireAuth, async (req, res) => {
+    const number = String(req.params.jid || '').split('@')[0].replace(/[^0-9]/g, '');
+    if (!number) return res.status(400).json({ error: 'Sub-bot no válido' });
+    if (findSubBot(number)) return res.status(400).json({ error: 'Ese sub-bot ya está conectado' });
+    if (!fs.existsSync(sessionFolder(number))) return res.status(400).json({ error: 'Sin sesión guardada: conéctalo de nuevo por QR o código' });
+    setSubBotState(number, { status: 'connecting', reason: 'Reconectando...' });
+    logWebAction('reconexión de sub-bot', '+' + number);
+    logActivity(`Reconectando sub-bot ${number}...`);
+    broadcastStatus();
+    try {
+      await connectSubBot({ number, useCode: false, emit: async (event) => handleSubBotEvent(null, event, number) });
+    } catch (e) {
+      setSubBotState(number, { status: 'error', reason: 'No se pudo iniciar la conexión: ' + (e?.message || e) });
+      broadcastStatus();
+      return res.status(500).json({ error: 'No se pudo iniciar la conexión: ' + (e?.message || e) });
+    }
+    return res.json({ ok: true });
+  });
+
+  // Reinicia el bot principal (igual que el comando .restart: le pide
+  // al proceso padre que lo reinicie). La respuesta se manda antes.
+  app.post('/api/restart', requireAuth, (req, res) => {
+    if (typeof process.send !== 'function') return res.status(400).json({ error: 'Reinicio no disponible: el bot no corre bajo un supervisor' });
+    logWebAction('reinicio del bot principal', 'bot principal');
+    logActivity('Reinicio del bot desde el panel.');
+    res.json({ ok: true });
+    setTimeout(() => { try { process.send('reset'); } catch {} }, 300);
   });
 
   app.post('/api/subbots/:jid/disconnect', requireAuth, async (req, res) => {
     const ok = await disconnectSubBot(req.params.jid);
     if (!ok) return res.status(404).json({ error: 'Sub-bot no encontrado' });
-    logActivity(`Sub-bot ${req.params.jid.split('@')[0]} desconectado.`);
+    const number = String(req.params.jid || '').split('@')[0];
+    setSubBotState(number, { status: 'offline', reason: 'Desconectado desde el panel' });
+    logWebAction('desconexión de sub-bot', '+' + number);
+    logActivity(`Sub-bot ${number} desconectado.`);
     broadcastStatus();
     return res.json({ ok: true });
   });
 
   app.delete('/api/subbots/:jid', requireAuth, async (req, res) => {
     await deleteSubBot(req.params.jid);
-    logActivity(`Sub-bot ${req.params.jid.split('@')[0]} eliminado.`);
+    const number = String(req.params.jid || '').split('@')[0];
+    subBotStates.delete(number);
+    logWebAction('eliminación de sub-bot', '+' + number);
+    logActivity(`Sub-bot ${number} eliminado.`);
     broadcastStatus();
     return res.json({ ok: true });
   });
@@ -334,6 +458,11 @@ function connect(conn, PORT) {
   });
 
   subbotEvents.on('status', broadcastStatus);
+
+  // El panel se mantiene al día aunque nadie toque nada: cada 10 s se
+  // emite el estado (y el uptime de cada bot se recalcula en el cliente
+  // cada segundo a partir del último estado recibido).
+  setInterval(broadcastStatus, 10000);
 
   server.listen(PORT, () => {
     const { password, fromEnv, generated } = getPassword();
