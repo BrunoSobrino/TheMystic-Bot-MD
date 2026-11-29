@@ -26,6 +26,7 @@ let handler = async (m, { conn, text, command }) => {
     const result = await luminsesi(text, m.sender, context, tradutor.texto6);
     m.reply(result);
   } catch (error) {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
     console.error('[❌ ERROR GENERAL]', error);
     m.reply(tradutor?.texto4);
   }
