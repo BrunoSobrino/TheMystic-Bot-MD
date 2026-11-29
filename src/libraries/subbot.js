@@ -206,11 +206,17 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
 
     async function creloadHandler(restartConn) {
       try {
-        const Handler = await import('../handler.js?update=' + Date.now()).catch(console.error);
+        // OJO: la librería vive en src/libraries/, así que handler.js
+        // está dos niveles arriba (antes era '../handler.js' cuando
+        // este código vivía en plugins/ y apuntaba a src/handler.js,
+        // que no existe: el import fallaba y handlerModule quedaba
+        // undefined, reventando en `handlerModule.handler`).
+        const Handler = await import('../../handler.js?update=' + Date.now()).catch(console.error);
         if (Handler && Object.keys(Handler).length) handlerModule = Handler;
       } catch (e) {
         console.error(e);
       }
+      if (!handlerModule) throw new Error('No se pudo cargar handler.js para el sub-bot');
       if (restartConn) {
         try {
           conn.ws.close();
