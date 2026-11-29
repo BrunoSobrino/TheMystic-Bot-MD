@@ -4893,6 +4893,47 @@
    "texto7": "Time's up (60 s). Send the photo again with *.audiosticker*.",
    "texto8": "Session cancelled.",
    "texto9": "I couldn't add the sound, I will send you the normal sticker."
+  },
+  "mipilot_serbot": {
+   "texto1": "*[❗] This command is disabled by the current owner of the Bot.*",
+   "texto2": [
+    "*[❗] This command can only be used on the main Bot!!*\n\n*—◉ Click here to go:*\n*◉* https://api.whatsapp.com/send/?phone=",
+    "&text=",
+    "&type=phone_number&app_absent=0"
+   ],
+   "texto3": "*👑 𝐓𝐇𝐄 𝐌𝐘𝐒𝐓𝐈𝐂 - 𝐁𝐎𝐓 - 𝐌𝐃 👑*\n               *𝐒𝐄𝐑 𝐒𝐔𝐁𝐁𝐎𝐓*\n\n*Scan this QR code to become a Bot (SubBot), you can use another device to scan it*\n\n*Steps to scan:*\n*1.- Click on the 3 dots in the top right corner on your WhatsApp home screen*\n*2.- Tap where it says WhatsApp Web or Linked Devices*\n*3.- Scan this QR code*\n*The QR code expires in 60 seconds!!*\n\n*—◉ The Shadow Brokers - Team is not responsible for the use, numbers, messages, media, etc., sent, used or managed by you or the Bot*",
+   "texto4": "*👑 𝐓𝐇𝐄 𝐌𝐘𝐒𝐓𝐈𝐂 - 𝐁𝐎𝐓 - 𝐌𝐃 👑*\n               *𝐒𝐄𝐑 𝐒𝐔𝐁𝐁𝐎𝐓*\n\n*Shortly, you will receive a code that you must enter to install the bot*\n\n*Steps to follow:*\n*1.- Click on the 3 dots in the top right corner on your WhatsApp home screen*\n*2.- Tap where it says WhatsApp Web or Linked Devices*\n*3.- Click where it says \"Link with phone number\"*\n*4.- Enter the code*\n*The code expires in 60 seconds!!*\n*The code only works with the requested number!!*\n\n*—◉ The Shadow Brokers - Team is not responsible for the use, numbers, messages, media, etc., sent, used or managed by you or the Bot*",
+   "texto5": "\njadibot, Made by @Aiden_NotLogic",
+   "texto6": "*[❗] Could not get the current WhatsApp Web version, check your connection and try again.*",
+   "texto7": "*[❗] The token is not valid, check that you copied it completely.*",
+   "texto8": "*[❗] The reconnection limit has been reached, please try again later.*",
+   "texto9": "*[❗] The current session is invalid, you will have to log in again.*",
+   "texto10": "*[❗] The bot has been turned off correctly!!*",
+   "texto11": [
+    "*[❗] The connection was closed, it will try to reconnect automatically...*\n",
+    "/3"
+   ],
+   "texto12": [
+    "*[❗] The connection was lost, it will try to reconnect automatically...*\n",
+    "/3"
+   ],
+   "texto13": "*[❗] The connection was replaced, your connection was closed*\n\n*—◉ To connect again use:*\n*◉* ",
+   "texto14": "*[❗] The current session was closed, if you want to connect again you will have to log in again*",
+   "texto15": [
+    "*[❗] The connection timed out, it will try to reconnect automatically...*\n",
+    "/3"
+   ],
+   "texto16": [
+    "[ ⚠ ] Unknown disconnection reason. ",
+    ": ",
+    " Please report it to the developer."
+   ],
+   "texto17": "*[❗] Reconnected successfully!!*",
+   "texto18": [
+    "*[❗] Connected successfully!! To connect again use ",
+    "*"
+   ],
+   "texto19": "*[❗] You are already connected, be patient, the messages are loading...*\n\n*—◉ To stop being a Bot you can use:*\n*◉ #deletebot*\n*—◉ To become a Bot again and rescan the QR code you can use:*\n*◉* "
   }
  },
  "handler": {
