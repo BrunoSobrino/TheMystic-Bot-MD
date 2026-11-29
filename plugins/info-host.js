@@ -56,4 +56,6 @@ ${tradutor.texto1[16]}
   conn.sendMessage(m.chat, buttonMessage, {quoted: m});
 }; 
 handler.command = ['host', 'cafirexos'];
+handler.help = ['host', 'cafirexos'];
+handler.tags = ['info'];
 export default handler;
