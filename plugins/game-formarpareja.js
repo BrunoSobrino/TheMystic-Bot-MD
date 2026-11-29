@@ -1,4 +1,4 @@
-const toM = (a) => '@' + a.split('@')[0];
+const toM = (a) => '@' + String(a).split('@')[0].split(':')[0];
 function handler(m, {groupMetadata}) {
   const datas = global
   const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
