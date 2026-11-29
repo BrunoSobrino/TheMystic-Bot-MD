@@ -46,8 +46,12 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // Ajustes por bot: escriben en global.db.data.settings[jid], igual que
 // el comando `.enable`. `dbKey` es la llave real en la base de datos
 // (autoread se guarda como autoread2, anticall como antiCall...).
+// `optKey` es el ajuste global (global.opts, que pone `.enable` o
+// --self) que se usa como valor inicial si el bot no tiene uno propio
+// puesto: cada bot tiene sus propios ajustes y el global solo es el
+// valor que se muestra al principio.
 const BOT_SETTINGS = [
-  { key: 'self', dbKey: 'self', label: 'Solo yo (self)', desc: 'El bot solo responde a su dueño. Solo afecta a este bot.' },
+  { key: 'self', dbKey: 'self', optKey: 'self', label: 'Solo yo (self)', desc: 'El bot solo responde a su dueño. Solo afecta a este bot.' },
   { key: 'autoread', dbKey: 'autoread2', label: 'Lectura automática', desc: 'Marca los mensajes como leídos al recibirlos.' },
   { key: 'audios_bot', dbKey: 'audios_bot', label: 'Audios del bot', desc: 'El bot responde a los audios y notas de voz.' },
   { key: 'antispam', dbKey: 'antispam', label: 'Anti-spam', desc: 'Bloquea comandos repetidos muy rápido.' },
@@ -56,17 +60,12 @@ const BOT_SETTINGS = [
   { key: 'restrict', dbKey: 'restrict', label: 'Restringir', desc: 'Restringe funciones de grupo.' },
   { key: 'modejadibot', dbKey: 'modejadibot', label: 'Permitir sub-bots', desc: 'Si está apagado, el comando .serbot no funciona.' },
   { key: 'modoia', dbKey: 'modoia', label: 'Modo IA', desc: 'Respuestas con inteligencia artificial.' },
-];
-
-// Ajustes globales: escriben en `global.opts`, igual que el comando
-// `.enable`. Afectan a TODOS los bots del proceso (principal y sub-bots).
-// `public` está invertido: encender "público" apaga el self global.
-const GLOBAL_SETTINGS = [
-  { key: 'public', optKey: 'self', invert: true, label: 'Modo público', desc: 'El bot responde a todos. Si lo apagas, TODOS los bots entran en modo self.' },
-  { key: 'nyimak', optKey: 'nyimak', label: 'Modo nyimak', desc: 'El bot solo observa y no responde nada.' },
-  { key: 'pconly', optKey: 'pconly', label: 'Solo privados', desc: 'El bot solo responde en chats privados.' },
-  { key: 'gconly', optKey: 'gconly', label: 'Solo grupos', desc: 'El bot solo responde en grupos.' },
-  { key: 'swonly', optKey: 'swonly', label: 'Solo estados', desc: 'El bot solo responde a estados.' },
+  // Antes eran ajustes globales (global.opts) y afectaban a TODOS los
+  // bots. Ahora son por bot, igual que los de arriba.
+  { key: 'nyimak', dbKey: 'nyimak', optKey: 'nyimak', label: 'Modo nyimak', desc: 'El bot solo observa y no responde nada. Solo afecta a este bot.' },
+  { key: 'pconly', dbKey: 'pconly', optKey: 'pconly', label: 'Solo privados', desc: 'El bot solo responde en chats privados. Solo afecta a este bot.' },
+  { key: 'gconly', dbKey: 'gconly', optKey: 'gconly', label: 'Solo grupos', desc: 'El bot solo responde en grupos. Solo afecta a este bot.' },
+  { key: 'swonly', dbKey: 'swonly', optKey: 'swonly', label: 'Solo estados', desc: 'El bot solo responde a estados. Solo afecta a este bot.' },
 ];
 
 const CLOSED_MESSAGES = {
@@ -309,10 +308,13 @@ function connect(conn, PORT) {
     if (!bot) return res.status(404).json({ error: 'Bot no encontrado' });
     const stored = global.db?.data?.settings?.[bot.jid] || {};
     const botSettings = {};
-    for (const s of BOT_SETTINGS) botSettings[s.key] = !!stored[s.dbKey];
-    const globalSettings = {};
-    for (const s of GLOBAL_SETTINGS) globalSettings[s.key] = s.invert ? !global.opts?.[s.optKey] : !!global.opts?.[s.optKey];
-    res.json({ bot, botSettings, globalSettings, botMeta: BOT_SETTINGS, globalMeta: GLOBAL_SETTINGS });
+    // Valor efectivo: el propio del bot si está puesto, si no el global
+    // (global.opts) como valor inicial.
+    for (const s of BOT_SETTINGS) {
+      const v = stored[s.dbKey];
+      botSettings[s.key] = v !== undefined ? !!v : (s.optKey ? !!global.opts?.[s.optKey] : false);
+    }
+    res.json({ bot, botSettings, botMeta: BOT_SETTINGS });
   });
 
   app.post('/api/settings', requireAuth, (req, res) => {
@@ -328,14 +330,6 @@ function connect(conn, PORT) {
       global.db.write().catch(() => {});
       logWebAction(`ajuste "${botDef.label}" ${on ? 'activado' : 'desactivado'}`, `bot +${normalizeNumber(botJid)}`);
       logActivity(`Ajuste "${botDef.label}" ${on ? 'activado' : 'desactivado'} (${normalizeNumber(botJid)}).`);
-      broadcastStatus();
-      return res.json({ ok: true });
-    }
-    const globalDef = GLOBAL_SETTINGS.find((s) => s.key === key);
-    if (globalDef) {
-      global.opts[globalDef.optKey] = globalDef.invert ? !on : on;
-      logWebAction(`ajuste global "${globalDef.label}" ${on ? 'activado' : 'desactivado'}`, 'todos los bots');
-      logActivity(`Ajuste global "${globalDef.label}" ${on ? 'activado' : 'desactivado'}.`);
       broadcastStatus();
       return res.json({ ok: true });
     }
