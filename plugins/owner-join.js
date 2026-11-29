@@ -33,4 +33,5 @@ handler.help = ['join [chat.whatsapp.com]'];
 handler.tags = ['owner'];
 handler.command = /^(join|nuevogrupo)$/i;
 handler.private = true;
+handler.help = ['join', 'nuevogrupo'];
 export default handler;
