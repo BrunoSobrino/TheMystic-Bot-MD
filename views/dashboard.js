@@ -1,9 +1,8 @@
 // Panel del bot — lógica de la página (vanilla JS + socket.io).
 const $ = (id) => document.getElementById(id);
-const SECTIONS = ['resumen', 'subbots', 'ajustes', 'actividad', 'cuenta'];
+const SECTIONS = ['resumen', 'principal', 'subbots', 'avisos', 'actividad', 'ajustes'];
 const STATUS_TEXT = { online: 'En línea', connecting: 'Conectando', offline: 'Sin conexión', error: 'Error' };
 
-let currentBot = 'main';
 let connectSessionId = null;
 
 const ic = (name) => `<svg class="ic" aria-hidden="true"><use href="#i-${name}"/></svg>`;
@@ -109,9 +108,14 @@ function renderStatus(status) {
   mainUp.dataset.uptime = main.uptime;
   mainUp.dataset.uptimeAt = Date.now();
   mainUp.textContent = fmtUptime(main.uptime);
-  $('hdr-pill').className = 'badge ' + mainState;
-  $('hdr-dot').className = 'dot ' + dotClass(mainState);
-  $('hdr-text').textContent = STATUS_TEXT[mainState] || '';
+  $('rs-dot').className = 'dot ' + (main.connected ? 'on live' : 'off');
+  $('rs-name').textContent = main.name || 'Bot principal';
+  $('rs-badge').className = 'badge ' + mainState;
+  $('rs-badge').textContent = STATUS_TEXT[mainState] || '';
+  const rsUp = $('rs-uptime');
+  rsUp.dataset.uptime = main.uptime;
+  rsUp.dataset.uptimeAt = Date.now();
+  rsUp.textContent = fmtUptime(main.uptime);
 
   const subs = status.subbots || [];
   $('sub-count').textContent = `(${subs.length})`;
@@ -131,6 +135,7 @@ function renderStatus(status) {
           <div class="num">+${escapeHtml(b.number)}, activo ${uptimeSpan(b.uptime)}${b.reason ? `<span class="reason">${escapeHtml(b.reason)}</span>` : ''}</div>
         </div>
         <div class="actions">
+          ${b.status === 'online' ? `<button class="btn small ghost" data-settings="${escapeHtml(b.jid)}" data-name="${escapeHtml(b.name)}" aria-label="Ajustes" title="Ajustes">${ic('sliders')}</button>` : ''}
           ${b.status === 'offline' || b.status === 'error' ? `<button class="btn small ghost" data-reconnect="${escapeHtml(b.jid)}" aria-label="Reconectar" title="Reconectar">${ic('refresh')}</button>` : ''}
           ${b.status === 'online' ? `<button class="btn small ghost" data-disconnect="${escapeHtml(b.jid)}" aria-label="Desconectar" title="Desconectar">${ic('power')}</button>` : ''}
           <button class="btn small ghost danger" data-delete="${escapeHtml(b.jid)}" aria-label="Eliminar" title="Eliminar">${ic('trash')}</button>
@@ -149,26 +154,12 @@ function renderStatus(status) {
     : 'Sin subir';
 
   renderActivity(status.activity || []);
-  renderBotSelector(status);
 }
 
 function renderActivity(items) {
   $('activity').innerHTML = items.length
     ? items.map((a) => `<li><span class="time">${fmtTime(a.time)}</span><span>${escapeHtml(a.text)}</span></li>`).join('')
     : '<li class="empty"><b>Sin actividad aún</b>Aquí verás lo que hagan tus bots.</li>';
-}
-
-function renderBotSelector(status) {
-  const select = $('settings-bot');
-  // Solo los bots en línea tienen ajustes editables desde el panel.
-  const online = (status.subbots || []).filter((b) => b.status === 'online');
-  const options = [{ jid: 'main', name: 'Bot principal' }].concat(
-    online.map((b) => ({ jid: b.jid, name: b.name + ' (+' + b.number + ')' })),
-  );
-  const prev = select.value || currentBot;
-  select.innerHTML = options.map((o) => `<option value="${escapeHtml(o.jid)}">${escapeHtml(o.name)}</option>`).join('');
-  select.value = options.some((o) => o.jid === prev) ? prev : 'main';
-  currentBot = select.value;
 }
 
 // Acciones de la lista de sub-bots (un solo escucha, sin importar cuántas veces se redibuje).
@@ -178,6 +169,7 @@ $('sub-list').addEventListener('click', async (e) => {
   const d = btn.dataset;
   try {
     if (d.openConnect !== undefined) return openConnect();
+    if (d.settings) return openBotSettings(d.settings, d.name);
     if (d.reconnect) {
       btn.disabled = true;
       await api('/api/subbots/' + encodeURIComponent(d.reconnect) + '/reconnect', { method: 'POST' });
@@ -199,12 +191,29 @@ $('sub-list').addEventListener('click', async (e) => {
 });
 
 // ---- Ajustes ----
-async function loadSettings() {
-  const data = await api('/api/settings?bot=' + encodeURIComponent(currentBot));
-  renderToggles($('bot-settings'), data.botMeta, data.botSettings);
+// El bot principal tiene sus ajustes en su propia página, y cada sub-bot
+// en su propia hoja (botón de ajustes en su tarjeta). Todos los ajustes
+// son por bot: ya no hay globales.
+async function loadMainSettings() {
+  const data = await api('/api/settings?bot=main');
+  renderToggles($('bot-settings'), data.botMeta, data.botSettings, 'main');
 }
 
-function renderToggles(container, meta, values) {
+async function openBotSettings(jid, name) {
+  $('bs-title').textContent = 'Ajustes de ' + name;
+  $('sub-settings').innerHTML = '<div class="skel-row"></div>';
+  $('bot-sheet').showModal();
+  try {
+    const data = await api('/api/settings?bot=' + encodeURIComponent(jid));
+    renderToggles($('sub-settings'), data.botMeta, data.botSettings, jid);
+  } catch (e) {
+    $('bot-sheet').close();
+    toast(e.message, true);
+  }
+}
+$('bot-close').addEventListener('click', () => $('bot-sheet').close());
+
+function renderToggles(container, meta, values, bot) {
   container.innerHTML = meta.map((s) => `
     <label class="toggle">
       <span><span class="label">${escapeHtml(s.label)}</span><span class="desc">${escapeHtml(s.desc)}</span></span>
@@ -217,7 +226,7 @@ function renderToggles(container, meta, values) {
         await api('/api/settings', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ bot: currentBot, key: input.dataset.key, value: input.checked }),
+          body: JSON.stringify({ bot, key: input.dataset.key, value: input.checked }),
         });
         toast('Cambio guardado');
       } catch (e) {
@@ -228,11 +237,6 @@ function renderToggles(container, meta, values) {
     };
   });
 }
-
-$('settings-bot').addEventListener('change', (e) => {
-  currentBot = e.target.value;
-  loadSettings().catch((err) => toast(err.message, true));
-});
 
 async function refreshStatus() {
   renderStatus(await api('/api/status'));
@@ -388,7 +392,6 @@ socket.on('subbot-connected', async ({ sessionId, number }) => {
   sheet.close();
   $('connect-number').value = '';
   await refreshStatus().catch(() => {});
-  loadSettings().catch(() => {});
   toast('Sub-bot +' + number + ' conectado');
 });
 socket.on('subbot-error', ({ sessionId, message }) => {
@@ -399,4 +402,4 @@ socket.on('subbot-error', ({ sessionId, message }) => {
 
 // ---- Inicio ----
 refreshStatus().catch(() => { window.location.href = '/login'; });
-loadSettings().catch(() => {});
+loadMainSettings().catch(() => {});

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Entrar | Panel del bot | The Mystic Bot MD</title>
+<meta name="description" content="Administra tu bot de WhatsApp y sus sub-bots desde un solo panel.">
+<meta name="author" content="Bruno Sobrino">
+<meta name="application-name" content="Panel del bot">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#14002e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Panel del bot">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Mystic Bot MD">
+<meta property="og:title" content="Panel del bot | The Mystic Bot MD">
+<meta property="og:description" content="Administra tu bot de WhatsApp y sus sub-bots desde un solo panel.">
+<meta property="og:locale" content="es_MX">
+<meta property="og:image" content="https://raw.githubusercontent.com/BrunoSobrino/TheMystic-Bot-MD/51b4dbf3ec30ee48eca0c3e7614434d880ad673a/src/assets/images/menu/languages/es/menu.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1920">
+<meta property="og:image:height" content="1080">
+<meta property="og:image:alt" content="The Mystic Bot MD">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Panel del bot | The Mystic Bot MD">
+<meta name="twitter:description" content="Administra tu bot de WhatsApp y sus sub-bots desde un solo panel.">
+<meta name="twitter:image" content="https://raw.githubusercontent.com/BrunoSobrino/TheMystic-Bot-MD/51b4dbf3ec30ee48eca0c3e7614434d880ad673a/src/assets/images/menu/languages/es/menu.png">
+<meta name="twitter:image:alt" content="The Mystic Bot MD">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A4%96%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/dashboard.css?v=__ASSET_V__">
+</head>
+<body class="login-page">
+<main class="lg-shell">
+  <div class="lg-art">
+    <img src="https://raw.githubusercontent.com/BrunoSobrino/TheMystic-Bot-MD/51b4dbf3ec30ee48eca0c3e7614434d880ad673a/src/assets/images/menu/languages/es/menu.png" alt="The Mystic Bot MD" width="1920" height="1080" fetchpriority="high">
+  </div>
+  <section class="lg-card">
+    <h1>Panel del bot</h1>
+    <p class="lg-sub">Escribe tu contraseña para administrar el bot y sus sub-bots.</p>
+    <!--ERROR-->
+    <form method="post" action="/login" id="lf">
+      <label class="lg-label" for="pw">Contraseña</label>
+      <div class="lg-field">
+        <svg class="lg-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <input id="pw" type="password" name="password" placeholder="Tu contraseña" autocomplete="current-password" autofocus required>
+        <button type="button" class="lg-eye" id="eye" aria-label="Mostrar contraseña" aria-pressed="false">
+          <svg id="eye-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg id="eye-off" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>
+        </button>
+      </div>
+      <button type="submit" class="lg-btn" id="go">Entrar</button>
+    </form>
+  </section>
+</main>
+<script>
+(function () {
+  var pw = document.getElementById('pw'), eye = document.getElementById('eye');
+  eye.addEventListener('click', function () {
+    var show = pw.type === 'password';
+    pw.type = show ? 'text' : 'password';
+    eye.setAttribute('aria-pressed', show ? 'true' : 'false');
+    eye.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña');
+    document.getElementById('eye-on').hidden = show;
+    document.getElementById('eye-off').hidden = !show;
+    pw.focus();
+  });
+  document.getElementById('lf').addEventListener('submit', function () {
+    var go = document.getElementById('go');
+    go.disabled = true;
+    go.textContent = 'Entrando...';
+  });
+})();
+</script>
+</body>
+</html>
