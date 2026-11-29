@@ -18,4 +18,6 @@ const handler = async (m, {conn, participants, usedPrefix, command}) => {
 };
 handler.command = /^banuser$/i;
 handler.rowner = true;
+handler.help = ['banuser'];
+handler.tags = ['owner'];
 export default handler;
