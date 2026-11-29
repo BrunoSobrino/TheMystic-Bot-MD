@@ -99,7 +99,7 @@ function connect(conn, PORT) {
   let assetVersion = '1';
   try {
     const viewsDir = path.join(__dirname, 'views');
-    const mtimes = ['dashboard.html', 'dashboard.css', 'dashboard.js'].map((f) => fs.statSync(path.join(viewsDir, f)).mtimeMs);
+    const mtimes = ['dashboard.html', 'dashboard.css', 'dashboard.js', 'login.html'].map((f) => fs.statSync(path.join(viewsDir, f)).mtimeMs);
     assetVersion = String(Math.floor(Math.max(...mtimes) / 1000));
   } catch {}
 
@@ -215,7 +215,11 @@ function connect(conn, PORT) {
   app.get('/login', (req, res) => {
     if (isAuthed(req)) return res.redirect('/');
     const error = req.query.error ? '<p class="error">Contraseña incorrecta.</p>' : '';
-    res.send(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Panel del bot</title><link rel="stylesheet" href="/dashboard.css?v=${assetVersion}"></head><body><main class="login"><h1>Panel del bot</h1><p>Escribe la contraseña para entrar.</p>${error}<form method="post" action="/login"><input type="password" name="password" placeholder="Contraseña" autofocus required><button type="submit">Entrar</button></form></main></body></html>`);
+    const html = fs.readFileSync(path.join(__dirname, 'views', 'login.html'), 'utf-8')
+      .replaceAll('__ASSET_V__', assetVersion)
+      .replace('<!--ERROR-->', error);
+    res.set('Cache-Control', 'no-cache');
+    res.send(html);
   });
 
   app.post('/login', (req, res) => {
