@@ -105,7 +105,7 @@ async function encodeAnimatedWebp(inPath, dir) {
       '-y', '-loglevel', 'error',
       '-i', inPath,
       '-t', String(MAX_SECONDS),
-      '-vf', `fps=${fps},scale=${size}:${size}:force_original_aspect_ratio=decrease,format=rgba,pad=${size}:${size}:(ow-iw)/2:(oh-ih)/2:color=#00000000,setsar=1`,
+      '-vf', `format=yuv420p,fps=${fps},scale=${size}:${size}:force_original_aspect_ratio=decrease,format=yuva420p,pad=${size}:${size}:(ow-iw)/2:(oh-ih)/2:color=#00000000,setsar=1`,
       '-c:v', 'libwebp',
       '-lossless', '0',
       '-compression_level', '6',
@@ -128,7 +128,7 @@ async function encodeStaticWebp(inPath, dir) {
     await execFileAsync('ffmpeg', [
       '-y', '-loglevel', 'error',
       '-i', inPath,
-      '-vf', 'scale=512:512:force_original_aspect_ratio=decrease,format=rgba,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=#00000000,setsar=1',
+      '-vf', 'format=yuv420p,scale=512:512:force_original_aspect_ratio=decrease,format=yuva420p,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=#00000000,setsar=1',
       '-c:v', 'libwebp',
       '-lossless', '0',
       '-q:v', String(qv),
