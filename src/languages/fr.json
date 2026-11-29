@@ -4893,6 +4893,47 @@
    "texto7": "Temps écoulé (60 s). Renvoyez la photo avec *.audiosticker*.",
    "texto8": "Session annulée.",
    "texto9": "Impossible d'ajouter le son, je vous envoie le sticker normal."
+  },
+  "mipilot_serbot": {
+   "texto1": "*[❗] Cette commande est désactivée par le propriétaire actuel du Bot.*",
+   "texto2": [
+    "*[❗] Cette commande ne peut être utilisée que sur le Bot principal !!*\n\n*—◉ Cliquez ici pour y aller :*\n*◉* https://api.whatsapp.com/send/?phone=",
+    "&text=",
+    "&type=phone_number&app_absent=0"
+   ],
+   "texto3": "*👑 𝐓𝐇𝐄 𝐌𝐘𝐒𝐓𝐈𝐂 - 𝐁𝐎𝐓 - 𝐌𝐃 👑*\n               *𝐒𝐄𝐑 𝐒𝐔𝐁𝐁𝐎𝐓*\n\n*Scannez ce code QR pour devenir un Bot (SubBot), vous pouvez utiliser un autre appareil pour le scanner*\n\n*Étapes pour scanner :*\n*1.- Cliquez sur les 3 points en haut à droite sur l'écran d'accueil de votre WhatsApp*\n*2.- Appuyez sur WhatsApp Web ou Appareils liés*\n*3.- Scannez ce code QR*\n*Le code QR expire dans 60 secondes !!*\n\n*—◉ The Shadow Brokers - Team n'est pas responsable de l'utilisation, des numéros, des messages, des médias, etc., envoyés, utilisés ou gérés par vous ou par le Bot*",
+   "texto4": "*👑 𝐓𝐇𝐄 𝐌𝐘𝐒𝐓𝐈𝐂 - 𝐁𝐎𝐓 - 𝐌𝐃 👑*\n               *𝐒𝐄𝐑 𝐒𝐔𝐁𝐁𝐎𝐓*\n\n*Vous recevrez bientôt un code que vous devrez saisir pour installer le bot*\n\n*Étapes à suivre :*\n*1.- Cliquez sur les 3 points en haut à droite sur l'écran d'accueil de votre WhatsApp*\n*2.- Appuyez sur WhatsApp Web ou Appareils liés*\n*3.- Cliquez sur « Associer avec le numéro de téléphone »*\n*4.- Saisissez le code*\n*Le code expire dans 60 secondes !!*\n*Le code ne fonctionne qu'avec le numéro demandé !!*\n\n*—◉ The Shadow Brokers - Team n'est pas responsable de l'utilisation, des numéros, des messages, des médias, etc., envoyés, utilisés ou gérés par vous ou par le Bot*",
+   "texto5": "\njadibot, Fait par @Aiden_NotLogic",
+   "texto6": "*[❗] Impossible d'obtenir la version actuelle de WhatsApp Web, vérifiez votre connexion et réessayez.*",
+   "texto7": "*[❗] Le token n'est pas valide, vérifiez que vous l'avez copié en entier.*",
+   "texto8": "*[❗] La limite de reconnexions a été atteinte, veuillez réessayer plus tard.*",
+   "texto9": "*[❗] La session actuelle est invalide, vous devrez vous reconnecter.*",
+   "texto10": "*[❗] Le bot a été éteint correctement !!*",
+   "texto11": [
+    "*[❗] La connexion a été fermée, tentative de reconnexion automatique...*\n",
+    "/3"
+   ],
+   "texto12": [
+    "*[❗] La connexion a été perdue, tentative de reconnexion automatique...*\n",
+    "/3"
+   ],
+   "texto13": "*[❗] La connexion a été remplacée, votre connexion a été fermée*\n\n*—◉ Pour vous reconnecter, utilisez :*\n*◉* ",
+   "texto14": "*[❗] La session actuelle a été fermée, si vous souhaitez vous reconnecter, vous devrez vous reconnecter*",
+   "texto15": [
+    "*[❗] La connexion a expiré, tentative de reconnexion automatique...*\n",
+    "/3"
+   ],
+   "texto16": [
+    "[ ⚠ ] Raison de déconnexion inconnue. ",
+    ": ",
+    " Veuillez le signaler au développeur."
+   ],
+   "texto17": "*[❗] Reconnecté avec succès !!*",
+   "texto18": [
+    "*[❗] Connecté avec succès !! Pour vous reconnecter, utilisez ",
+    "*"
+   ],
+   "texto19": "*[❗] Vous êtes déjà connecté, soyez patient, les messages sont en cours de chargement...*\n\n*—◉ Pour arrêter d'être un Bot, vous pouvez utiliser :*\n*◉ #deletebot*\n*—◉ Pour redevenir un Bot et scanner à nouveau le code QR, vous pouvez utiliser :*\n*◉* "
   }
  },
  "handler": {
