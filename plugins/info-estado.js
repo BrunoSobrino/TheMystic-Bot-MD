@@ -83,6 +83,8 @@ const handler = async (m, { conn, usedPrefix }) => {
 };
 
 handler.command = /^(ping|info|status|estado|infobot)$/i;
+handler.help = ['ping', 'info', 'status', 'estado', 'infobot'];
+handler.tags = ['info'];
 export default handler;
 
 function clockString(ms) {
