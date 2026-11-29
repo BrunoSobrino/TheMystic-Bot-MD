@@ -2,6 +2,10 @@
 
 let fila, columna, sopaNube, sopaPalabra, sopaDir, userSP, cambioLetra, diamante = null
 let intentos = 0
+// Número limpio para mostrar: quita el dominio y el sufijo LID (:5).
+// Sin esto, un JID LID (5219833079450:5@lid) se muestra como @5219833079450:5.
+const num = (j) => String(j ?? '').split('@')[0].split(':')[0];
+
 let handler = async (m, { conn, text, usedPrefix, command }) => {
     const datas = global
     const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
@@ -10,8 +14,8 @@ let handler = async (m, { conn, text, usedPrefix, command }) => {
 
 
     if (!userSP) {
-        userSP = m.sender.split("@")[0]
-        await conn.reply(m.chat, `*@${m.sender.split("@")[0]} ${tradutor.texto1}`, m, { mentions: [m.sender] })
+        userSP = num(m.sender)
+        await conn.reply(m.chat, `*@${num(m.sender)} ${tradutor.texto1}`, m, { mentions: [m.sender] })
     }
 
     async function generarSopaDeLetras() {
@@ -114,8 +118,8 @@ ${tradutor.texto3[7]}
     // Condiciones del juego
     cambioLetra = sopaDir
     let tagUser = userSP + '@s.whatsapp.net'
-    if (userSP != m.sender.split("@")[0]) {
-        await conn.reply(m.chat, `*@${tagUser.split("@")[0]} ${tradutor.texto4}`, m, { mentions: [tagUser] })
+    if (userSP != num(m.sender)) {
+        await conn.reply(m.chat, `*@${userSP} ${tradutor.texto4}`, m, { mentions: [tagUser] })
         return
     }
     if (intentos === 0) {
@@ -126,11 +130,11 @@ ${tradutor.texto3[7]}
         async function resetUserSP() {
             await new Promise((resolve) => setTimeout(resolve, 2 * 60 * 1000)) // 2 min
             if (intentos !== 0) {
-                await conn.reply(m.chat, `*@${m.sender.split("@")[0]} ${tradutor.texto5}`, m, { mentions: [m.sender] })
+                await conn.reply(m.chat, `*@${num(m.sender)} ${tradutor.texto5}`, m, { mentions: [m.sender] })
             }
             await new Promise((resolve) => setTimeout(resolve, 3 * 60 * 1000)) // 3 min
             if (intentos !== 0) {
-                await conn.reply(m.chat, `*@${m.sender.split("@")[0]} ${tradutor.texto6[0]} _"${sopaPalabra}"_ ${tradutor.texto6[1]} _${sopaDir}_ ${tradutor.texto6[2]} _${fila}_ ${tradutor.texto6[2]} _${columna}_*`, m, { mentions: [m.sender] })
+                await conn.reply(m.chat, `*@${num(m.sender)} ${tradutor.texto6[0]} _"${sopaPalabra}"_ ${tradutor.texto6[1]} _${sopaDir}_ ${tradutor.texto6[2]} _${fila}_ ${tradutor.texto6[2]} _${columna}_*`, m, { mentions: [m.sender] })
                 fila = null, columna = null, sopaNube = null, sopaPalabra = null, sopaDir = null, userSP = null, cambioLetra = null
                 intentos = 0
             }
