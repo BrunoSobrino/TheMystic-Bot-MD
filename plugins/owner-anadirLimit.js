@@ -28,4 +28,6 @@ const handler = async (m, {conn, text}) => {
 };
 handler.command = ['añadirdiamantes', 'addd', 'dard', 'dardiamantes'];
 handler.rowner = true;
+handler.help = ['añadirdiamantes', 'addd', 'dard', 'dardiamantes'];
+handler.tags = ['owner'];
 export default handler;
