@@ -1,5 +1,11 @@
 
 
+// Número limpio para mostrar y comparar: quita el dominio y el sufijo LID (:5).
+// Sin esto, un JID LID (5219833079450:5@lid) se muestra como @5219833079450:5
+// y la comparación con el número de teléfono falla.
+const num = (j) => String(j ?? '').split('@')[0].split(':')[0];
+const sameUser = (a, b) => { const n = num(a); return n !== '' && n === num(b); };
+
 const handler = (m) => m;
 handler.before = async function(m) {
   const datas = global
@@ -9,13 +15,13 @@ handler.before = async function(m) {
 
   this.suit = this.suit ? this.suit : {};
   if (db.data.users[m.sender].suit < 0) db.data.users[m.sender].suit = 0;
-  const room = Object.values(this.suit).find((room) => room.id && room.status && [room.p, room.p2].includes(m.sender));
+  const room = Object.values(this.suit).find((room) => room.id && room.status && [room.p, room.p2].some((p) => sameUser(p, m.sender)));
   if (room) {
     let win = '';
     let tie = false;
-    if (m.sender == room.p2 && /^(acc(ept)?|terima|aceptar|gas|aceptare?|nao|gamau|rechazar|ga(k.)?bisa)/i.test(m.text) && m.isGroup && room.status == 'wait') {
+    if (sameUser(m.sender, room.p2) && /^(acc(ept)?|terima|aceptar|gas|aceptare?|nao|gamau|rechazar|ga(k.)?bisa)/i.test(m.text) && m.isGroup && room.status == 'wait') {
       if (/^(tolak|gamau|rechazar|ga(k.)?bisa)/i.test(m.text)) {
-        const textno = `*[❗] @${room.p2.split`@`[0]} ${tradutor.texto1}`;
+        const textno = `*[❗] @${num(room.p2)} ${tradutor.texto1}`;
         m.reply(textno, null, {mentions: this.parseMention(textno)});
         delete this.suit[room.id];
         return !0;
@@ -23,7 +29,7 @@ handler.before = async function(m) {
       room.status = 'play';
       room.asal = m.chat;
       clearTimeout(room.waktu);
-      const textplay = `${tradutor.texto2} @${room.p.split`@`[0]} 𝚈 @${room.p2.split`@`[0]}\n\n${tradutor.texto3} wa.me/${conn.user.id.split`@`[0]}*`;
+      const textplay = `${tradutor.texto2} @${num(room.p)} 𝚈 @${num(room.p2)}\n\n${tradutor.texto3} wa.me/${num(conn.user.id)}*`;
       m.reply(textplay, m.chat, {mentions: this.parseMention(textplay)});
       const comienzop = `${tradutor.texto4[0]}
 ${tradutor.texto4[1]}
@@ -43,7 +49,7 @@ ${tradutor.texto5[7]}`;
         if (!room.pilih && !room.pilih2) this.sendMessage(m.chat, {text: iniciativa}, {quoted: m});
         else if (!room.pilih || !room.pilih2) {
           win = !room.pilih ? room.p2 : room.p;
-          const textnull = `*[❗] @${(room.pilih ? room.p2 : room.p).split`@`[0]} ${tradutor.texto7}`;
+          const textnull = `*[❗] @${num(room.pilih ? room.p2 : room.p)} ${tradutor.texto7}`;
           this.sendMessage(m.chat, {text: textnull}, {quoted: m}, {mentions: this.parseMention(textnull)});
           db.data.users[win == room.p ? room.p : room.p2].exp += room.poin;
           db.data.users[win == room.p ? room.p : room.p2].exp += room.poin_bot;
@@ -53,8 +59,8 @@ ${tradutor.texto5[7]}`;
         return !0;
       }, room.timeout);
     }
-    const jwb = m.sender == room.p;
-    const jwb2 = m.sender == room.p2;
+    const jwb = sameUser(m.sender, room.p);
+    const jwb2 = sameUser(m.sender, room.p2);
     const g = /tijera/i;
     const b = /piedra/i;
     const k = /papel/i;
@@ -84,8 +90,8 @@ ${tradutor.texto5[7]}`;
       else if (stage == stage2) tie = true;
       this.reply(room.asal, `
 *👑 𝚁𝙴𝚂𝚄𝙻𝚃𝙰𝙳𝙾𝚂 𝙳𝙴𝙻 𝙿𝚅𝙿 👑*${tie ? '\n*—◉ 𝙴𝙼𝙿𝙰𝚃𝙴!!*' : ''}
-*@${room.p.split`@`[0]} (${room.text})* ${tie ? '' : room.p == win ? ` *𝙶𝙰𝙽𝙾 🥳 +${room.poin}XP*` : ` *𝙿𝙴𝚁𝙳𝙸𝙾 🤡 ${room.poin_lose}XP*`}
-*@${room.p2.split`@`[0]} (${room.text2})* ${tie ? '' : room.p2 == win ? ` *𝙶𝙰𝙽𝙾 🥳 +${room.poin}XP*` : ` *𝙿𝙴𝚁𝙳𝙸𝙾 🤡 ${room.poin_lose}XP*`}
+*@${num(room.p)} (${room.text})* ${tie ? '' : room.p == win ? ` *𝙶𝙰𝙽𝙾 🥳 +${room.poin}XP*` : ` *𝙿𝙴𝚁𝙳𝙸𝙾 🤡 ${room.poin_lose}XP*`}
+*@${num(room.p2)} (${room.text2})* ${tie ? '' : room.p2 == win ? ` *𝙶𝙰𝙽𝙾 🥳 +${room.poin}XP*` : ` *𝙿𝙴𝚁𝙳𝙸𝙾 🤡 ${room.poin_lose}XP*`}
 `.trim(), m, {mentions: [room.p, room.p2]} );
       if (!tie) {
         db.data.users[win == room.p ? room.p : room.p2].exp += room.poin;
