@@ -121,6 +121,8 @@ let handler = async (m, { conn, command, args }) => {
 }
 
 handler.command = ['dalle', 'dall-e']
+handler.help = ['dalle', 'dall-e'];
+handler.tags = ['ai'];
 export default handler
 
 const imagen = {
