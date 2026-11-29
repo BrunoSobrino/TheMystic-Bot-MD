@@ -60,4 +60,6 @@ ${tradutor.texto4[7]} ${shdata.link || "-"}`;
   }
 };
 handler.command = /^(soundcloud|cover)$/i;
+handler.help = ['soundcloud', 'cover'];
+handler.tags = ['downloader'];
 export default handler;
