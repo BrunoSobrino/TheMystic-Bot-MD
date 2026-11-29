@@ -49,6 +49,7 @@
   <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></symbol>
   <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></symbol>
   <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V5"/><circle cx="12" cy="4" r="1"/><circle cx="9" cy="14" r="1.2"/><circle cx="15" cy="14" r="1.2"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3L1 21h22L12 3z"/><path d="M12 10v5"/><circle cx="12" cy="18" r="1"/></symbol>
 </svg>
 
 <header class="app-header">
@@ -63,6 +64,7 @@
   <a href="#subbots" data-section="subbots"><span class="ni"><svg class="ic"><use href="#i-bots"/></svg><i class="nav-count" id="nav-sub-count" hidden></i></span><span data-i18n="nav.subbots">Sub-bots</span></a>
   <a href="#avisos" data-section="avisos"><span class="ni"><svg class="ic"><use href="#i-bell"/></svg></span><span data-i18n="nav.avisos">Avisos</span></a>
   <a href="#actividad" data-section="actividad"><span class="ni"><svg class="ic"><use href="#i-pulse"/></svg></span><span data-i18n="nav.actividad">Actividad</span></a>
+  <a href="#errores" data-section="errores"><span class="ni"><svg class="ic"><use href="#i-warn"/></svg><i class="nav-count" id="nav-err-count" hidden></i></span><span data-i18n="nav.errores">Errores</span></a>
   <a href="#ajustes" data-section="ajustes"><span class="ni"><svg class="ic"><use href="#i-sliders"/></svg></span><span data-i18n="nav.ajustes">Ajustes</span></a>
   <a href="/logout" class="nav-out"><span class="ni"><svg class="ic"><use href="#i-logout"/></svg></span><span data-i18n="nav.logout">Cerrar sesión</span></a>
 </nav>
@@ -120,6 +122,15 @@
   <section class="page" id="page-actividad">
     <div class="page-head"><h2 data-i18n="activity.title">Actividad reciente</h2></div>
     <div class="card"><ul class="feed" id="activity"><li class="empty" data-i18n="activity.emptyTitle">Sin actividad aún.</li></ul></div>
+  </section>
+
+  <section class="page" id="page-errores">
+    <div class="page-head">
+      <h2><span data-i18n="errors.title">Errores de comandos</span> <span class="count" id="err-count"></span></h2>
+      <button class="btn ghost danger" id="errors-clear" type="button"><svg class="ic"><use href="#i-trash"/></svg><span data-i18n="errors.clearAll">Limpiar todo</span></button>
+    </div>
+    <p class="muted small group-note" data-i18n="errors.note">Cada vez que un comando falla, el error queda aquí. Toca uno para verlo completo.</p>
+    <div class="card list" id="errors-list"><div class="skel-row"></div></div>
   </section>
 
   <section class="page" id="page-ajustes">
@@ -187,6 +198,21 @@
       <button value="ok" id="c-ok" class="btn primary">Aceptar</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="error-sheet" aria-labelledby="es-title">
+  <div class="sheet-body">
+    <div class="row-between"><h3 id="es-title" data-i18n="errors.detail">Detalle del error</h3><button class="btn ghost icon" id="error-close" type="button" aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <dl class="err-meta" id="error-meta"></dl>
+    <h4 class="group" data-i18n="errors.message">Mensaje</h4>
+    <pre class="err-text" id="error-message"></pre>
+    <h4 class="group" data-i18n="errors.stack">Detalle (stack)</h4>
+    <pre class="err-text" id="error-stack"></pre>
+    <div class="row">
+      <button id="error-copy" class="btn ghost" type="button"><svg class="ic"><use href="#i-copy"/></svg><span data-i18n="errors.copy">Copiar</span></button>
+      <button id="error-delete" class="btn ghost danger" type="button"><svg class="ic"><use href="#i-trash"/></svg><span data-i18n="errors.delete">Eliminar</span></button>
+    </div>
+  </div>
 </dialog>
 
 <div id="toasts" role="status" aria-live="polite"></div>
