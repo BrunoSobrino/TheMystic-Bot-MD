@@ -97,10 +97,8 @@ const handler = async (m, { conn, usedPrefix, __dirname, isPrems }) => {
                 `${usedPrefix}cancion`,
                 `${usedPrefix}pista`,
                 `${usedPrefix}glx (RPG Mundo)`,
-                `${usedPrefix}doxear <nombre / @tag>`
             ],
             'group': [
-                `${usedPrefix}grouptime <tiempo>`,
                 `${usedPrefix}enable welcome`,
                 `${usedPrefix}disable welcome`,
                 `${usedPrefix}enable modohorny`,
@@ -130,9 +128,6 @@ const handler = async (m, { conn, usedPrefix, __dirname, isPrems }) => {
             ],
             'downloader': [
                 `${usedPrefix}spotify <txt>`,
-                `${usedPrefix}playdoc <txt>`,
-                `${usedPrefix}ytmp3doc <url>`,
-                `${usedPrefix}ytmp4doc <url>`,
                 `${usedPrefix}facebook <url>`,
                 `${usedPrefix}instagram <url>`,
                 `${usedPrefix}tiktok <url>`,
@@ -157,8 +152,6 @@ const handler = async (m, { conn, usedPrefix, __dirname, isPrems }) => {
             ],
             'effects': [
                 `${usedPrefix}logos <efecto> <txt>`,
-                `${usedPrefix}logochristmas <txt>`,
-                `${usedPrefix}logocorazon <txt>`,
                 `${usedPrefix}pixelar`
             ],
             'img': [
@@ -195,7 +188,6 @@ const handler = async (m, { conn, usedPrefix, __dirname, isPrems }) => {
                 `${usedPrefix}readqr <img>`,
                 `${usedPrefix}styletext <txt>`,
                 `${usedPrefix}nowa <num>`,
-                `${usedPrefix}covid <pais>`,
                 `${usedPrefix}horario`,
                 `${usedPrefix}igstalk <usr>`,
                 `${usedPrefix}del <msj>`
@@ -206,16 +198,8 @@ const handler = async (m, { conn, usedPrefix, __dirname, isPrems }) => {
             'sticker': [
                 `${usedPrefix}scircle <img>`,
                 `${usedPrefix}sremovebg <img>`,
-                `${usedPrefix}semoji <tipo> <emoji>`,
-                `${usedPrefix}attp2 <txt>`,
-                `${usedPrefix}attp3 <txt>`,
                 `${usedPrefix}ttp2 <txt>`,
-                `${usedPrefix}ttp3 <txt>`,
-                `${usedPrefix}ttp4 <txt>`,
-                `${usedPrefix}ttp5 <txt>`,
                 `${usedPrefix}slap <@tag>`,
-                `${usedPrefix}pat <@tag>`,
-                `${usedPrefix}kiss <@tag>`,
                 `${usedPrefix}dado`,
                 `${usedPrefix}stickermarker <efecto> <img>`,
                 `${usedPrefix}stickerfilter <efecto> <img>`
@@ -253,7 +237,6 @@ const handler = async (m, { conn, usedPrefix, __dirname, isPrems }) => {
                 `${usedPrefix}dardiamantes <@tag> <cant>`,
                 `${usedPrefix}añadirxp <@tag> <cant>`,
                 `${usedPrefix}bcbot <txt>`,
-                `${usedPrefix}cleartpm`,
                 `${usedPrefix}banlist`,
                 `${usedPrefix}addprem2 <@tag> <time>`,
                 `${usedPrefix}addprem3 <@tag> <time>`,
@@ -303,15 +286,45 @@ const handler = async (m, { conn, usedPrefix, __dirname, isPrems }) => {
             after: ''
         };
 
+        // Comandos base que tienen variante con uso en extras (p. ej.
+        // "enable welcome", "gdrive <url>"). Para esos, la entrada
+        // simple del automático no se muestra: la variante con uso la
+        // reemplaza, así el comando sale una sola vez y con su uso.
+        // Las banderas (--code) y las notas entre paréntesis
+        // ("bot (sin prefijo)") no cuentan como variante con uso:
+        // se conservan junto al comando.
+        const usageBases = new Set();
+        for (const list of Object.values(extrasCommands)) {
+            for (const extraCmd of list) {
+                // Los extras traen el prefijo (".gdrive <url>"): quitarlo
+                // para comparar con el help, que no lo trae ("gdrive").
+                const firstToken = extraCmd.split(' ')[0];
+                let baseCmd = firstToken;
+                if (baseCmd.startsWith(usedPrefix)) baseCmd = baseCmd.slice(usedPrefix.length);
+                const rest = extraCmd.slice(firstToken.length).trim();
+                if (rest && !rest.startsWith('--') && !rest.startsWith('(')) {
+                    usageBases.add(baseCmd);
+                }
+            }
+        }
+
         let help = Object.values(global.plugins).filter(plugin => !plugin.disabled).map(plugin => {
+            let pluginHelp = Array.isArray(plugin.help) ? plugin.help : [plugin.help];
+            // Quitar la entrada simple si hay variante con uso en extras.
+            pluginHelp = pluginHelp.filter(h => {
+                if (!h || typeof h !== 'string') return false;
+                // Si el help ya trae uso (<...> o espacio), se conserva.
+                if (h.includes('<') || h.includes(' ')) return true;
+                return !usageBases.has(h.split(' ')[0]);
+            });
             return {
-                help: Array.isArray(plugin.help) ? plugin.help : [plugin.help],
+                help: pluginHelp,
                 tags: Array.isArray(plugin.tags) ? plugin.tags : [plugin.tags],
                 prefix: 'customPrefix' in plugin,
                 limit: plugin.limit,
                 enabled: !plugin.disabled,
             }
-        });
+        }).filter(menu => menu.help && menu.help.length > 0);
 
         conn.menu = conn.menu || {};
         let before = conn.menu.before || defaultMenu.before + '\n' + defaultMenu.user_info;
@@ -321,7 +334,7 @@ const handler = async (m, { conn, usedPrefix, __dirname, isPrems }) => {
         let after = conn.menu.after || defaultMenu.after;
 
         let _text = [
-            before + readMore,    
+            before + readMore,
             ...Object.keys(tags).map(tag => {
                 let pluginCommands = help.filter(menu => menu.tags && menu.tags.includes(tag) && menu.help).map(menu => {
                     return menu.help.map(help => {
@@ -330,36 +343,46 @@ const handler = async (m, { conn, usedPrefix, __dirname, isPrems }) => {
                             .trim()
                     }).join('\n')
                 });
-                
+
                 let categoryCommands = [...pluginCommands];
-                
+
                 if (extrasCommands[tag]) {
                     let existingCommands = new Set();
+                    let existingLines = new Set();
                     pluginCommands.forEach(cmdGroup => {
                         cmdGroup.split('\n').forEach(line => {
                             let match = line.match(/□\s+(.+)/);
                             if (match) {
-                                let cmd = match[1].replace(/%p/g, usedPrefix).split(' ')[0];
-                                existingCommands.add(cmd);
+                                let full = match[1].replace(/%p/g, usedPrefix).trim();
+                                existingLines.add(full);
+                                existingCommands.add(full.split(' ')[0]);
                             }
                         });
                     });
-                    
+
+                    // Un extra se quita si es el comando simple
+                    // (sin uso) y ya está en el automático, o si es
+                    // idéntico a una línea del automático (mismo uso).
+                    // Las variantes con uso, las banderas (--code) y las
+                    // notas ("bot (sin prefijo)") se conservan siempre.
                     let filteredExtras = extrasCommands[tag].filter(extraCmd => {
                         let baseCmd = extraCmd.split(' ')[0];
+                        let rest = extraCmd.slice(baseCmd.length).trim();
+                        if (existingLines.has(extraCmd.trim())) return false;
+                        if (rest) return true;
                         return !existingCommands.has(baseCmd);
                     });
-                    
+
                     if (filteredExtras.length > 0) {
                         categoryCommands.push(
-                            ...filteredExtras.map(cmd => 
+                            ...filteredExtras.map(cmd =>
                                 body.replace(/%cmd/g, cmd).replace(/%islimit/g, '').trim()
                             )
                         );
                     }
                 }
-                
-                return categoryCommands.length > 0 
+
+                return categoryCommands.length > 0
                     ? header.replace(/%category/g, tags[tag] || tag.toUpperCase()) + '\n' + categoryCommands.join('\n') + '\n' + footer
                     : '';
             }).filter(section => section !== ''),
