@@ -168,4 +168,6 @@ ${tradutor.texto3[7]}
 }
 
 handler.command = /^(buscarpalabra|sopa|soup|wordsearch|wordfind|spdeletras|spletras|sppalabras|spalabras|spdepalabras)$/i
+handler.help = ['buscarpalabra', 'sopa', 'soup', 'wordsearch', 'wordfind', 'spdeletras', 'spletras', 'sppalabras', 'spalabras', 'spdepalabras'];
+handler.tags = ['game'];
 export default handler
