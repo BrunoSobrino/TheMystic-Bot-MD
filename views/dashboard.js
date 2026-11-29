@@ -1,6 +1,6 @@
 // Panel del bot — lógica de la página (vanilla JS + socket.io).
 const $ = (id) => document.getElementById(id);
-const SECTIONS = ['resumen', 'principal', 'subbots', 'avisos', 'actividad', 'ajustes'];
+const SECTIONS = ['resumen', 'principal', 'subbots', 'avisos', 'actividad', 'errores', 'ajustes'];
 const I18N = {
   es: {
     'app.title': 'Panel del bot',
@@ -11,6 +11,7 @@ const I18N = {
     'nav.subbots': 'Sub-bots',
     'nav.avisos': 'Avisos',
     'nav.actividad': 'Actividad',
+    'nav.errores': 'Errores',
     'nav.ajustes': 'Ajustes',
     'nav.logout': 'Cerrar sesión',
     'main.loading': 'Cargando...',
@@ -41,6 +42,30 @@ const I18N = {
     'activity.title': 'Actividad reciente',
     'activity.emptyTitle': 'Sin actividad aún',
     'activity.emptyText': 'Aquí verás lo que hagan tus bots.',
+    'errors.title': 'Errores de comandos',
+    'errors.note': 'Cada vez que un comando falla, el error queda aquí. Toca uno para verlo completo.',
+    'errors.clearAll': 'Limpiar todo',
+    'errors.empty': 'Sin errores.',
+    'errors.emptyText': 'Cuando un comando falle, el error aparecerá aquí.',
+    'errors.detail': 'Detalle del error',
+    'errors.message': 'Mensaje',
+    'errors.stack': 'Detalle (stack)',
+    'errors.copy': 'Copiar',
+    'errors.delete': 'Eliminar',
+    'errors.deleted': 'Error eliminado.',
+    'errors.cleared': 'Errores limpiados.',
+    'errors.copied': 'Error copiado.',
+    'errors.copyFail': 'No se pudo copiar.',
+    'errors.askClearTitle': '¿Limpiar todos los errores?',
+    'errors.askClearText': 'Se borran todos los errores reportados. Esta acción no se puede deshacer.',
+    'errors.askClearBtn': 'Limpiar',
+    'errors.bot': 'Bot',
+    'errors.plugin': 'Plugin',
+    'errors.command': 'Comando',
+    'errors.user': 'Usuario',
+    'errors.chat': 'Chat',
+    'errors.time': 'Hora',
+    'errors.noStack': 'Sin detalle (stack).',
     'settings.title': 'Ajustes',
     'cookies.title': 'Cookies de YouTube',
     'cookies.loading': 'Cargando...',
@@ -129,6 +154,7 @@ const I18N = {
     'nav.subbots': 'Sub-bots',
     'nav.avisos': 'Notices',
     'nav.actividad': 'Activity',
+    'nav.errores': 'Errors',
     'nav.ajustes': 'Settings',
     'nav.logout': 'Log out',
     'main.loading': 'Loading...',
@@ -159,6 +185,30 @@ const I18N = {
     'activity.title': 'Recent activity',
     'activity.emptyTitle': 'No activity yet',
     'activity.emptyText': 'Here you will see what your bots do.',
+    'errors.title': 'Command errors',
+    'errors.note': 'Every time a command fails, the error is saved here. Tap one to see it in full.',
+    'errors.clearAll': 'Clear all',
+    'errors.empty': 'No errors.',
+    'errors.emptyText': 'When a command fails, the error will show up here.',
+    'errors.detail': 'Error detail',
+    'errors.message': 'Message',
+    'errors.stack': 'Detail (stack)',
+    'errors.copy': 'Copy',
+    'errors.delete': 'Delete',
+    'errors.deleted': 'Error deleted.',
+    'errors.cleared': 'Errors cleared.',
+    'errors.copied': 'Error copied.',
+    'errors.copyFail': 'Could not copy.',
+    'errors.askClearTitle': 'Clear all errors?',
+    'errors.askClearText': 'All reported errors will be deleted. This cannot be undone.',
+    'errors.askClearBtn': 'Clear',
+    'errors.bot': 'Bot',
+    'errors.plugin': 'Plugin',
+    'errors.command': 'Command',
+    'errors.user': 'User',
+    'errors.chat': 'Chat',
+    'errors.time': 'Time',
+    'errors.noStack': 'No detail (stack).',
     'settings.title': 'Settings',
     'cookies.title': 'YouTube cookies',
     'cookies.loading': 'Loading...',
@@ -247,6 +297,7 @@ const I18N = {
     'nav.subbots': 'البوتات الفرعية',
     'nav.avisos': 'التنبيهات',
     'nav.actividad': 'النشاط',
+    'nav.errores': 'الأخطاء',
     'nav.ajustes': 'الإعدادات',
     'nav.logout': 'تسجيل الخروج',
     'main.loading': 'جارٍ التحميل...',
@@ -277,6 +328,30 @@ const I18N = {
     'activity.title': 'النشاط الأخير',
     'activity.emptyTitle': 'لا يوجد نشاط بعد',
     'activity.emptyText': 'هنا سترى ما تفعله بوتاتك.',
+    'errors.title': 'أخطاء الأوامر',
+    'errors.note': 'في كل مرة يفشل فيها أمر، يُحفظ الخطأ هنا. انقر على واحد لعرضه كاملًا.',
+    'errors.clearAll': 'مسح الكل',
+    'errors.empty': 'لا توجد أخطاء.',
+    'errors.emptyText': 'عندما يفشل أمر ما، سيظهر الخطأ هنا.',
+    'errors.detail': 'تفاصيل الخطأ',
+    'errors.message': 'الرسالة',
+    'errors.stack': 'التفاصيل (stack)',
+    'errors.copy': 'نسخ',
+    'errors.delete': 'حذف',
+    'errors.deleted': 'تم حذف الخطأ.',
+    'errors.cleared': 'تم مسح الأخطاء.',
+    'errors.copied': 'تم نسخ الخطأ.',
+    'errors.copyFail': 'تعذر النسخ.',
+    'errors.askClearTitle': 'مسح كل الأخطاء؟',
+    'errors.askClearText': 'سيتم حذف كل الأخطاء المُبلَّغ عنها. لا يمكن التراجع عن هذا.',
+    'errors.askClearBtn': 'مسح',
+    'errors.bot': 'البوت',
+    'errors.plugin': 'الإضافة',
+    'errors.command': 'الأمر',
+    'errors.user': 'المستخدم',
+    'errors.chat': 'المحادثة',
+    'errors.time': 'الوقت',
+    'errors.noStack': 'لا توجد تفاصيل (stack).',
     'settings.title': 'الإعدادات',
     'cookies.title': 'ملفات تعريف ارتباط يوتيوب',
     'cookies.loading': 'جارٍ التحميل...',
@@ -365,6 +440,7 @@ const I18N = {
     'nav.subbots': 'Sous-bots',
     'nav.avisos': 'Avis',
     'nav.actividad': 'Activité',
+    'nav.errores': 'Erreurs',
     'nav.ajustes': 'Réglages',
     'nav.logout': 'Se déconnecter',
     'main.loading': 'Chargement...',
@@ -395,6 +471,30 @@ const I18N = {
     'activity.title': 'Activité récente',
     'activity.emptyTitle': 'Aucune activité pour le moment',
     'activity.emptyText': 'Vous verrez ici ce que font vos bots.',
+    'errors.title': 'Erreurs des commandes',
+    'errors.note': 'Chaque fois qu’une commande échoue, l’erreur est enregistrée ici. Touchez-en une pour la voir en entier.',
+    'errors.clearAll': 'Tout effacer',
+    'errors.empty': 'Aucune erreur.',
+    'errors.emptyText': 'Quand une commande échouera, l’erreur apparaîtra ici.',
+    'errors.detail': 'Détail de l’erreur',
+    'errors.message': 'Message',
+    'errors.stack': 'Détail (stack)',
+    'errors.copy': 'Copier',
+    'errors.delete': 'Supprimer',
+    'errors.deleted': 'Erreur supprimée.',
+    'errors.cleared': 'Erreurs effacées.',
+    'errors.copied': 'Erreur copiée.',
+    'errors.copyFail': 'Impossible de copier.',
+    'errors.askClearTitle': 'Tout effacer ?',
+    'errors.askClearText': 'Toutes les erreurs signalées seront supprimées. Cette action est irréversible.',
+    'errors.askClearBtn': 'Effacer',
+    'errors.bot': 'Bot',
+    'errors.plugin': 'Plugin',
+    'errors.command': 'Commande',
+    'errors.user': 'Utilisateur',
+    'errors.chat': 'Chat',
+    'errors.time': 'Heure',
+    'errors.noStack': 'Aucun détail (stack).',
     'settings.title': 'Réglages',
     'cookies.title': 'Cookies YouTube',
     'cookies.loading': 'Chargement...',
@@ -483,6 +583,7 @@ const I18N = {
     'nav.subbots': 'Sub-bots',
     'nav.avisos': 'Avisos',
     'nav.actividad': 'Atividade',
+    'nav.errores': 'Erros',
     'nav.ajustes': 'Ajustes',
     'nav.logout': 'Sair',
     'main.loading': 'Carregando...',
@@ -513,6 +614,30 @@ const I18N = {
     'activity.title': 'Atividade recente',
     'activity.emptyTitle': 'Sem atividade ainda',
     'activity.emptyText': 'Aqui você verá o que seus bots fazem.',
+    'errors.title': 'Erros de comandos',
+    'errors.note': 'Toda vez que um comando falha, o erro fica aqui. Toque em um para ver completo.',
+    'errors.clearAll': 'Limpar tudo',
+    'errors.empty': 'Sem erros.',
+    'errors.emptyText': 'Quando um comando falhar, o erro aparecerá aqui.',
+    'errors.detail': 'Detalhe do erro',
+    'errors.message': 'Mensagem',
+    'errors.stack': 'Detalhe (stack)',
+    'errors.copy': 'Copiar',
+    'errors.delete': 'Excluir',
+    'errors.deleted': 'Erro excluído.',
+    'errors.cleared': 'Erros limpos.',
+    'errors.copied': 'Erro copiado.',
+    'errors.copyFail': 'Não foi possível copiar.',
+    'errors.askClearTitle': 'Limpar todos os erros?',
+    'errors.askClearText': 'Todos os erros reportados serão apagados. Isso não pode ser desfeito.',
+    'errors.askClearBtn': 'Limpar',
+    'errors.bot': 'Bot',
+    'errors.plugin': 'Plugin',
+    'errors.command': 'Comando',
+    'errors.user': 'Usuário',
+    'errors.chat': 'Chat',
+    'errors.time': 'Hora',
+    'errors.noStack': 'Sem detalhe (stack).',
     'settings.title': 'Ajustes',
     'cookies.title': 'Cookies do YouTube',
     'cookies.loading': 'Carregando...',
@@ -601,6 +726,7 @@ const I18N = {
     'nav.subbots': 'Суб-боты',
     'nav.avisos': 'Уведомления',
     'nav.actividad': 'Активность',
+    'nav.errores': 'Ошибки',
     'nav.ajustes': 'Настройки',
     'nav.logout': 'Выйти',
     'main.loading': 'Загрузка...',
@@ -631,6 +757,30 @@ const I18N = {
     'activity.title': 'Недавняя активность',
     'activity.emptyTitle': 'Пока нет активности',
     'activity.emptyText': 'Здесь будет видно, что делают ваши боты.',
+    'errors.title': 'Ошибки команд',
+    'errors.note': 'Каждый раз, когда команда завершается ошибкой, она сохраняется здесь. Нажмите, чтобы увидеть полностью.',
+    'errors.clearAll': 'Очистить всё',
+    'errors.empty': 'Ошибок нет.',
+    'errors.emptyText': 'Когда команда завершится ошибкой, она появится здесь.',
+    'errors.detail': 'Подробности ошибки',
+    'errors.message': 'Сообщение',
+    'errors.stack': 'Подробности (stack)',
+    'errors.copy': 'Копировать',
+    'errors.delete': 'Удалить',
+    'errors.deleted': 'Ошибка удалена.',
+    'errors.cleared': 'Ошибки очищены.',
+    'errors.copied': 'Ошибка скопирована.',
+    'errors.copyFail': 'Не удалось скопировать.',
+    'errors.askClearTitle': 'Очистить все ошибки?',
+    'errors.askClearText': 'Все сообщённые ошибки будут удалены. Это действие нельзя отменить.',
+    'errors.askClearBtn': 'Очистить',
+    'errors.bot': 'Бот',
+    'errors.plugin': 'Плагин',
+    'errors.command': 'Команда',
+    'errors.user': 'Пользователь',
+    'errors.chat': 'Чат',
+    'errors.time': 'Время',
+    'errors.noStack': 'Нет подробностей (stack).',
     'settings.title': 'Настройки',
     'cookies.title': 'Куки YouTube',
     'cookies.loading': 'Загрузка...',
@@ -738,9 +888,10 @@ function applyI18n() {
   document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
   const sel = $('lang-select');
   if (sel) sel.value = currentLang;
-  // Volver a dibujar lo dinámico (insignias, tarjetas, ajustes) en el idioma nuevo.
+  // Volver a dibujar lo dinámico (insignias, tarjetas, ajustes, errores) en el idioma nuevo.
   refreshStatus().catch(() => {});
   loadMainSettings().catch(() => {});
+  loadErrors().catch(() => {});
 }
 
 function setLang(lang) {
@@ -821,6 +972,7 @@ function renderSection() {
     if (a.dataset.section === id) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
+  if (id === 'errores') loadErrors().catch(() => {});
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', renderSection);
@@ -901,6 +1053,11 @@ function renderStatus(status) {
     ? `${t('cookies.loaded')} (${Math.round(((cookies.size || 0) / 1024) * 10) / 10} KB${cookies.updatedAt ? ', ' + new Date(cookies.updatedAt).toLocaleDateString(LOCALE[currentLang] || 'es-MX') : ''})`
     : t('cookies.empty');
 
+  const errCount = status.errorCount || 0;
+  $('nav-err-count').textContent = errCount;
+  $('nav-err-count').hidden = !errCount;
+  $('err-count').textContent = errCount ? `(${errCount})` : '';
+
   renderActivity(status.activity || []);
 }
 
@@ -909,6 +1066,99 @@ function renderActivity(items) {
     ? items.map((a) => `<li><span class="time">${fmtTime(a.time)}</span><span>${escapeHtml(a.text)}</span></li>`).join('')
     : '<li class="empty"><b>' + t('activity.emptyTitle') + '</b>' + t('activity.emptyText') + '</li>';
 }
+
+// ---- Errores de comandos (Fase 4) ----
+// La lista muestra el resumen (hora, bot, plugin, comando y primera
+// línea del error) para que no sea larga; el detalle completo (con el
+// stack) se ve al tocar un error.
+let errorsCache = [];
+let currentErrorId = null;
+
+function renderErrors(items) {
+  errorsCache = items;
+  $('errors-list').innerHTML = items.length
+    ? items.map((e) => `
+      <button class="err-row" data-error="${escapeHtml(e.id)}" type="button">
+        <span class="err-ic">${ic('warn')}</span>
+        <span class="err-main">
+          <span class="err-cmd">${escapeHtml(e.command || e.plugin || '—')}</span>
+          <span class="err-msg">${escapeHtml(e.message)}</span>
+          <span class="err-sub">${escapeHtml(e.plugin || '')}${e.bot ? ' · +' + escapeHtml(e.bot.split('@')[0].split(':')[0]) : ''}</span>
+        </span>
+        <span class="err-time">${fmtTime(e.time)}</span>
+      </button>`).join('')
+    : '<div class="empty"><b>' + t('errors.empty') + '</b>' + t('errors.emptyText') + '</div>';
+}
+
+async function loadErrors() {
+  try {
+    const data = await api('/api/errors');
+    renderErrors(data.errors || []);
+  } catch (e) {
+    renderErrors([]);
+  }
+}
+
+async function openError(id) {
+  try {
+    const { error: e } = await api('/api/errors/' + encodeURIComponent(id));
+    currentErrorId = e.id;
+    const rows = [
+      [t('errors.time'), new Date(e.time).toLocaleString(LOCALE[currentLang] || 'es-MX')],
+      [t('errors.bot'), e.bot ? '+' + e.bot.split('@')[0].split(':')[0] : '—'],
+      [t('errors.plugin'), e.plugin || '—'],
+      [t('errors.command'), e.command || '—'],
+      [t('errors.user'), e.user ? '+' + e.user.split('@')[0].split(':')[0] : '—'],
+      [t('errors.chat'), e.chat || '—'],
+    ];
+    $('error-meta').innerHTML = rows.map(([k, v]) => `<div><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd></div>`).join('');
+    $('error-message').textContent = e.message || '';
+    $('error-stack').textContent = e.stack || t('errors.noStack');
+    $('error-sheet').showModal();
+  } catch (err) {
+    toast(err.message, true);
+  }
+}
+
+$('errors-list').addEventListener('click', (e) => {
+  const row = e.target.closest('[data-error]');
+  if (row) openError(row.dataset.error);
+});
+
+$('errors-clear').addEventListener('click', async () => {
+  if (!errorsCache.length) return;
+  if (!(await ask(t('errors.askClearTitle'), t('errors.askClearText'), t('errors.askClearBtn'), true))) return;
+  try {
+    await api('/api/errors', { method: 'DELETE' });
+    toast(t('errors.cleared'));
+    loadErrors().catch(() => {});
+    refreshStatus().catch(() => {});
+  } catch (err) {
+    toast(err.message, true);
+  }
+});
+
+$('error-close').addEventListener('click', () => $('error-sheet').close());
+
+$('error-copy').addEventListener('click', () => {
+  const text = $('error-message').textContent + '\n\n' + $('error-stack').textContent;
+  navigator.clipboard.writeText(text)
+    .then(() => toast(t('errors.copied')), () => toast(t('errors.copyFail'), true));
+});
+
+$('error-delete').addEventListener('click', async () => {
+  if (!currentErrorId) return;
+  try {
+    await api('/api/errors/' + encodeURIComponent(currentErrorId), { method: 'DELETE' });
+    $('error-sheet').close();
+    currentErrorId = null;
+    toast(t('errors.deleted'));
+    loadErrors().catch(() => {});
+    refreshStatus().catch(() => {});
+  } catch (err) {
+    toast(err.message, true);
+  }
+});
 
 // Acciones de la lista de sub-bots (un solo escucha, sin importar cuántas veces se redibuje).
 $('sub-list').addEventListener('click', async (e) => {
@@ -1146,6 +1396,14 @@ socket.on('subbot-error', ({ sessionId, message }) => {
   if (sessionId !== connectSessionId) return;
   $('connect-status').textContent = message;
   connectSessionId = null;
+});
+
+// Un error nuevo llega en vivo: si la sección de errores está abierta
+// se añade arriba de la lista; el contador lo actualiza el estado.
+socket.on('error-reported', (err) => {
+  if (location.hash.slice(1) === 'errores') {
+    renderErrors([err, ...errorsCache]);
+  }
 });
 
 // ---- Selector de idioma ----
