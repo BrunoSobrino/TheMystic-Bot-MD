@@ -303,8 +303,9 @@ async function connectionUpdate(update) {
       try {
         const ownerNumber = global.owner?.[0]?.[0];
         if (ownerNumber) {
+          const url = global.panelUrl || '';
           await conn.sendMessage(ownerNumber + '@s.whatsapp.net', {
-            text: `🔐 Contraseña del panel del bot: *${global.panelPassword}*\n\nGuárdala. Puedes cambiarla desde el panel, en la sección Contraseña.`,
+            text: `🔐 Contraseña del panel del bot: *${global.panelPassword}*${url ? `\n\nPanel: ${url}` : ''}\n\nGuárdala. Puedes cambiarla desde el panel, en la sección Contraseña.`,
           });
           try {
             const sentFile = path.join(global.authFile || './MysticSession', 'web-password-sent.txt');
