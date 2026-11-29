@@ -2302,12 +2302,17 @@ export function serialize() {
                     const sender = this.sender || "";
                     const messageId = this.id || "";
                     const isFromBot = this?.fromMe || areJidsSameUser(userId, sender);
-                    //if (!isFromBot) return false;
                     const baileysStarts = ['NJX-', 'Lyru-', 'META-', 'EvoGlobalBot-', 'FizzxyTheGreat-', 'BAE5', '3EB0', 'B24E', '8SCO', 'SUKI', 'MYSTIC-'];
                     const hasKnownPrefix = baileysStarts.some(prefix => messageId.startsWith(prefix));
 		            const isSukiPattern = /^SUKI[A-F0-9]+$/.test(messageId);
 					const isMysticPattern = /^MYSTIC[A-F0-9]+$/.test(messageId);
-                    return isMysticPattern || isSukiPattern || hasKnownPrefix || false;
+                    // WhatsApp Web/Escritorio genera IDs que empiezan con
+                    // 3EB0 para mensajes DEL USUARIO, así que el prefijo
+                    // solo no basta: un mensaje solo es de Baileys si
+                    // además lo envió el propio bot (fromMe o mismo JID).
+                    // Sin esto, el handler ignoraba TODOS los comandos
+                    // enviados desde Web.
+                    return (isMysticPattern || isSukiPattern || hasKnownPrefix) && isFromBot;
                 } catch (e) {
                     console.error("Error en isBaileys getter:", e);
                     return false;
@@ -2734,12 +2739,15 @@ export function serialize() {
                                     const sender = this.sender || "";
                                     const messageId = this.id || "";
                                     const isFromBot = this?.fromMe || areJidsSameUser(userId, sender);
-                                    //if (!isFromBot) return false;
                                     const baileysStarts = ['NJX-', 'Lyru-', 'META-', 'EvoGlobalBot-', 'FizzxyTheGreat-', 'BAE5', '3EB0', 'B24E', '8SCO', 'SUKI', 'MYSTIC-'];
                                     const hasKnownPrefix = baileysStarts.some(prefix => messageId.startsWith(prefix));
 				                    const isSukiPattern = /^SUKI[A-F0-9]+$/.test(messageId);
 									const isMysticPattern = /^MYSTIC[A-F0-9]+$/.test(messageId);
-                                    return isMysticPattern || isSukiPattern || hasKnownPrefix || false;
+                                    // Igual que en el mensaje principal: el
+                                    // prefijo 3EB0 también lo genera WhatsApp
+                                    // Web para mensajes del usuario, así que
+                                    // solo cuenta si además lo envió el bot.
+                                    return (isMysticPattern || isSukiPattern || hasKnownPrefix) && isFromBot;
                                 },
                                 enumerable: true,
                             },
