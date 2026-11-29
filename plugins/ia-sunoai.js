@@ -103,6 +103,7 @@ const handler = async (m, { conn, args }) => {
         }, 5000);
         
     } catch (error) {
+      import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
         console.error('Error en el handler:', error);
         m.reply(`${tradutor.texto5}${error.message || error}`);
     }
