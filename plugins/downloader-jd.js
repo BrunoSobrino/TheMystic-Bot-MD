@@ -10,14 +10,20 @@
  *   5. El usuario responde con el número; el bot descarga y envía el
  *      archivo por WhatsApp, y borra el temporal.
  *
- * JDownloader 2 es Java y corre en un proceso aparte del bot, en el MISMO
- * servidor (el bot lee el archivo descargado del disco con fs). El bot
- * solo habla con él por HTTP (ver src/libraries/jdownloader.js).
+ * JDownloader 2 es Java y corre en un proceso aparte del bot. Hay dos modos:
+ *   - LOCAL (original): JD2 corre en la MISMA máquina que el bot y el bot
+ *     lee el archivo descargado del disco con fs.
+ *   - REMOTO (p. ej. Replit): JD2 corre en otro servidor y el bot baja el
+ *     archivo por HTTP desde un puente de archivos. Se activa poniendo
+ *     JD_FILE_URL (p. ej. https://tu-servidor/files) y JD_API_URL apuntando
+ *     al puente del API (p. ej. https://tu-servidor/api). El puente usa la
+ *     misma autenticación (JD_API_USER / JD_API_PASSWORD).
  *
  * Configuración (variables de entorno del panel; sin .env en este bot):
  *   JD_API_URL       por defecto http://127.0.0.1:3129 (JD2 en la misma máquina)
- *   JD_API_USER / JD_API_PASSWORD   solo si JD2 pide autenticación
+ *   JD_API_USER / JD_API_PASSWORD   solo si JD2 (o el puente) pide autenticación
  *   DOWNLOAD_DIR     carpeta de descarga de JD2 (por defecto ./downloads)
+ *   JD_FILE_URL      base del puente de archivos; si está puesta, modo remoto
  *   MAX_FILE_MB      límite por archivo (por defecto 500)
  *
  * Sin un JD2 corriendo, el comando responde que el servidor no responde.
@@ -88,12 +94,27 @@ handler.before = async (m, { conn }) => {
 async function downloadAndSend(conn, m, variant, tradutor) {
   await conn.reply(m.chat, `${tradutor.texto7[0]} ${variant.nombre} (${variant.tamanoTexto})...`, m);
   try {
-    const { filePath } = await jd.download(m.chat, {
+    const result = await jd.download(m.chat, {
       linkIds: [variant.variantId],
       fileName: variant.nombre,
     });
-    // El archivo está en el disco del servidor donde corre JD2; el bot lo
-    // lee de ahí, por eso JD2 debe correr en la misma máquina que el bot.
+    // Modo remoto: el archivo está en el servidor de JD2; se baja por HTTP
+    // desde el puente a un temporal, se envía y se borra el temporal.
+    if (result.fileUrl) {
+      const tmpDir = './src/tmp';
+      try { fs.mkdirSync(tmpDir, { recursive: true }); } catch {}
+      const tmpPath = path.join(tmpDir, `jd-${Date.now()}-${variant.nombre}`);
+      await jd.fetchFile(result.fileUrl, tmpPath);
+      if (!fs.existsSync(tmpPath) || !fs.statSync(tmpPath).isFile()) {
+        return conn.reply(m.chat, tradutor.texto8[0], m);
+      }
+      await conn.sendFile(m.chat, tmpPath, variant.nombre, '', m);
+      try { fs.unlinkSync(tmpPath); } catch {}
+      return;
+    }
+    // Modo local: el archivo está en el disco del servidor donde corre JD2;
+    // el bot lo lee de ahí, por eso JD2 debe correr en la misma máquina que el bot.
+    const { filePath } = result;
     let file = filePath && fs.existsSync(filePath) ? filePath : null;
     if (file && fs.statSync(file).isDirectory()) {
       const candidate = path.join(file, variant.nombre);
