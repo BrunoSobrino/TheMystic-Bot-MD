@@ -293,6 +293,29 @@ async function connectionUpdate(update) {
         console.error(chalk.red('[ ⚠️ ] Error al inicializar sub-bots:'), error);
       }
     }
+    // Contraseña del panel por WhatsApp: el panel ya no la imprime en
+    // consola. Si nunca se ha mandado (server.js pone
+    // global.panelPasswordNotify), se manda al dueño principal al
+    // conectar y se escribe la marca para no repetirla. Solo al dueño
+    // principal: la contraseña da control total del panel.
+    if (global.panelPasswordNotify && global.panelPassword) {
+      global.panelPasswordNotify = false;
+      try {
+        const ownerNumber = global.owner?.[0]?.[0];
+        if (ownerNumber) {
+          await conn.sendMessage(ownerNumber + '@s.whatsapp.net', {
+            text: `🔐 Contraseña del panel del bot: *${global.panelPassword}*\n\nGuárdala. Puedes cambiarla desde el panel, en la sección Contraseña.`,
+          });
+          try {
+            const sentFile = path.join(global.authFile || './MysticSession', 'web-password-sent.txt');
+            fs.mkdirSync(path.dirname(sentFile), { recursive: true });
+            fs.writeFileSync(sentFile, String(Date.now()));
+          } catch {}
+        }
+      } catch (e) {
+        console.error('[ ⚠️ ] No se pudo mandar la contraseña del panel por WhatsApp:', e?.message || e);
+      }
+    }
   }
   let reason = new Boom(lastDisconnect?.error)?.output?.statusCode;
   const lastErrors = {};
