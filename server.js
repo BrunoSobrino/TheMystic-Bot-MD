@@ -1,49 +1,338 @@
+/*
+ * Panel web de TheMystic-Bot-MD — dashboard para gestionar el bot.
+ *
+ * Sirve una página (views/dashboard.html) con:
+ *   - Estado del bot principal y de los sub-bots (en vivo por socket.io).
+ *   - Conectar un sub-bot nuevo por QR o por código de emparejamiento.
+ *   - Desconectar / eliminar sub-bots.
+ *   - Ajustes del bot (autoread, self, antispam, etc.) con efecto real:
+ *     escriben exactamente lo mismo que el comando `.enable`
+ *     (plugins/config-funciones.js) — por bot en la base de datos
+ *     o globales en `global.opts` — y la base de datos se guarda sola
+ *     cada 30 segundos (main.js), así que el cambio queda guardado.
+ *   - Registro de actividad reciente.
+ *
+ * Acceso solo con contraseña: se toma de la variable de entorno
+ * WEB_PASSWORD, y si no hay, se genera una y se guarda en la base
+ * de datos (settings del bot principal) y se muestra en la consola
+ * al arrancar. Se puede cambiar desde el propio panel.
+ *
+ * Reemplaza al server.js anterior (49 líneas), que solo servía el QR
+ * del bot principal como PNG y solo arrancaba con --server.
+ */
+
 import express from 'express';
-import {createServer} from 'http';
+import { createServer } from 'http';
+import { Server } from 'socket.io';
+import { toDataURL } from 'qrcode';
+import crypto from 'crypto';
 import path from 'path';
-import {Socket} from 'socket.io';
-import {toBuffer} from 'qrcode';
-import fetch from 'node-fetch';
+import { fileURLToPath } from 'url';
+import { connectSubBot, listSubBots, findSubBot, disconnectSubBot, deleteSubBot, subbotEvents } from './src/libraries/subbot.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// Ajustes por bot: escriben en global.db.data.settings[jid], igual que
+// el comando `.enable`. `dbKey` es la llave real en la base de datos
+// (autoread se guarda como autoread2, anticall como antiCall...).
+const BOT_SETTINGS = [
+  { key: 'self', dbKey: 'self', label: 'Solo yo (self)', desc: 'El bot solo responde a su dueño. Solo afecta a este bot.' },
+  { key: 'autoread', dbKey: 'autoread2', label: 'Lectura automática', desc: 'Marca los mensajes como leídos al recibirlos.' },
+  { key: 'audios_bot', dbKey: 'audios_bot', label: 'Audios del bot', desc: 'El bot responde a los audios y notas de voz.' },
+  { key: 'antispam', dbKey: 'antispam', label: 'Anti-spam', desc: 'Bloquea comandos repetidos muy rápido.' },
+  { key: 'anticall', dbKey: 'antiCall', label: 'Anti-llamadas', desc: 'Rechaza las llamadas y avisa al que llama.' },
+  { key: 'antiprivado', dbKey: 'antiPrivate', label: 'Anti-privado', desc: 'Bloquea los mensajes en privado.' },
+  { key: 'restrict', dbKey: 'restrict', label: 'Restringir', desc: 'Restringe funciones de grupo.' },
+  { key: 'modejadibot', dbKey: 'modejadibot', label: 'Permitir sub-bots', desc: 'Si está apagado, el comando .serbot no funciona.' },
+  { key: 'modoia', dbKey: 'modoia', label: 'Modo IA', desc: 'Respuestas con inteligencia artificial.' },
+];
+
+// Ajustes globales: escriben en `global.opts`, igual que el comando
+// `.enable`. Afectan a TODOS los bots del proceso (principal y sub-bots).
+// `public` está invertido: encender "público" apaga el self global.
+const GLOBAL_SETTINGS = [
+  { key: 'public', optKey: 'self', invert: true, label: 'Modo público', desc: 'El bot responde a todos. Si lo apagas, TODOS los bots entran en modo self.' },
+  { key: 'nyimak', optKey: 'nyimak', label: 'Modo nyimak', desc: 'El bot solo observa y no responde nada.' },
+  { key: 'pconly', optKey: 'pconly', label: 'Solo privados', desc: 'El bot solo responde en chats privados.' },
+  { key: 'gconly', optKey: 'gconly', label: 'Solo grupos', desc: 'El bot solo responde en grupos.' },
+  { key: 'swonly', optKey: 'swonly', label: 'Solo estados', desc: 'El bot solo responde a estados.' },
+];
+
+const CLOSED_MESSAGES = {
+  'retries-exhausted': 'Se agotaron los reintentos de conexión (3).',
+  'bad-session': 'Sesión inválida, se borró y hay que vincular de nuevo.',
+  'logged-out': 'Sesión cerrada desde el teléfono, hay que vincular de nuevo.',
+  'replaced': 'La sesión se abrió en otro lado (conexión reemplazada).',
+  'stopped': 'Conexión detenida.',
+  'closed': 'Conexión cerrada, reintentando...',
+  'lost': 'Conexión perdida, reintentando...',
+  'timeout': 'Tiempo de espera agotado, reintentando...',
+  'unknown': 'Conexión cerrada.',
+};
 
 function connect(conn, PORT) {
   const app = global.app = express();
-  console.log(app);
   const server = global.server = createServer(app);
-  let _qr = 'El código QR es invalido, posiblemente ya se escaneo el código QR.';
+  const io = new Server(server);
+  const mainConn = conn || global.conn;
 
-  conn.ev.on('connection.update', function appQR({qr}) {
-    if (qr) _qr = qr;
+  // ---- Contraseña del panel ----
+  const sessions = new Set();
+  const activity = [];
+  const connectSessions = new Map(); // sessionId -> { number, handle }
+
+  function logActivity(text) {
+    activity.unshift({ time: Date.now(), text });
+    if (activity.length > 100) activity.length = 100;
+    io.emit('activity', activity.slice(0, 30));
+  }
+
+  function getPassword() {
+    if (process.env.WEB_PASSWORD) return { password: process.env.WEB_PASSWORD, fromEnv: true };
+    const mainJid = mainConn?.user?.id;
+    const settings = mainJid ? (global.db?.data?.settings?.[mainJid] || null) : null;
+    if (settings?.webPassword) return { password: settings.webPassword, fromEnv: false };
+    const password = crypto.randomBytes(6).toString('base64url');
+    if (settings) {
+      settings.webPassword = password;
+      global.db?.write?.().catch(() => {});
+    }
+    return { password, fromEnv: false, generated: true };
+  }
+
+  function readSessionCookie(req) {
+    const cookie = req.headers?.cookie || '';
+    const match = cookie.match(/(?:^|;\s*)mystic_dash=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : null;
+  }
+
+  function isAuthed(req) {
+    const token = readSessionCookie(req);
+    return token && sessions.has(token);
+  }
+
+  function requireAuth(req, res, next) {
+    if (isAuthed(req)) return next();
+    if (req.path.startsWith('/api/')) return res.status(401).json({ error: 'No autorizado' });
+    return res.redirect('/login');
+  }
+
+  app.use(express.json());
+  app.use(express.urlencoded({ extended: true }));
+
+  // ---- Páginas ----
+  app.get('/login', (req, res) => {
+    if (isAuthed(req)) return res.redirect('/');
+    const error = req.query.error ? '<p class="error">Contraseña incorrecta.</p>' : '';
+    res.send(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Panel del bot</title><link rel="stylesheet" href="/dashboard.css"></head><body><main class="login"><h1>Panel del bot</h1><p>Escribe la contraseña para entrar.</p>${error}<form method="post" action="/login"><input type="password" name="password" placeholder="Contraseña" autofocus required><button type="submit">Entrar</button></form></main></body></html>`);
   });
 
-  app.use(async (req, res) => {
-    res.setHeader('content-type', 'image/png');
-    res.end(await toBuffer(_qr));
+  app.post('/login', (req, res) => {
+    const { password } = getPassword();
+    const given = String(req.body?.password || '');
+    const ok = given.length === password.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(password));
+    if (!ok) return res.redirect('/login?error=1');
+    const token = crypto.randomBytes(24).toString('hex');
+    sessions.add(token);
+    logActivity('Inicio de sesión en el panel.');
+    res.setHeader('Set-Cookie', `mystic_dash=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${60 * 60 * 24 * 7}`);
+    return res.redirect('/');
   });
+
+  app.get('/logout', (req, res) => {
+    const token = readSessionCookie(req);
+    if (token) sessions.delete(token);
+    res.setHeader('Set-Cookie', 'mystic_dash=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0');
+    return res.redirect('/login');
+  });
+
+  app.get('/', requireAuth, (req, res) => {
+    res.sendFile(path.join(__dirname, 'views', 'dashboard.html'));
+  });
+
+  app.get('/dashboard.js', (req, res) => {
+    res.sendFile(path.join(__dirname, 'views', 'dashboard.js'));
+  });
+
+  app.get('/dashboard.css', (req, res) => {
+    res.sendFile(path.join(__dirname, 'views', 'dashboard.css'));
+  });
+
+  // ---- API ----
+  function getStatus() {
+    const main = mainConn?.user ? {
+      jid: mainConn.user.id,
+      number: mainConn.user.id.split('@')[0],
+      name: mainConn.user.name || mainConn.user.id.split('@')[0],
+      connected: !!mainConn.user,
+      uptime: Math.floor(process.uptime() * 1000),
+    } : { jid: null, number: null, name: 'Bot principal', connected: false, uptime: Math.floor(process.uptime() * 1000) };
+    return { main, subbots: listSubBots(), activity: activity.slice(0, 30) };
+  }
+
+  function broadcastStatus() {
+    io.emit('status', getStatus());
+  }
+
+  app.get('/api/status', requireAuth, (req, res) => {
+    res.json(getStatus());
+  });
+
+  app.get('/api/settings', requireAuth, (req, res) => {
+    const botJid = req.query.bot === 'main' || !req.query.bot ? mainConn?.user?.id : req.query.bot;
+    const bot = botJid === mainConn?.user?.id
+      ? { jid: botJid, number: botJid.split('@')[0], name: mainConn.user.name || botJid.split('@')[0], isMain: true }
+      : (() => {
+        const sub = findSubBot(botJid);
+        return sub ? { jid: sub.user.id, number: sub.user.id.split('@')[0], name: sub.user.name || sub.user.id.split('@')[0], isMain: false } : null;
+      })();
+    if (!bot) return res.status(404).json({ error: 'Bot no encontrado' });
+    const stored = global.db?.data?.settings?.[bot.jid] || {};
+    const botSettings = {};
+    for (const s of BOT_SETTINGS) botSettings[s.key] = !!stored[s.dbKey];
+    const globalSettings = {};
+    for (const s of GLOBAL_SETTINGS) globalSettings[s.key] = s.invert ? !global.opts?.[s.optKey] : !!global.opts?.[s.optKey];
+    res.json({ bot, botSettings, globalSettings, botMeta: BOT_SETTINGS, globalMeta: GLOBAL_SETTINGS });
+  });
+
+  app.post('/api/settings', requireAuth, (req, res) => {
+    const { bot: botParam, key, value } = req.body || {};
+    const on = value === true || value === 'true' || value === 1 || value === '1';
+    const botDef = BOT_SETTINGS.find((s) => s.key === key);
+    if (botDef) {
+      const botJid = botParam === 'main' || !botParam ? mainConn?.user?.id : botParam;
+      if (!botJid) return res.status(400).json({ error: 'Bot no conectado' });
+      if (!global.db?.data?.settings) return res.status(500).json({ error: 'Base de datos no lista' });
+      if (typeof global.db.data.settings[botJid] !== 'object' || !global.db.data.settings[botJid]) global.db.data.settings[botJid] = {};
+      global.db.data.settings[botJid][botDef.dbKey] = on;
+      global.db.write().catch(() => {});
+      logActivity(`Ajuste "${botDef.label}" ${on ? 'activado' : 'desactivado'} (${botJid.split('@')[0]}).`);
+      broadcastStatus();
+      return res.json({ ok: true });
+    }
+    const globalDef = GLOBAL_SETTINGS.find((s) => s.key === key);
+    if (globalDef) {
+      global.opts[globalDef.optKey] = globalDef.invert ? !on : on;
+      logActivity(`Ajuste global "${globalDef.label}" ${on ? 'activado' : 'desactivado'}.`);
+      broadcastStatus();
+      return res.json({ ok: true });
+    }
+    return res.status(400).json({ error: 'Ajuste desconocido' });
+  });
+
+  app.post('/api/password', requireAuth, (req, res) => {
+    const next = String(req.body?.password || '').trim();
+    if (next.length < 4) return res.status(400).json({ error: 'La contraseña debe tener al menos 4 caracteres' });
+    if (process.env.WEB_PASSWORD) return res.status(400).json({ error: 'La contraseña viene de la variable WEB_PASSWORD, cámbiala ahí' });
+    const mainJid = mainConn?.user?.id;
+    if (!mainJid || !global.db?.data?.settings?.[mainJid]) return res.status(500).json({ error: 'Base de datos no lista' });
+    global.db.data.settings[mainJid].webPassword = next;
+    global.db.write().catch(() => {});
+    logActivity('Contraseña del panel cambiada.');
+    return res.json({ ok: true });
+  });
+
+  app.post('/api/connect', requireAuth, async (req, res) => {
+    const number = String(req.body?.number || '').replace(/[^0-9]/g, '');
+    const method = req.body?.method === 'code' ? 'code' : 'qr';
+    if (number.length < 7 || number.length > 15) return res.status(400).json({ error: 'Número inválido (7 a 15 dígitos)' });
+    if (findSubBot(number)) return res.status(400).json({ error: 'Ese número ya está conectado como sub-bot' });
+    for (const s of connectSessions.values()) {
+      if (s.number === number) return res.status(400).json({ error: 'Ya hay una conexión en curso para ese número' });
+    }
+    const sessionId = crypto.randomUUID();
+    const session = { number, handle: null };
+    connectSessions.set(sessionId, session);
+    logActivity(`Conectando sub-bot ${number} por ${method === 'code' ? 'código' : 'QR'}...`);
+    try {
+      session.handle = await connectSubBot({
+        number,
+        useCode: method === 'code',
+        emit: async (event) => {
+          if (event.type === 'qr') {
+            const dataUrl = await toDataURL(event.qr, { width: 512, margin: 1 });
+            io.emit('subbot-qr', { sessionId, dataUrl });
+          } else if (event.type === 'code-requested') {
+            io.emit('subbot-code-requested', { sessionId });
+          } else if (event.type === 'code') {
+            io.emit('subbot-code', { sessionId, code: event.code });
+          } else if (event.type === 'version-error') {
+            io.emit('subbot-error', { sessionId, message: 'No se pudo obtener la versión de WhatsApp Web.' });
+            connectSessions.delete(sessionId);
+          } else if (event.type === 'invalid-token') {
+            io.emit('subbot-error', { sessionId, message: 'Token inválido.' });
+            connectSessions.delete(sessionId);
+          } else if (event.type === 'connected') {
+            io.emit('subbot-connected', { sessionId, number });
+            logActivity(`Sub-bot ${number} conectado.`);
+            connectSessions.delete(sessionId);
+            broadcastStatus();
+          } else if (event.type === 'closed') {
+            io.emit('subbot-error', { sessionId, message: CLOSED_MESSAGES[event.kind] || CLOSED_MESSAGES.unknown });
+            if (['bad-session', 'logged-out', 'replaced', 'retries-exhausted', 'stopped'].includes(event.kind)) connectSessions.delete(sessionId);
+            broadcastStatus();
+          }
+        },
+      });
+    } catch (e) {
+      connectSessions.delete(sessionId);
+      return res.status(500).json({ error: 'No se pudo iniciar la conexión: ' + (e?.message || e) });
+    }
+    return res.json({ sessionId });
+  });
+
+  app.delete('/api/connect/:sessionId', requireAuth, (req, res) => {
+    const session = connectSessions.get(req.params.sessionId);
+    if (!session) return res.status(404).json({ error: 'Sesión no encontrada' });
+    try {
+      session.handle?.cancel();
+    } catch {}
+    connectSessions.delete(req.params.sessionId);
+    logActivity(`Conexión de sub-bot ${session.number} cancelada.`);
+    return res.json({ ok: true });
+  });
+
+  app.post('/api/subbots/:jid/disconnect', requireAuth, async (req, res) => {
+    const ok = await disconnectSubBot(req.params.jid);
+    if (!ok) return res.status(404).json({ error: 'Sub-bot no encontrado' });
+    logActivity(`Sub-bot ${req.params.jid.split('@')[0]} desconectado.`);
+    broadcastStatus();
+    return res.json({ ok: true });
+  });
+
+  app.delete('/api/subbots/:jid', requireAuth, async (req, res) => {
+    await deleteSubBot(req.params.jid);
+    logActivity(`Sub-bot ${req.params.jid.split('@')[0]} eliminado.`);
+    broadcastStatus();
+    return res.json({ ok: true });
+  });
+
+  // ---- Tiempo real ----
+  io.use((socket, next) => {
+    const cookie = socket.handshake?.headers?.cookie || '';
+    const match = cookie.match(/(?:^|;\s*)mystic_dash=([^;]+)/);
+    const token = match ? decodeURIComponent(match[1]) : null;
+    if (token && sessions.has(token)) return next();
+    return next(new Error('No autorizado'));
+  });
+
+  io.on('connection', (socket) => {
+    socket.emit('status', getStatus());
+  });
+
+  subbotEvents.on('status', broadcastStatus);
 
   server.listen(PORT, () => {
-    console.log('[ ℹ️ ] La aplicación está escuchando el puerto', PORT, '(ignorar si ya escaneo el código QR)');
-    if (opts['keepalive']) keepAlive();
+    const { password, fromEnv, generated } = getPassword();
+    console.log('[ ℹ️ ] Panel del bot en el puerto', PORT);
+    if (generated) console.log('[ ℹ️ ] Contraseña del panel (se generó sola, guárdala):', password);
+    else if (!fromEnv) console.log('[ ℹ️ ] Contraseña del panel: se muestra en la consola al arrancar (o pon WEB_PASSWORD).');
+    logActivity('Panel web iniciado en el puerto ' + PORT + '.');
   });
-}
 
-function pipeEmit(event, event2, prefix = '') {
-  const old = event.emit;
-  event.emit = function(event, ...args) {
-    old.emit(event, ...args);
-    event2.emit(prefix + event, ...args);
-  };
-  return {
-    unpipeEmit() {
-      event.emit = old;
-    }};
-}
-
-function keepAlive() {
-  const url = `https://${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.repl.co`;
-  if (/(\/\/|\.)undefined\./.test(url)) return;
-  setInterval(() => {
-    fetch(url).catch(console.error);
-  }, 5 * 1000 * 60);
+  server.on('error', (err) => {
+    console.error('[ ⚠️ ] No se pudo iniciar el panel web:', err.message);
+  });
 }
 
 export default connect;
