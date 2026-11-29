@@ -10,6 +10,8 @@ let stickdados = [
 let url = stickdados[Math.floor(Math.random() * stickdados.length)]
 conn.sendFile(m.chat, url, 'error.webp', null, m, { asSticker: true })}
 handler.command = ['dado', 'dados', 'dadu'] 
+handler.help = ['dado', 'dados', 'dadu'];
+handler.tags = ['sticker'];
 export default handler;
 
 /* const handler = async (m, {conn}) => {
