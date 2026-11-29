@@ -158,10 +158,15 @@ dialog::backdrop{background:rgba(8,10,22,.55);backdrop-filter:blur(2px)}
 
 /* ===== Pantalla de contraseña (views/login.html) ===== */
 body.login-page{padding:0;min-height:100dvh;background:#14002e;color:#f4eeff}
-.lg-shell{max-width:none;margin:0;padding:0;display:flex;flex-direction:column;min-height:100dvh}
-.lg-art{position:relative;flex:none}
-.lg-art img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
-.lg-card{position:relative;width:calc(100% - 32px);max-width:420px;margin:-26px auto calc(24px + env(safe-area-inset-bottom,0px));padding:24px 22px 26px;border-radius:24px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+/* En celular la imagen es el fondo de toda la pantalla (igual que en
+   escritorio, pero con cover para que llene el alto del teléfono) y
+   la tarjeta queda centrada sobre ella. Antes la imagen solo ocupaba
+   una franja 16:9 arriba y el resto era fondo sólido. */
+.lg-shell{max-width:none;margin:0;padding:24px 16px calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;min-height:100dvh}
+.lg-art{position:fixed;inset:0;z-index:0;background:#12022b}
+.lg-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;aspect-ratio:auto;-webkit-mask-image:none;mask-image:none}
+.lg-art::after{content:"";position:absolute;inset:0;background:rgba(20,0,46,.35)}
+.lg-card{position:relative;z-index:1;width:100%;max-width:420px;margin:auto;padding:24px 22px 26px;border-radius:24px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .lg-card h1{font-size:1.6rem;margin-bottom:4px}
 .lg-sub{margin:0 0 18px;color:#c9b8ee;font-size:.95rem}
 .lg-error{margin:0 0 14px;padding:10px 14px;border-radius:12px;background:rgba(255,107,139,.14);color:#ffa3b8;font-weight:600;font-size:.9rem}
@@ -184,7 +189,7 @@ body.login-page{padding:0;min-height:100dvh;background:#14002e;color:#f4eeff}
      recortar nada) y la tarjeta queda centrada en la pantalla. El
      fondo del arte es el mismo morado del cielo de la imagen, así
      las bandas que deja contain se funden con ella. */
-  .lg-shell{flex-direction:row;align-items:center;justify-content:center}
+  .lg-shell{flex-direction:row;align-items:center;justify-content:center;padding:0}
   .lg-art{position:fixed;inset:0;z-index:0;background:#12022b}
   .lg-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;aspect-ratio:auto;-webkit-mask-image:none;mask-image:none}
   .lg-art::after{content:"";position:absolute;inset:0;background:rgba(20,0,46,.25)}
