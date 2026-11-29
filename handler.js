@@ -326,8 +326,21 @@ export async function handler(chatUpdate) {
           isPrems
         })
       if (typeof plugin.before === 'function') {
-        if (await plugin.before.call(this, m, properPluginsBefore)) {
-          continue;
+        try {
+          if (await plugin.before.call(this, m, properPluginsBefore)) {
+            continue;
+          }
+        } catch (e) {
+          // Un `before` que tira no debe matar todo el despacho: antes,
+          // una excepción aquí subía al catch general, abortaba el bucle
+          // y ningún comando se ejecutaba (el print sí corría, por eso
+          // parecía que el mensaje "no llegaba"). Se loguea y se reporta
+          // al panel (Fase 4) y el despacho sigue con el siguiente plugin.
+          console.error(e);
+          try {
+            const { reportError } = await import('./src/libraries/errorReport.js');
+            reportError({ bot: conn.user?.id, plugin: name, command: m.text, user: m.sender, chat: m.chat, message: String(e?.message || e), stack: e?.stack || null });
+          } catch {}
         }
       }
       if (typeof plugin !== 'function') {
