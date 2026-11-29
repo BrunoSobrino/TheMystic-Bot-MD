@@ -86,6 +86,39 @@ export function reportError({ bot, plugin, command, user, chat, message, stack }
   return summary(entry);
 }
 
+/**
+ * Reporta un error que un plugin ya atrapó y manejó (Fase 4b).
+ * Los plugins que atrapan el error y responden con un mensaje amable
+ * ("Ocurrió un error...") nunca llegan al catch del handler, así que
+ * sin esto esos fallos no aparecían en el panel. Se llama desde el
+ * catch del plugin con una línea:
+ *   import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(m, conn, err)).catch(() => {});
+ * Nunca rompe el bot: todo va en try/catch y las API keys se ocultan
+ * (igual que hace el handler). Si `conn` no está en ámbito, usa el
+ * bot principal como respaldo.
+ */
+export function reportCaughtError(m, conn, error) {
+  try {
+    let message = String(error?.message || error || 'Error');
+    try {
+      for (const key of Object.values(globalThis.APIKeys || {})) {
+        if (typeof key === 'string' && key) message = message.split(key).join('#HIDDEN#');
+      }
+    } catch {}
+    return reportError({
+      bot: conn?.user?.id || globalThis.conn?.user?.id || null,
+      plugin: m?.plugin || null,
+      command: m?.text || '',
+      user: m?.sender || null,
+      chat: m?.chat || null,
+      message,
+      stack: error?.stack || null,
+    });
+  } catch {
+    return null;
+  }
+}
+
 /** Lista de errores (resumen, sin el stack), del más reciente al más viejo. */
 export function listErrors() {
   load();
@@ -113,3 +146,4 @@ export function clearErrors() {
   errors = [];
   save();
 }
+
