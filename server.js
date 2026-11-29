@@ -40,6 +40,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { connectSubBot, listSubBots, findSubBot, disconnectSubBot, deleteSubBot, sessionFolder, subbotEvents } from './src/libraries/subbot.js';
+import { getSubBotConfig, setSubBotConfig, getSubBotMenuImage, setSubBotMenuImage, deleteSubBotMenuImage } from './src/libraries/subbotConfig.js';
 import { listErrors, getError, deleteError, clearErrors, errorEvents } from './src/libraries/errorReport.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -504,6 +505,69 @@ function connect(conn, PORT) {
     return res.json({ ok: true });
   });
 
+  // ---- Personalización por sub-bot (Serbot Fase 3) ----
+  // Nombre, texto e imagen del menú propios de cada sub-bot, sin
+  // afectar al principal ni a los demás. La config vive en
+  // ./jadibts/<número>/config.json y la imagen en menu-image.<ext>.
+  // La imagen se sube como data URL (el navegador la lee con
+  // FileReader), máximo 2 MB, solo jpg/png/webp.
+  app.get('/api/subbots/:jid/config', requireAuth, (req, res) => {
+    const number = normalizeNumber(req.params.jid);
+    if (!number) return res.status(400).json({ error: 'Sub-bot no válido' });
+    const cfg = getSubBotConfig(number);
+    return res.json({ config: { name: cfg.name, menuText: cfg.menuText, hasImage: !!cfg.menuImage } });
+  });
+
+  app.get('/api/subbots/:jid/config/image', requireAuth, (req, res) => {
+    const number = normalizeNumber(req.params.jid);
+    if (!number) return res.status(400).json({ error: 'Sub-bot no válido' });
+    const cfg = getSubBotConfig(number);
+    if (!cfg.menuImage) return res.status(404).json({ error: 'Sin foto personalizada' });
+    const buf = getSubBotMenuImage(number);
+    if (!buf) return res.status(404).json({ error: 'Sin foto personalizada' });
+    const ext = cfg.menuImage.split('.').pop().toLowerCase();
+    const mime = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+    res.set('Content-Type', mime);
+    res.set('Cache-Control', 'no-cache');
+    res.send(buf);
+  });
+
+  app.post('/api/subbots/:jid/config', requireAuth, (req, res) => {
+    const number = normalizeNumber(req.params.jid);
+    if (!number) return res.status(400).json({ error: 'Sub-bot no válido' });
+    const { name, menuText } = req.body || {};
+    if (name !== undefined && typeof name !== 'string') return res.status(400).json({ error: 'Nombre no válido' });
+    if (menuText !== undefined && typeof menuText !== 'string') return res.status(400).json({ error: 'Texto no válido' });
+    const cfg = setSubBotConfig(number, { name, menuText });
+    logWebAction('personalización de sub-bot', '+' + number);
+    logActivity(`Personalización de sub-bot ${number} guardada.`);
+    return res.json({ ok: true, config: { name: cfg.name, menuText: cfg.menuText, hasImage: !!cfg.menuImage } });
+  });
+
+  app.post('/api/subbots/:jid/config/image', requireAuth, (req, res) => {
+    const number = normalizeNumber(req.params.jid);
+    if (!number) return res.status(400).json({ error: 'Sub-bot no válido' });
+    const content = req.body?.content;
+    const match = typeof content === 'string' ? content.match(/^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=]+)$/) : null;
+    if (!match) return res.status(400).json({ error: 'La imagen debe ser JPG, PNG o WebP' });
+    const buf = Buffer.from(match[2], 'base64');
+    if (!buf.length || buf.length > 2 * 1024 * 1024) return res.status(400).json({ error: 'La imagen es demasiado grande (máximo 2 MB)' });
+    const cfg = setSubBotMenuImage(number, buf, match[1]);
+    if (!cfg) return res.status(500).json({ error: 'No se pudo guardar la imagen' });
+    logWebAction('foto del menú de sub-bot', '+' + number);
+    logActivity(`Foto del menú de sub-bot ${number} guardada.`);
+    return res.json({ ok: true, config: { name: cfg.name, menuText: cfg.menuText, hasImage: !!cfg.menuImage } });
+  });
+
+  app.delete('/api/subbots/:jid/config/image', requireAuth, (req, res) => {
+    const number = normalizeNumber(req.params.jid);
+    if (!number) return res.status(400).json({ error: 'Sub-bot no válido' });
+    const cfg = deleteSubBotMenuImage(number);
+    logWebAction('eliminación de foto del menú de sub-bot', '+' + number);
+    logActivity(`Foto del menú de sub-bot ${number} quitada.`);
+    return res.json({ ok: true, config: { name: cfg.name, menuText: cfg.menuText, hasImage: !!cfg.menuImage } });
+  });
+
   // Cookies de YouTube: se suben como texto (el navegador lee el
   // archivo con FileReader y lo manda en JSON, sin dependencias nuevas)
   // y se guardan en src/libraries/ytmusic.txt. ytmusic.js las lee en
@@ -623,3 +687,4 @@ function connect(conn, PORT) {
 }
 
 export default connect;
+
