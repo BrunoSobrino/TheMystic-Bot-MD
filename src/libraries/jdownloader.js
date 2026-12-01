@@ -229,7 +229,14 @@ export class JDownloaderClient {
     const trimmed = String(input || '').trim()
     if (!trimmed) throw new Error('Falta el nombre o el enlace del archivo.')
     const name = packageName || `RE-JD ${chatId} ${Date.now()}`
-    await this.call(JD_ENDPOINTS.addLinks, {
+    // En modo remoto NO se manda destinationFolder: es una ruta relativa
+    // ('./downloads') y JD2 la puede resolver contra otra base que no sea
+    // la carpeta del puente, así que el archivo cae fuera de ./downloads
+    // y el puente responde 404 aunque JD2 diga finished. Sin ese campo,
+    // JD2 usa su defaultdownloadfolder (absoluta, puesta por setup.sh en
+    // el servidor) y el archivo queda donde el puente lo sirve. En modo
+    // local sí se manda (bot y JD2 comparten disco y cwd).
+    const addLinksBody = {
       links: trimmed,
       packageName: name,
       autostart: false,
@@ -237,9 +244,10 @@ export class JDownloaderClient {
       priority: 'DEFAULT',
       extractPassword: '',
       downloadPassword: '',
-      destinationFolder: this.config.downloadDir,
       overwritePackagizerEnabled: false
-    })
+    }
+    if (!this.config.remote) addLinksBody.destinationFolder = this.config.downloadDir
+    await this.call(JD_ENDPOINTS.addLinks, addLinksBody)
     // JD2 analiza el enlace de forma asíncrona: se espera un poco y se
     // consulta el linkgrabber hasta que aparezcan variantes o se agote.
     const deadline = Date.now() + this.config.timeoutMs
