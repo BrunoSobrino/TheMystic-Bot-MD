@@ -30,7 +30,7 @@ import { clearTmp, deleteCoreFiles, shouldLogError, clockString } from './src/li
 // en la consola para que el arranque sea limpio; se guardan aquí y el
 // panel web los muestra y los gestiona.
 if (!Array.isArray(global.startupNotices)) global.startupNotices = [];
-const { DisconnectReason, useMultiFileAuthState, fetchLatestBaileysVersion, makeCacheableSignalKeyStore, jidNormalizedUser } = await import("baileys");
+const { DisconnectReason, useMultiFileAuthState, fetchLatestBaileysVersion, fetchLatestWaWebVersion, makeCacheableSignalKeyStore, jidNormalizedUser } = await import("baileys");
 // Baileys 7 ya no exporta PHONENUMBER_MCC: lista local de prefijos telefónicos
 // internacionales (códigos de país E.164) para validar el número antes de pedir
 // el código de emparejamiento. Solo se usan las claves, como antes.
@@ -113,21 +113,31 @@ global.loadDatabase = async function loadDatabase() {
 };
 await loadDatabase();
 const { state, saveCreds } = await useMultiFileAuthState(global.authFile);
-// Baileys 7: sin versión actual de WhatsApp Web no se puede conectar de forma
-// fiable; el fallback viejo ([2, 3000, 1033893291], de 2024) provoca 405/loggedOut.
+// Baileys 7: sin versión ACTUAL de WhatsApp Web no se puede conectar de
+// forma fiable; conectar con una versión vieja provoca 405/loggedOut.
+// OJO: fetchLatest* NUNCA lanzan error: si el fetch falla devuelven la
+// versión vieja incluida en el paquete con isLatest:false. El try/catch de
+// antes nunca se disparaba y el bot conectaba con esa versión vieja sin
+// avisar. Por eso se revisa isLatest y se prueba PRIMERO la versión
+// DIRECTA de web.whatsapp.com (fetchLatestWaWebVersion, la más actual) y
+// luego la del repo de Baileys (fetchLatestBaileysVersion, que va por
+// detrás de la viva).
 let version;
 for (let attempt = 1; attempt <= 3 && !version; attempt++) {
-  try {
-    const versionInfo = await fetchLatestBaileysVersion();
-    version = versionInfo?.version;
-  } catch (e) {
-    console.error(`[ ⚠️ ] No se pudo obtener la versión de WhatsApp Web (intento ${attempt}/3):`, e?.message || e);
-    await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));
+  for (const fetchIt of [fetchLatestWaWebVersion, fetchLatestBaileysVersion]) {
+    try {
+      const r = await fetchIt();
+      if (r?.isLatest && Array.isArray(r.version)) { version = r.version; break; }
+    } catch (e) {
+      // fetchIt no debería lanzar, pero por si acaso se sigue con el otro.
+    }
   }
+  if (!version && attempt < 3) await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));
 }
 if (!version) {
-  throw new Error('No se pudo obtener la versión actual de WhatsApp Web (fetchLatestBaileysVersion). Revisa tu conexión e inténtalo de nuevo; conectar con una versión vieja provoca 405/loggedOut.');
+  throw new Error('No se pudo obtener una versión ACTUAL de WhatsApp Web (fetchLatestWaWebVersion/fetchLatestBaileysVersion). Revisa tu conexión e inténtalo de nuevo; conectar con una versión vieja provoca 405/loggedOut.');
 }
+console.log(`[ ℹ️ ] Versión de WhatsApp Web: ${version.join('.')}`);
 let phoneNumber = global.botnumber || process.argv.find(arg => arg.startsWith('--phone='))?.split('=')[1];
 const methodCodeQR = process.argv.includes('--method=qr');
 const methodCode = !!phoneNumber || process.argv.includes('--method=code');
