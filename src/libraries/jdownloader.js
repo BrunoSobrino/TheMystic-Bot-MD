@@ -35,6 +35,38 @@ import fs from 'fs'
 
 const DEFAULT_TIMEOUT_MS = 30_000
 
+// Campos que se le piden a JD2 en queryLinks/queryPackages, como los pide
+// el cliente myjdownloader. Sin estos flags, JD2 devuelve solo un mínimo
+// de campos y puede faltar el uuid del enlace (sin uuid, el bot no puede
+// mover el enlace a descargas y moveToDownloadlist da BAD_PARAMETERS).
+const LINK_QUERY_FIELDS = {
+  addedDate: true,
+  availability: true,
+  bytesLoaded: true,
+  bytesTotal: true,
+  enabled: true,
+  name: true,
+  packageUUID: true,
+  url: true,
+  status: true,
+  priority: true,
+  host: true,
+  running: true,
+  variants: true
+}
+const PACKAGE_QUERY_FIELDS = {
+  availableOfflineCount: true,
+  availableOnlineCount: true,
+  bytesTotal: true,
+  childCount: true,
+  comment: true,
+  enabled: true,
+  hosts: true,
+  name: true,
+  saveTo: true,
+  uuid: true
+}
+
 export const JD_ENDPOINTS = {
   addLinks: '/linkgrabberv2/addLinks',
   queryPackages: '/linkgrabberv2/queryPackages',
@@ -137,7 +169,8 @@ export class JDownloaderClient {
         } else if (endpoint.includes('queryLinks') && list) {
           const names = list.map((l) => {
             const u = (l.url || '').slice(0, 60)
-            return `${l.name || l.url || '?'} (${l.bytesTotal || l.size || 0} bytes)${u ? ` url=${u}` : ' SIN URL'}`
+            const id = l.uuid !== undefined && l.uuid !== null ? `uuid=${l.uuid} (${typeof l.uuid})` : 'SIN UUID'
+            return `${l.name || l.url || '?'} (${l.bytesTotal || l.size || 0} bytes) ${id}${u ? ` url=${u}` : ' SIN URL'}`
           }).slice(0, 5)
           console.log(`[jd] ${endpoint} -> ${res.status}, ${list.length} enlace(s): ${names.join(' | ') || '(ninguno)'}`)
         } else {
@@ -197,7 +230,7 @@ export class JDownloaderClient {
     let last = { packages: [], links: [] }
     let loggedPkg = false
     while (Date.now() < deadline) {
-      const packages = await this.call(JD_ENDPOINTS.queryPackages, {})
+      const packages = await this.call(JD_ENDPOINTS.queryPackages, { ...PACKAGE_QUERY_FIELDS })
       const allPkgs = packages?.data || packages || []
       const pkg = allPkgs.find(
         (p) => p.name === name || (p.name || '').includes(name)
@@ -208,6 +241,7 @@ export class JDownloaderClient {
           console.log(`[jd] paquete encontrado: "${pkg.name}" (buscado: "${name}")`)
         }
         const links = await this.call(JD_ENDPOINTS.queryLinks, {
+          ...LINK_QUERY_FIELDS,
           packageUUIDs: [pkg.uuid]
         })
         const list = links?.data || links || []
@@ -223,7 +257,7 @@ export class JDownloaderClient {
         // enlace por su URL en todos los paquetes.
         const uuids = allPkgs.map((p) => p.uuid).filter(Boolean)
         if (uuids.length > 0) {
-          const res = await this.call(JD_ENDPOINTS.queryLinks, { packageUUIDs: uuids })
+          const res = await this.call(JD_ENDPOINTS.queryLinks, { ...LINK_QUERY_FIELDS, packageUUIDs: uuids })
           const allLinks = res?.data || res || []
           // Nombre del archivo que trae la URL (p. ej. menu.png). JD2 a
           // veces devuelve el enlace sin la URL completa (o con otra), así
@@ -263,7 +297,21 @@ export class JDownloaderClient {
       if (!Array.isArray(linkIds) || linkIds.length === 0) {
         throw new Error('Falta elegir una variante para descargar.')
       }
-      await this.call(JD_ENDPOINTS.moveToDownloadlist, { linkIds, packageIds })
+      // JD2 espera long[] (números). Si el variantId llegó como texto
+      // (p. ej. el nombre del archivo porque queryLinks no devolvió uuid),
+      // moveToDownloadlist lo rechaza con BAD_PARAMETERS.
+      const numericIds = linkIds.map((id) => {
+        const n = typeof id === 'number' ? id : Number(id)
+        return Number.isFinite(n) ? n : id
+      })
+      console.log(`[jd] moveToDownloadlist linkIds=${JSON.stringify(numericIds)} packageIds=${JSON.stringify(packageIds)}`)
+      const bad = numericIds.find((id) => typeof id !== 'number')
+      if (bad !== undefined) {
+        throw new Error(`JD2 no devolvió un uuid numérico para el enlace (llegó "${bad}"). No se puede mover a descargas.`)
+      }
+      // No se manda packageIds vacío: JD2 lo puede rechazar (BAD_PARAMETERS).
+      const params = packageIds.length > 0 ? { linkIds: numericIds, packageIds } : { linkIds: numericIds }
+      await this.call(JD_ENDPOINTS.moveToDownloadlist, params)
       await this.call(JD_ENDPOINTS.startDownloads, {})
       const deadline = Date.now() + this.config.downloadTimeoutMs
       while (Date.now() < deadline) {
