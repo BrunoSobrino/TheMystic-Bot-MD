@@ -135,7 +135,10 @@ export class JDownloaderClient {
           const names = list.map((p) => p.name || '?').slice(0, 5)
           console.log(`[jd] ${endpoint} -> ${res.status}, ${list.length} paquete(s): ${names.join(' | ') || '(ninguno)'}`)
         } else if (endpoint.includes('queryLinks') && list) {
-          const names = list.map((l) => `${l.name || l.url || '?'} (${l.bytesTotal || l.size || 0} bytes)`).slice(0, 5)
+          const names = list.map((l) => {
+            const u = (l.url || '').slice(0, 60)
+            return `${l.name || l.url || '?'} (${l.bytesTotal || l.size || 0} bytes)${u ? ` url=${u}` : ' SIN URL'}`
+          }).slice(0, 5)
           console.log(`[jd] ${endpoint} -> ${res.status}, ${list.length} enlace(s): ${names.join(' | ') || '(ninguno)'}`)
         } else {
           console.log(`[jd] ${endpoint} -> ${res.status}`)
@@ -222,9 +225,16 @@ export class JDownloaderClient {
         if (uuids.length > 0) {
           const res = await this.call(JD_ENDPOINTS.queryLinks, { packageUUIDs: uuids })
           const allLinks = res?.data || res || []
+          // Nombre del archivo que trae la URL (p. ej. menu.png). JD2 a
+          // veces devuelve el enlace sin la URL completa (o con otra), así
+          // que también se acepta coincidencia por nombre de archivo.
+          const fileName = String(trimmed).split('/').pop().split('?')[0].split('#')[0] || ''
           const mine = allLinks.filter((l) => {
             const u = l.url || ''
-            return u && (u === trimmed || u.includes(trimmed) || trimmed.includes(u))
+            const n = l.name || ''
+            if (u && (u === trimmed || u.includes(trimmed) || trimmed.includes(u))) return true
+            if (n && fileName && n.toLowerCase() === fileName.toLowerCase()) return true
+            return false
           })
           if (mine.length > 0) {
             if (!loggedPkg) {
