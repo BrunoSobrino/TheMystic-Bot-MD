@@ -425,7 +425,13 @@ export class JDownloaderClient {
       }
       const { pipeline } = await import('node:stream/promises')
       const { Readable } = await import('node:stream')
-      await pipeline(Readable.fromWeb(res.body), fs.createWriteStream(destPath))
+      // res.body puede ser un WHATWG ReadableStream (fetch de Node/undici)
+      // o un stream de Node (node-fetch v2 lo devuelve como PassThrough).
+      // Readable.fromWeb() solo acepta el primero; el segundo se usa tal cual.
+      const body = res.body
+      if (!body) throw new Error('Puente de archivos -> respuesta sin contenido.')
+      const src = typeof body.getReader === 'function' ? Readable.fromWeb(body) : body
+      await pipeline(src, fs.createWriteStream(destPath))
       return destPath
     } catch (err) {
       if (err.name === 'AbortError') {
