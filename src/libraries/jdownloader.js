@@ -82,7 +82,8 @@ const DOWNLOAD_QUERY_FIELDS = {
   status: true,
   speed: true,
   eta: true,
-  host: true
+  host: true,
+  saveTo: true
 }
 
 export const JD_ENDPOINTS = {
@@ -186,7 +187,8 @@ export class JDownloaderClient {
           const names = list.map((l) => {
             const u = (l.url || '').slice(0, 60)
             const id = l.uuid !== undefined && l.uuid !== null ? `uuid=${l.uuid} (${typeof l.uuid})` : 'SIN UUID'
-            return `${l.name || l.url || '?'} (${l.bytesTotal || l.size || 0} bytes) ${id}${u ? ` url=${u}` : ' SIN URL'}`
+            const save = l.saveTo ? ` saveTo=${l.saveTo}` : ''
+            return `${l.name || l.url || '?'} (${l.bytesTotal || l.size || 0} bytes) ${id}${u ? ` url=${u}` : ' SIN URL'}${save}`
           }).slice(0, 5)
           console.log(`[jd] ${endpoint} -> ${res.status}, ${list.length} enlace(s): ${names.join(' | ') || '(ninguno)'}`)
         } else {
