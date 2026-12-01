@@ -195,7 +195,8 @@ export class JDownloaderClient {
     let loggedPkg = false
     while (Date.now() < deadline) {
       const packages = await this.call(JD_ENDPOINTS.queryPackages, {})
-      const pkg = (packages?.data || packages || []).find(
+      const allPkgs = packages?.data || packages || []
+      const pkg = allPkgs.find(
         (p) => p.name === name || (p.name || '').includes(name)
       )
       if (pkg) {
@@ -212,6 +213,28 @@ export class JDownloaderClient {
           break
         }
         last = { packages, links: list, package: pkg }
+      } else if (allPkgs.length > 0) {
+        // JD2 no creó un paquete con el nombre pedido: puede haberlo
+        // renombrado, o el enlace ya estaba en el linkgrabber (JD2 no
+        // duplica enlaces) y quedó en un paquete viejo. Se busca el
+        // enlace por su URL en todos los paquetes.
+        const uuids = allPkgs.map((p) => p.uuid).filter(Boolean)
+        if (uuids.length > 0) {
+          const res = await this.call(JD_ENDPOINTS.queryLinks, { packageUUIDs: uuids })
+          const allLinks = res?.data || res || []
+          const mine = allLinks.filter((l) => {
+            const u = l.url || ''
+            return u && (u === trimmed || u.includes(trimmed) || trimmed.includes(u))
+          })
+          if (mine.length > 0) {
+            if (!loggedPkg) {
+              loggedPkg = true
+              console.log(`[jd] enlace encontrado por URL en paquete viejo (JD2 no creó uno nuevo para "${name}")`)
+            }
+            last = { packages, links: mine, package: allPkgs.find((p) => p.uuid === (mine[0].packageUUID || mine[0].packageUuid)) || allPkgs[0] }
+            break
+          }
+        }
       }
       await new Promise((r) => setTimeout(r, 2000))
     }
