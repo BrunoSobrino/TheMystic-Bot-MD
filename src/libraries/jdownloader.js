@@ -66,6 +66,24 @@ const PACKAGE_QUERY_FIELDS = {
   saveTo: true,
   uuid: true
 }
+// Campos para /downloadsV2/queryLinks (la espera de la descarga). Sin
+// estos flags, JD2 devuelve solo nombre/uuid/paquete y NO el campo
+// `finished` (ni bytesTotal): el bot nunca ve que terminó y espera
+// hasta el tiempo límite aunque el archivo ya esté bajado.
+const DOWNLOAD_QUERY_FIELDS = {
+  name: true,
+  uuid: true,
+  packageUUID: true,
+  bytesLoaded: true,
+  bytesTotal: true,
+  finished: true,
+  enabled: true,
+  running: true,
+  status: true,
+  speed: true,
+  eta: true,
+  host: true
+}
 
 export const JD_ENDPOINTS = {
   addLinks: '/linkgrabberv2/addLinks',
@@ -324,7 +342,7 @@ export class JDownloaderClient {
       // JD2 lo baja solo. Se pasa directo a esperar que termine.
       const deadline = Date.now() + this.config.downloadTimeoutMs
       while (Date.now() < deadline) {
-        const downloads = await this.call(JD_ENDPOINTS.queryDownloads, {})
+        const downloads = await this.call(JD_ENDPOINTS.queryDownloads, { ...DOWNLOAD_QUERY_FIELDS })
         const list = downloads?.data || downloads || []
         const mine = list.filter((d) => linkIds.includes(d.uuid))
         const done = mine.filter((d) => d.finished === true)
