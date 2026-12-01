@@ -364,6 +364,18 @@ export class JDownloaderClient {
             )
           }
           const resolvedName = done[0].name || done[0].filename || fileName || ''
+          // Diagnóstico: preguntar a JD2 en qué carpeta guardó el paquete
+          // (saveTo). El enlace no trae saveTo; el paquete sí. Así la
+          // consola muestra la ruta exacta del archivo.
+          try {
+            const pkgUuid = done[0].packageUUID
+            if (pkgUuid !== undefined && pkgUuid !== null) {
+              const pkgs = await this.call(JD_ENDPOINTS.queryDownloadPackages, { ...PACKAGE_QUERY_FIELDS, packageUUIDs: [pkgUuid] })
+              const pkgList = pkgs?.data || pkgs || []
+              const pkg = pkgList.find((p) => p.uuid === pkgUuid) || pkgList[0]
+              if (pkg) console.log(`[jd] paquete descarga "${pkg.name || '?'}" saveTo=${pkg.saveTo || '(vacío)'}`)
+            }
+          } catch {}
           // Modo remoto: el archivo está en el servidor de JD2 y se baja
           // por HTTP desde el puente de archivos (JD_FILE_URL).
           if (this.config.remote) {
