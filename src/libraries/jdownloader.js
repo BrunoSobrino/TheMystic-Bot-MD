@@ -310,13 +310,13 @@ export class JDownloaderClient {
         throw new Error(`JD2 no devolvió un uuid numérico para el enlace (llegó "${bad}"). No se puede mover a descargas.`)
       }
       // El API local (puerto 3128) espera un objeto JSonRequest para los
-      // métodos con varios parámetros: {url, params, rid, apiVersion},
-      // donde params es un array de TEXTOS, uno por parámetro, cada uno
-      // con el JSON del valor. Un objeto plano {linkIds, packageIds} da
-      // BAD_PARAMETERS y un array JSON da ClassCastException.
+      // métodos con varios parámetros: {url, params, rid, apiVersion}.
+      // El error de JD2 mostró que con params como TEXTOS lo rechaza
+      // (data: "[1796099228264]"): params debe llevar los VALORES
+      // directos (los arrays), no sus textos JSON.
       await this.call(JD_ENDPOINTS.moveToDownloadlist, {
         url: JD_ENDPOINTS.moveToDownloadlist,
-        params: [JSON.stringify(numericIds), JSON.stringify(packageIds)],
+        params: [numericIds, packageIds],
         rid: Date.now(),
         apiVersion: 1
       })
