@@ -309,9 +309,9 @@ export class JDownloaderClient {
       if (bad !== undefined) {
         throw new Error(`JD2 no devolvió un uuid numérico para el enlace (llegó "${bad}"). No se puede mover a descargas.`)
       }
-      // No se manda packageIds vacío: JD2 lo puede rechazar (BAD_PARAMETERS).
-      const params = packageIds.length > 0 ? { linkIds: numericIds, packageIds } : { linkIds: numericIds }
-      await this.call(JD_ENDPOINTS.moveToDownloadlist, params)
+      // Se mandan SIEMPRE los dos campos (como RE-JD): JD2 exige ambos
+      // parámetros y un packageIds ausente también da BAD_PARAMETERS.
+      await this.call(JD_ENDPOINTS.moveToDownloadlist, { linkIds: numericIds, packageIds })
       await this.call(JD_ENDPOINTS.startDownloads, {})
       const deadline = Date.now() + this.config.downloadTimeoutMs
       while (Date.now() < deadline) {
