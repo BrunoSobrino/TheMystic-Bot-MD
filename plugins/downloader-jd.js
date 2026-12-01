@@ -63,6 +63,7 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
   }
 
   const variants = normalizeVariants(result.links);
+  console.log(`[jd] .jd "${input.slice(0, 80)}" -> ${variants.length} variante(s)`);
   if (variants.length === 0) {
     return conn.reply(m.chat, tradutor.texto5[0], m);
   }
