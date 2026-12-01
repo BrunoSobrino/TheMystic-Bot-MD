@@ -126,6 +126,21 @@ export class JDownloaderClient {
         throw new Error(`JD2 ${endpoint} -> HTTP ${res.status}: ${text.slice(0, 200)}`)
       }
       const data = await res.json().catch(() => null)
+      // Log en la consola del panel para ver qué responde la API de JD2.
+      // Solo un resumen (endpoint, estado, cuántos paquetes/enlaces y sus
+      // nombres), nunca el body completo ni credenciales.
+      try {
+        const list = Array.isArray(data) ? data : (data && Array.isArray(data.data) ? data.data : null)
+        if (endpoint.includes('queryPackages') && list) {
+          const names = list.map((p) => p.name || '?').slice(0, 5)
+          console.log(`[jd] ${endpoint} -> ${res.status}, ${list.length} paquete(s): ${names.join(' | ') || '(ninguno)'}`)
+        } else if (endpoint.includes('queryLinks') && list) {
+          const names = list.map((l) => `${l.name || l.url || '?'} (${l.bytesTotal || l.size || 0} bytes)`).slice(0, 5)
+          console.log(`[jd] ${endpoint} -> ${res.status}, ${list.length} enlace(s): ${names.join(' | ') || '(ninguno)'}`)
+        } else {
+          console.log(`[jd] ${endpoint} -> ${res.status}`)
+        }
+      } catch {}
       return data
     } catch (err) {
       if (err.name === 'AbortError') {
@@ -177,12 +192,17 @@ export class JDownloaderClient {
     // consulta el linkgrabber hasta que aparezcan variantes o se agote.
     const deadline = Date.now() + this.config.timeoutMs
     let last = { packages: [], links: [] }
+    let loggedPkg = false
     while (Date.now() < deadline) {
       const packages = await this.call(JD_ENDPOINTS.queryPackages, {})
       const pkg = (packages?.data || packages || []).find(
         (p) => p.name === name || (p.name || '').includes(name)
       )
       if (pkg) {
+        if (!loggedPkg) {
+          loggedPkg = true
+          console.log(`[jd] paquete encontrado: "${pkg.name}" (buscado: "${name}")`)
+        }
         const links = await this.call(JD_ENDPOINTS.queryLinks, {
           packageUUIDs: [pkg.uuid]
         })
@@ -195,6 +215,8 @@ export class JDownloaderClient {
       }
       await new Promise((r) => setTimeout(r, 2000))
     }
+    if (!loggedPkg) console.log(`[jd] paquete NO encontrado: "${name}" (JD2 no creó el paquete o lo llamó distinto)`)
+    console.log(`[jd] ask "${String(input).slice(0, 80)}" -> ${(last.links || []).length} enlace(s)`)
     return last
   }
 
