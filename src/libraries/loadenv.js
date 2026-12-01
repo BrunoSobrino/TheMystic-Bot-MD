@@ -39,6 +39,7 @@ function loadEnv() {
   const file = findEnvFile();
   if (!file) return;
   let loaded = 0;
+  let total = 0;
   try {
     const text = fs.readFileSync(file, 'utf8');
     for (const rawLine of text.split('\n')) {
@@ -53,7 +54,9 @@ function loadEnv() {
       if (value.length >= 2 && ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'")))) {
         value = value.slice(1, -1);
       }
-      if (!key || key in process.env) continue;
+      if (!key) continue;
+      total++;
+      if (key in process.env) continue;
       process.env[key] = value;
       loaded++;
     }
@@ -62,7 +65,9 @@ function loadEnv() {
     // siguen funcionando.
     return;
   }
-  if (loaded > 0) console.log(`[env] .env cargado (${loaded} variables).`);
+  // Se avisa siempre que se encontró el .env (aunque las variables ya
+  // estuvieran definidas en el panel y no se haya puesto ninguna nueva).
+  if (total > 0) console.log(`[env] .env cargado (${total} variables).`);
 }
 
 loadEnv();
