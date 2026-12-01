@@ -1,4 +1,8 @@
 process.env['NODE_TLS_REJECT_UNAUTHORIZED'] = '1';
+// Cargar .env (si existe) ANTES que todo: las variables del archivo quedan
+// disponibles para config.js, api.js y los plugins. Las variables del
+// panel / del sistema tienen prioridad sobre las del .env.
+import './src/libraries/loadenv.js';
 import './config.js';
 import './api.js';
 import { createRequire } from 'module';
