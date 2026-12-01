@@ -75,9 +75,7 @@ export const JD_ENDPOINTS = {
   removeLinks: '/linkgrabberv2/removeLinks',
   cleanupLinkgrabber: '/linkgrabberv2/cleanup',
   queryDownloads: '/downloadsV2/queryLinks',
-  queryDownloadPackages: '/downloadsV2/queryPackages',
-  startDownloads: '/downloadsV2/start',
-  stopDownloads: '/downloadsV2/stop'
+  queryDownloadPackages: '/downloadsV2/queryPackages'
 }
 
 export function loadConfig (env = process.env) {
@@ -320,7 +318,10 @@ export class JDownloaderClient {
         rid: Date.now(),
         apiVersion: 1
       })
-      await this.call(JD_ENDPOINTS.startDownloads, {})
+      // El API local de JD2 NO tiene /downloadsV2/start (DownloadsAPIV2 no
+      // define ningún método start/stop; por eso daba API_COMMAND_NOT_FOUND).
+      // No hace falta: al mover el enlace a descargas, el controlador de
+      // JD2 lo baja solo. Se pasa directo a esperar que termine.
       const deadline = Date.now() + this.config.downloadTimeoutMs
       while (Date.now() < deadline) {
         const downloads = await this.call(JD_ENDPOINTS.queryDownloads, {})
