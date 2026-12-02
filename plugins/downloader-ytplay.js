@@ -2,7 +2,7 @@ import fs from 'fs'
 import yts from 'yt-search'
 import { searchMusic, getAudioBuffer, getVideoBuffer, tagAudioMp3 } from '../src/libraries/ytmusic.js'
 import { generateWAMessageFromContent, prepareWAMessageMedia } from 'baileys'
-import { getBizNode } from '../src/libraries/biz-node.js'
+import { getBizAdditionalNodes } from '../src/libraries/biz-node.js'
 
 // Miniatura del video (YouTube ya la sirve en JPEG): se baja y se pasa tal
 // cual como jpegThumbnail. Sin sharp (no está instalado en el bot) y sin
@@ -76,8 +76,9 @@ let handler = async (m, { conn, args, text, usedPrefix, command }) => {
   // empresa está usando un servicio seguro de Meta para administrar este
   // chat" al llegar un mensaje con botones (mismo mecanismo que el fork
   // @dnuzi/baileys). El Baileys oficial no lo añade, se pasa como
-  // additionalNodes en relayMessage.
-  await conn.relayMessage(m.chat, msg.message, { messageId: msg.key.id, additionalNodes: [getBizNode(msg.message)] })
+  // additionalNodes en relayMessage. Solo sale UNA vez por chat (al
+  // iniciar el chat), no en cada mensaje con botones.
+  await conn.relayMessage(m.chat, msg.message, { messageId: msg.key.id, additionalNodes: getBizAdditionalNodes(m.chat, msg.message) })
 }
 
 // Al tocar un botón llega un buttonsResponseMessage con selectedButtonId.
