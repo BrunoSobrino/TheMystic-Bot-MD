@@ -37,6 +37,7 @@ import { toDataURL } from 'qrcode';
 import crypto from 'crypto';
 import chalk from 'chalk';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { connectSubBot, listSubBots, findSubBot, disconnectSubBot, deleteSubBot, sessionFolder, subbotEvents } from './src/libraries/subbot.js';
@@ -658,16 +659,39 @@ function connect(conn, PORT) {
 
   // URL del panel para el mensaje de WhatsApp: si hay una URL pública
   // (variable PANEL_URL, la que se pone en el hosting), se usa esa; si
-  // no, la local. El servidor no puede saber su dominio público solo
-  // (el dominio lo pone el proxy del hosting), así que sin PANEL_URL
-  // solo queda la local.
-  function panelUrl() {
-    const pub = (process.env.PANEL_URL || process.env.PUBLIC_URL || '').trim();
-    if (pub) return pub.replace(/\/+$/, '');
-    return `http://localhost:${PORT}`;
+  // no, se usa la IP del servidor (pública si hay internet, si no la
+  // local de la red) para que el enlace sí abra desde el celular en vez
+  // de salir localhost, que solo sirve en la propia máquina.
+  // IP local (LAN) de la máquina: la primera IPv4 no interna
+  function getLocalIP() {
+    for (const ifaces of Object.values(os.networkInterfaces())) {
+      for (const i of ifaces || []) {
+        if (i.family === 'IPv4' && !i.internal) return i.address;
+      }
+    }
+    return '127.0.0.1';
   }
 
-  server.listen(PORT, () => {
+  // IP pública real del servidor (necesita internet). Si falla, devuelve null
+  async function getPublicIP() {
+    try {
+      const res = await fetch('https://api.ipify.org?format=json', { signal: AbortSignal.timeout(5000) });
+      return (await res.json()).ip || null;
+    } catch {
+      return null;
+    }
+  }
+
+  // Construye la URL del panel: PANEL_URL/PUBLIC_URL manda si existe;
+  // si no, IP pública; si no, IP local
+  async function resolvePanelUrl() {
+    const pub = (process.env.PANEL_URL || process.env.PUBLIC_URL || '').trim();
+    if (pub) return pub.replace(/\/+$/, '');
+    const ip = (await getPublicIP()) || getLocalIP();
+    return `http://${ip}:${PORT}`;
+  }
+
+  server.listen(PORT, async () => {
     const { password, fromEnv } = getPassword();
     // Arranque limpio: el puerto y la contraseña ya no salen en la
     // consola. La contraseña se manda por WhatsApp al dueño principal
@@ -677,7 +701,7 @@ function connect(conn, PORT) {
     // main.js la manda y escribe la marca.
     global.panelPassword = fromEnv ? null : password;
     global.panelPasswordNotify = !fromEnv && !fs.existsSync(passwordSentFile());
-    global.panelUrl = panelUrl();
+    global.panelUrl = await resolvePanelUrl();
     logActivity('Panel web iniciado en el puerto ' + PORT + '.');
   });
 
