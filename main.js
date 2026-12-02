@@ -293,13 +293,14 @@ fs.watch(dirToWatchccc, (eventType, filename) => {
 // La primera conexión tras escanear el QR: WhatsApp manda un
 // restartRequired (515) justo después del primer emparejamiento para que
 // el cliente reconecte y la sesión quede finalizada. Es normal del
-// protocolo, no un error. Estas dos marcas viven fuera de
-// connectionUpdate para que sobrevivan entre eventos (antes
-// isFirstConnection era una variable local dentro de connectionUpdate y
-// el "ignorar en la primera conexión" nunca funcionaba: cada evento la
-// volvía a crear en '').
-let isFirstConnection = false;
-let hasConnectedOnce = false;
+// protocolo, no un error. OJO: el 515 llega ANTES del primer 'open'
+// (en la captura se ve "Reinicio necesario" antes de "Conectado
+// correctamente"), así que NO se puede marcar la primera conexión en el
+// handler de 'open'. Por eso esta marca vive fuera de connectionUpdate
+// y la rama del 515 la revisa directamente: si el bot todavía no ha
+// abierto ninguna conexión en este proceso (!hasOpenedOnce), el 515 es
+// parte del emparejamiento inicial y se reconecta en silencio.
+let hasOpenedOnce = false;
 
 async function connectionUpdate(update) {
   const { connection, lastDisconnect, isNewLogin } = update;
@@ -317,10 +318,7 @@ async function connectionUpdate(update) {
   }
   if (connection == 'open') {
     console.log(chalk.yellow('[　ℹ️　　] Conectado correctamente.'));
-    if (!hasConnectedOnce) {
-      isFirstConnection = true;
-      hasConnectedOnce = true;
-    }
+    hasOpenedOnce = true;
     if (!global.subBotsInitialized) {
       global.subBotsInitialized = true;
       try {
@@ -407,11 +405,11 @@ async function connectionUpdate(update) {
         conn.logger.error(`[ ⚠️ ] Conexion cerrada, por favor elimina la carpeta ${global.authFile} y escanea nuevamente.`);
       }
     } else if (reason === DisconnectReason.restartRequired) {
-      if (isFirstConnection) {
-        // Primera conexión: el servidor pide reiniciar para finalizar el
+      if (!hasOpenedOnce) {
+        // Primera conexión (el bot aún no ha abierto ninguna conexión en
+        // este proceso): el servidor pide reiniciar para finalizar el
         // emparejamiento. Es normal, no un error: se reconecta en
         // silencio, sin el aviso de "Reinicio necesario".
-        isFirstConnection = false;
         conn.logger.info(`[ ℹ️ ] Primera conexión: reconectando para completar la sesión...`);
         await global.reloadHandler(true).catch(console.error);
       } else {
