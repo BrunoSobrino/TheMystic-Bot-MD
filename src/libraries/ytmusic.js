@@ -7,19 +7,26 @@
 // autor, vistas, miniatura) y, si YouTube lo limita (429) o devuelve
 // vacío, 2º yt-dlp (ytsearch, con las cookies cuando existen). Solo
 // la DESCARGA cambia de opción.
-// Descarga: 1º Invidious (API JSON pública, sin auth ni captcha:
-// devuelve los enlaces directos de googlevideo, que se bajan con
-// un GET normal; el audio se pasa a MP3 con ffmpeg y el video se
-// arma uniendo video + audio con ffmpeg), 2º ab-downloader (el de
-// su web, MP3/MP4 listos en su CDN, que se bajan con un GET
-// normal), 3º youtube-dl-exec (yt-dlp, baja directo de YouTube)
-// y 4º @distube/ytdl-core (también directo de YouTube, con las
-// cookies de src/libraries/ytmusic.txt). Si una opción falla, se
-// pasa a la siguiente. Invidious depende de una sola instancia
-// pública (hoy yt.chocolatemoo53.com); si cae, la cadena sigue
-// con las demás opciones. Sin sesión, YouTube puede bloquear la
-// IP del panel y no devolver ni los formatos (por eso yt-dlp y
-// ytdl-core usan las cookies cuando existen).
+// Descarga: 1º proxy propio en Vercel (mystic-yt-proxy: el bot
+// solo habla con Vercel y Vercel le sirve el stream de YouTube
+// por InnerTube, sin que la IP del panel toque googlevideo; la
+// URL y la clave van en las variables del panel YT_PROXY_URL y
+// YT_PROXY_KEY, nunca en el repo; si no están configuradas, se
+// salta esta opción), 2º Invidious (API JSON pública, sin auth
+// ni captcha: devuelve los enlaces directos de googlevideo, que
+// se bajan con un GET normal; el audio se pasa a MP3 con ffmpeg
+// y el video se arma uniendo video + audio con ffmpeg), 3º
+// ab-downloader (el de su web, MP3/MP4 listos en su CDN, que se
+// bajan con un GET normal), 4º youtube-dl-exec (yt-dlp, baja
+// directo de YouTube) y 5º @distube/ytdl-core (también directo
+// de YouTube, con las cookies de src/libraries/ytmusic.txt). Si
+// una opción falla, se pasa a la siguiente. Invidious depende de
+// una sola instancia pública (hoy yt.chocolatemoo53.com) y esa
+// instancia bloquea las IPs de nube (la del panel y la de
+// Vercel); si cae, la cadena sigue con las demás opciones. Sin
+// sesión, YouTube puede bloquear la IP del panel y no devolver
+// ni los formatos (por eso yt-dlp y ytdl-core usan las cookies
+// cuando existen).
 //
 // El MP4 de ab-downloader es fragmentado (fMP4), así que se
 // reempaqueta con ffmpeg (+faststart) para que WhatsApp pueda
@@ -446,7 +453,36 @@ async function convertAudioToMp3(buffer, ext = 'm4a') {
     }
 }
 
-// Invidious (1ª opción): audio AAC bajado por el proxy de la
+// Proxy propio en Vercel (mystic-yt-proxy, 1ª opción): el bot
+// pide el stream a Vercel (que lo saca de YouTube por InnerTube)
+// y Vercel se lo sirve al momento, sin guardar nada. El video se
+// pide en dos partes (video y audio) y se une con ffmpeg local,
+// igual que con Invidious. La URL y la clave se leen de las
+// variables del panel (YT_PROXY_URL, YT_PROXY_KEY) y NUNCA van
+// en el repo; si falta la clave, lanza error y la cadena pasa a
+// Invidious (el bot funciona igual sin el proxy).
+async function getMediaBufferViaVercel(videoId, want) {
+    const base = (process.env.YT_PROXY_URL || 'https://mystic-yt-proxy.vercel.app').replace(/\/+$/, '');
+    const key = process.env.YT_PROXY_KEY;
+    if (!key) throw new Error('Proxy Vercel sin configurar (falta YT_PROXY_KEY)');
+    const q = `videoId=${videoId}&key=${encodeURIComponent(key)}`;
+    if (want === 'audio') {
+        const buffer = await downloadDirectFile(`${base}/api/yt?${q}&part=audio`, MAX_AUDIO_BYTES);
+        try {
+            const mp3 = await convertAudioToMp3(buffer, 'm4a');
+            return { buffer: mp3, mimeType: 'audio/mpeg', ext: 'mp3' };
+        } catch (e) {
+            console.log('❌ Conversión a MP3 (Vercel) falló, se manda el audio original:', e.message);
+            return { buffer, mimeType: 'audio/mp4', ext: 'm4a' };
+        }
+    }
+    const videoBuffer = await downloadDirectFile(`${base}/api/yt?${q}&part=video`, MAX_VIDEO_BYTES);
+    const audioBuffer = await downloadDirectFile(`${base}/api/yt?${q}&part=audio`, MAX_AUDIO_BYTES);
+    const buffer = await muxVideoAudio(videoBuffer, audioBuffer, 'm4a');
+    return { buffer, mimeType: 'video/mp4' };
+}
+
+// Invidious (2ª opción): audio AAC bajado por el proxy de la
 // instancia y convertido a MP3 con ffmpeg (para que tagAudioMp3
 // pueda etiquetar ID3 como con ab-downloader); si la conversión
 // falla, se manda el AAC tal cual (WhatsApp lo reproduce).
@@ -697,56 +733,72 @@ async function getMediaBufferViaYtDlp(videoId, want) {
 // convertido a MP3 con ffmpeg), 2º ab-downloader (MP3 de su CDN),
 // 3º yt-dlp y 4º ytdl-core (AAC/WebM directo de YouTube).
 // Devuelve { buffer, mimeType, ext }.
+// Audio listo para mandar. 1º proxy Vercel (stream por
+// InnerTube), 2º Invidious, 3º ab-downloader (MP3 de su CDN),
+// 4º yt-dlp y 5º ytdl-core (AAC/WebM directo de YouTube).
+// Devuelve { buffer, mimeType, ext }.
 export async function getAudioBuffer(videoId) {
     try {
-        return await getMediaBufferViaInvidious(videoId, 'audio');
+        return await getMediaBufferViaVercel(videoId, 'audio');
     } catch (e) {
-        console.log('❌ Invidious (audio) falló, 2ª opción ab-downloader:', e.message);
+        console.log('❌ Vercel (audio) falló, 2ª opción Invidious:', e.message);
         try {
-            const { buffer, mimeType, ext } = await getMediaBufferViaAbDownloader(videoId, 'audio');
-            return { buffer, mimeType, ext };
+            return await getMediaBufferViaInvidious(videoId, 'audio');
         } catch (e2) {
-            console.log('❌ ab-downloader (audio) falló, 3ª opción yt-dlp:', e2.message);
+            console.log('❌ Invidious (audio) falló, 3ª opción ab-downloader:', e2.message);
             try {
-                return await getMediaBufferViaYtDlp(videoId, 'audio');
+                const { buffer, mimeType, ext } = await getMediaBufferViaAbDownloader(videoId, 'audio');
+                return { buffer, mimeType, ext };
             } catch (e3) {
-                console.log('❌ yt-dlp (audio) falló, 4ª opción ytdl-core:', e3.message);
-                return getMediaBufferViaYtdl(videoId, 'audio');
+                console.log('❌ ab-downloader (audio) falló, 4ª opción yt-dlp:', e3.message);
+                try {
+                    return await getMediaBufferViaYtDlp(videoId, 'audio');
+                } catch (e4) {
+                    console.log('❌ yt-dlp (audio) falló, 5ª opción ytdl-core:', e4.message);
+                    return getMediaBufferViaYtdl(videoId, 'audio');
+                }
             }
         }
     }
 }
 
-// Video listo para mandar. 1º Invidious (video + audio unidos
-// con ffmpeg, ya con +faststart), 2º ab-downloader (MP4 de su
-// CDN, reempaquetado para que WhatsApp pueda buscar), 3º yt-dlp
-// (video + audio unidos por yt-dlp) y 4º ytdl-core (video + audio
-// unidos con ffmpeg, ya con +faststart).
+// Video listo para mandar. 1º proxy Vercel (video + audio por
+// separado, unidos con ffmpeg, ya con +faststart), 2º Invidious
+// (video + audio unidos con ffmpeg, ya con +faststart), 3º
+// ab-downloader (MP4 de su CDN, reempaquetado para que WhatsApp
+// pueda buscar), 4º yt-dlp (video + audio unidos por yt-dlp) y
+// 5º ytdl-core (video + audio unidos con ffmpeg, ya con
+// +faststart).
 // Devuelve { buffer, mimeType }.
 export async function getVideoBuffer(videoId) {
     try {
-        return await getMediaBufferViaInvidious(videoId, 'video');
+        return await getMediaBufferViaVercel(videoId, 'video');
     } catch (e) {
-        console.log('❌ Invidious (video) falló, 2ª opción ab-downloader:', e.message);
+        console.log('❌ Vercel (video) falló, 2ª opción Invidious:', e.message);
         try {
-            const { buffer } = await getMediaBufferViaAbDownloader(videoId, 'video');
-            return { buffer: await remuxMp4(buffer), mimeType: 'video/mp4' };
+            return await getMediaBufferViaInvidious(videoId, 'video');
         } catch (e2) {
-            console.log('❌ ab-downloader (video) falló, 3ª opción yt-dlp:', e2.message);
+            console.log('❌ Invidious (video) falló, 3ª opción ab-downloader:', e2.message);
             try {
-                return await getMediaBufferViaYtDlp(videoId, 'video');
+                const { buffer } = await getMediaBufferViaAbDownloader(videoId, 'video');
+                return { buffer: await remuxMp4(buffer), mimeType: 'video/mp4' };
             } catch (e3) {
-                console.log('❌ yt-dlp (video) falló, 4ª opción ytdl-core:', e3.message);
-                return getMediaBufferViaYtdl(videoId, 'video');
+                console.log('❌ ab-downloader (video) falló, 4ª opción yt-dlp:', e3.message);
+                try {
+                    return await getMediaBufferViaYtDlp(videoId, 'video');
+                } catch (e4) {
+                    console.log('❌ yt-dlp (video) falló, 5ª opción ytdl-core:', e4.message);
+                    return getMediaBufferViaYtdl(videoId, 'video');
+                }
             }
         }
     }
 }
 
 // Metadatos ID3 para el audio (título, artista, álbum, año, comentario y
-// portada). Solo el MP3 admite ID3 (Invidious y ab-downloader
-// devuelven MP3; el audio de yt-dlp/ytdl-core es AAC/WebM y se
-// devuelve sin etiquetar).
+// portada). Solo el MP3 admite ID3 (Vercel, Invidious y
+// ab-downloader devuelven MP3; el audio de yt-dlp/ytdl-core es
+// AAC/WebM y se devuelve sin etiquetar).
 // Si el buffer no es MP3, no hay título/artista o algo falla,
 // devuelve el buffer original sin tocar: nunca rompe la descarga.
 export async function tagAudioMp3(buffer, mimeType, meta = {}) {
