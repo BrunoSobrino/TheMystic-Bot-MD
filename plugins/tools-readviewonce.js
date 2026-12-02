@@ -58,6 +58,33 @@ async function downloadMedia(conn, body, type) {
   return buffer;
 }
 
+// Medio guardado al llegar por plugins/_viewonce-save.js
+// (./src/tmp/viewonce/<messageId>.<ext>). Es la vía que siempre
+// funciona: al llegar el view-once sí trae mediaKey/directPath.
+const SAVED_DIR = './src/tmp/viewonce';
+const SAVED_EXT = {jpg: 'image', mp4: 'video', ogg: 'audio', webp: 'sticker', bin: 'document'};
+function findSavedViewOnce(m) {
+  const qid = m.quoted?.key?.id;
+  if (!qid) return null;
+  for (const ext of Object.keys(SAVED_EXT)) {
+    const file = `${SAVED_DIR}/${qid}.${ext}`;
+    try {
+      if (!fs.existsSync(file)) continue;
+      const buffer = fs.readFileSync(file);
+      if (!buffer?.length) continue;
+      const kind = SAVED_EXT[ext];
+      const payload =
+        kind === 'image' ? {image: buffer, caption: ''} :
+        kind === 'video' ? {video: buffer, caption: '', mimetype: 'video/mp4'} :
+        kind === 'audio' ? {audio: buffer, mimetype: 'audio/ogg; codecs=opus', ptt: false} :
+        kind === 'sticker' ? {sticker: buffer} :
+        {document: buffer, mimetype: 'application/octet-stream', fileName: `viewonce-${qid}`};
+      return payload;
+    } catch {}
+  }
+  return null;
+}
+
 // Candidatos view-once, en orden: primero la copia citada (rápida) y
 // luego el mensaje original guardado por el bot. La cita de un view-once
 // no trae mediaKey/directPath, así que para medios solo sirve el
@@ -91,6 +118,11 @@ const handler = async (m, {conn, usedPrefix, command}) => {
   const tradutor = _translate.plugins.herramientas_readviewonce;
 
   if (!m.quoted) throw tradutor.texto1;
+
+  // Primero el medio guardado al llegar (plugins/_viewonce-save.js).
+  // Si está, se manda directo sin depender de la cita ni del store.
+  const saved = findSavedViewOnce(m);
+  if (saved) return conn.sendMessage(m.chat, saved, {quoted: m});
 
   const candidates = resolveViewOnceCandidates(m);
   if (!candidates.length) throw tradutor.texto2;
