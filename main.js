@@ -331,8 +331,8 @@ async function connectionUpdate(update) {
     // instalación del bot público): se manda UNA sola vez (marca en
     // web-password-sent.txt), en DOS partes: primero lo del panel (enlace
     // y contraseña) y después los datos sobre el desarrollador. Lleva el
-    // enlace del panel (global.panelUrl, que es localhost si no se puso
-    // PANEL_URL) primero y la contraseña después. Se espera 15 s antes de
+    // enlace del panel (global.panelUrl, que es la IP del servidor si no
+    // se puso PANEL_URL) primero y la contraseña después. Se espera 15 s antes de
     // enviarlo (y 3 s entre las dos partes): si se manda justo al
     // conectar, WhatsApp lo puede marcar como automatizado y el número
     // corre riesgo de soporte/baneo. Solo al dueño principal: la
