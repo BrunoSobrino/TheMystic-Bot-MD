@@ -12,7 +12,7 @@
 
 import fs from 'fs'
 import { generateWAMessageFromContent, prepareWAMessageMedia } from 'baileys'
-import { getBizNode } from '../src/libraries/biz-node.js'
+import { getBizAdditionalNodes } from '../src/libraries/biz-node.js'
 
 // Número limpio para mostrar: quita el dominio y el sufijo LID (:5).
 // Sin esto, un JID LID (5219833079450:5@lid) se muestra como @5219833079450:5.
@@ -873,7 +873,8 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
             }, { userJid: conn.user.id });
             // Nodo `biz`: nota "servicio seguro de Meta" al llegar el
             // mensaje con botones (mismo mecanismo que el fork @dnuzi/baileys).
-            await conn.relayMessage(id, msg.message, { messageId: msg.key.id, additionalNodes: [getBizNode(msg.message)] });
+            // Solo sale una vez por chat, no en cada mensaje con botones.
+            await conn.relayMessage(id, msg.message, { messageId: msg.key.id, additionalNodes: getBizAdditionalNodes(id, msg.message) });
         }
 
         // Botao simples sem imagem
