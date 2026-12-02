@@ -2,6 +2,7 @@
 // By @BrunoSobrino
 import axios from 'axios';
 import fs from 'fs';
+import { buttonsEnabled } from '../src/libraries/device-detect.js';
 const { proto, generateWAMessageFromContent, generateWAMessageContent } = (await import("baileys"));
 
 let handler = async (message, { conn, text }) => {
@@ -17,6 +18,21 @@ let handler = async (message, { conn, text }) => {
         let searchResults = response.resultado;
         if (searchResults.length === 0) throw new Error(tradutor.texto3);
         let selectedResults = getRandomElements(searchResults, Math.min(searchResults.length, 10));
+
+        // Botones desactivados (interruptor global): texto plano con los
+        // enlaces escritos. Sin bajar los vídeos, que solo se usan para el
+        // carrusel de botones.
+        if (!buttonsEnabled()) {
+            const lines = [`${tradutor.texto7}${text}`, ''];
+            selectedResults.forEach((r, i) => {
+                lines.push(`${i + 1}. ${r.description || tradutor.texto6}`);
+                lines.push(`${r.videoUrl}`);
+                lines.push('');
+            });
+            await conn.sendMessage(message.chat, { delete: processingMsg.key });
+            await conn.sendMessage(message.chat, { text: lines.join('\n').trim() }, { quoted: message });
+            return;
+        }
         
         const BATCH_SIZE = 2;
         const RETRY_ATTEMPTS = 2;

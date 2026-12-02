@@ -19,6 +19,7 @@ import {
 } from "url";
 import store from "./store.js";
 import { createFakeQuoted } from "./fake-messages.js";
+import { buttonsEnabled } from "./buttons-config.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -41,6 +42,70 @@ const {
     prepareWAMessageMedia,
     WA_DEFAULT_EPHEMERAL,
 } = await import("baileys");
+
+// Convierte los mensajes con botones a texto plano (interruptor global
+// desactivado). Cada mensaje es [text, footer, buffer, buttons, copy, urls, list]:
+//   buttons: [[etiqueta, id]] (quick_reply) -> "• etiqueta: responde con\n id"
+//   copy: texto/número (o [código])         -> "📋 código"
+//   urls: [[etiqueta, url]] (cta_url)       -> "• etiqueta: url"
+//   list: [[título, secciones]] (single_select) -> título y filas "• título: responde con\n id"
+// Es una función pura (solo depende de su argumento), así se puede probar aislada.
+// El `buffer` (imagen/vídeo) no se manda en el fallback: el texto plano con las
+// opciones escritas es lo que tiene que llegar en todos los dispositivos.
+function renderButtonMessagesAsText(messages) {
+  const parts = [];
+  for (const msg of (Array.isArray(messages) ? messages : [])) {
+    if (!Array.isArray(msg)) continue;
+    const [text = '', footer = '', _buffer, buttons, copy, urls, list] = msg;
+    const lines = [];
+    if (text) lines.push(String(text));
+    if (footer) lines.push(String(footer));
+    if (Array.isArray(buttons)) {
+      for (const btn of buttons) {
+        if (!Array.isArray(btn)) continue;
+        const [label, id] = btn;
+        if (label !== undefined && id !== undefined) lines.push(`• ${label}: responde con\n${id}`);
+        else if (label !== undefined) lines.push(`• ${label}`);
+      }
+    }
+    const copies = Array.isArray(copy) ? copy : (copy !== undefined && copy !== null && copy !== '' ? [copy] : []);
+    for (const c of copies) {
+      const code = Array.isArray(c) ? c[0] : c;
+      if (code !== undefined && code !== null && code !== '') lines.push(`📋 ${code}`);
+    }
+    if (Array.isArray(urls)) {
+      for (const u of urls) {
+        if (!Array.isArray(u)) continue;
+        const [label, url] = u;
+        if (url) lines.push(`• ${label || url}: ${url}`);
+        else if (label) lines.push(`• ${label}`);
+      }
+    }
+    if (Array.isArray(list)) {
+      for (const l of list) {
+        if (!Array.isArray(l)) continue;
+        const [title, sections] = l;
+        if (title) lines.push(String(title));
+        if (Array.isArray(sections)) {
+          for (const sec of sections) {
+            if (!sec || typeof sec !== 'object') continue;
+            if (sec.title) lines.push(String(sec.title));
+            if (Array.isArray(sec.rows)) {
+              for (const row of sec.rows) {
+                if (!row || typeof row !== 'object') continue;
+                const desc = row.description ? ` — ${row.description}` : '';
+                if (row.id !== undefined) lines.push(`• ${row.title || row.id}${desc}: responde con\n${row.id}`);
+                else if (row.title) lines.push(`• ${row.title}${desc}`);
+              }
+            }
+          }
+        }
+      }
+    }
+    if (lines.length) parts.push(lines.join('\n'));
+  }
+  return parts.join('\n\n');
+}
 
 export function makeWASocket(connectionOptions, options = {}) {
     /**
@@ -536,6 +601,16 @@ END:VCARD
 
         sendButtonMessages: {
             async value(jid, messages, quoted, options) {
+                // Botones desactivados (interruptor global): mandar todo como
+                // texto plano con las opciones escritas, en vez del
+                // interactiveMessage. Mismo patrón que usan los plugins.
+                if (!buttonsEnabled()) {
+                    const text = renderButtonMessagesAsText(messages);
+                    if (text) {
+                        await conn.sendMessage(jid, { text }, { quoted, ...options });
+                    }
+                    return;
+                }
                 messages.length > 1 ?
                     await conn.sendCarousel(jid, messages, quoted, options) :
                     await conn.sendNCarousel(jid, ...messages[0], quoted, options);
