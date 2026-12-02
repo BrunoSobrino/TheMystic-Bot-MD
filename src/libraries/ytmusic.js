@@ -329,10 +329,18 @@ async function downloadDirectFile(url, maxBytes = MAX_VIDEO_BYTES) {
 // api.invidious.io); la lista está para añadir más sin tocar la
 // lógica. Los `formatStreams` combinados suelen venir vacíos,
 // así que solo se usan los `adaptiveFormats`.
+// La descarga NO va directa a googlevideo: YouTube puede
+// responder 403 a la IP del panel (la marca como bot). Se baja
+// por el proxy de la propia instancia
+// (`/latest_version?id=<id>&itag=<itag>&local=true`), que es la
+// que descarga de YouTube y sirve el archivo; si el proxy falla,
+// se reintenta con la URL directa del formato.
 const INVIDIOUS_INSTANCES = ['https://yt.chocolatemoo53.com'];
 
 // Pide los formatos adaptativos de un video a la primera
-// instancia que responda con formatos usables.
+// instancia que responda con formatos usables. Devuelve los
+// formatos y la base que respondió (el proxy de descarga se
+// construye sobre esa misma instancia).
 async function fetchInvidiousFormats(videoId) {
     let lastErr;
     for (const base of INVIDIOUS_INSTANCES) {
@@ -345,12 +353,30 @@ async function fetchInvidiousFormats(videoId) {
             const data = await res.json();
             const formats = Array.isArray(data?.adaptiveFormats) ? data.adaptiveFormats : [];
             if (!formats.length) throw new Error('Invidious sin formatos');
-            return formats;
+            return { formats, base };
         } catch (e) {
             lastErr = e;
         }
     }
     throw lastErr || new Error('Invidious sin respuesta');
+}
+
+// Baja un formato de Invidious por el proxy de la instancia
+// (`/latest_version?...&local=true`): la instancia descarga de
+// YouTube y sirve el archivo, así el panel nunca toca
+// googlevideo directamente (YouTube puede devolver 403 a su
+// IP). Si el proxy falla o el formato no trae itag, se reintenta
+// con la URL directa del formato.
+async function downloadInvidiousFormat(base, videoId, format, maxBytes) {
+    const itag = format?.itag;
+    if (itag) {
+        try {
+            return await downloadDirectFile(`${base}/latest_version?id=${videoId}&itag=${itag}&local=true`, maxBytes);
+        } catch (e) {
+            console.log(`❌ Proxy Invidious (itag ${itag}) falló, reintento con URL directa:`, e.message);
+        }
+    }
+    return downloadDirectFile(format.url, maxBytes);
 }
 
 // Altura en px desde qualityLabel ('720p' -> 720). Los
@@ -420,17 +446,20 @@ async function convertAudioToMp3(buffer, ext = 'm4a') {
     }
 }
 
-// Invidious (1ª opción): audio AAC de googlevideo convertido a
-// MP3 con ffmpeg (para que tagAudioMp3 pueda etiquetar ID3 como
-// con ab-downloader); si la conversión falla, se manda el AAC
-// tal cual (WhatsApp lo reproduce). Video: mejor solo-video MP4
-// hasta 720p + mejor solo-audio, unidos con ffmpeg.
+// Invidious (1ª opción): audio AAC bajado por el proxy de la
+// instancia y convertido a MP3 con ffmpeg (para que tagAudioMp3
+// pueda etiquetar ID3 como con ab-downloader); si la conversión
+// falla, se manda el AAC tal cual (WhatsApp lo reproduce).
+// Video: mejor solo-video MP4 hasta 720p + mejor solo-audio,
+// unidos con ffmpeg. Si el proxy falla, se reintenta con la URL
+// directa de googlevideo; si ambas fallan, la cadena pasa a
+// ab-downloader.
 async function getMediaBufferViaInvidious(videoId, want) {
-    const formats = await fetchInvidiousFormats(videoId);
+    const { formats, base } = await fetchInvidiousFormats(videoId);
     if (want === 'audio') {
         const format = pickInvidiousAudio(formats);
         if (!format?.url) throw new Error('Invidious sin formato de audio');
-        const buffer = await downloadDirectFile(format.url, MAX_AUDIO_BYTES);
+        const buffer = await downloadInvidiousFormat(base, videoId, format, MAX_AUDIO_BYTES);
         const ext = (format.type || '').includes('audio/mp4') ? 'm4a' : 'webm';
         try {
             const mp3 = await convertAudioToMp3(buffer, ext);
@@ -444,8 +473,8 @@ async function getMediaBufferViaInvidious(videoId, want) {
     if (!videoFormat?.url) throw new Error('Invidious sin formato de video hasta 720p');
     const audioFormat = pickInvidiousAudio(formats);
     if (!audioFormat?.url) throw new Error('Invidious sin formato de audio para el video');
-    const videoBuffer = await downloadDirectFile(videoFormat.url, MAX_VIDEO_BYTES);
-    const audioBuffer = await downloadDirectFile(audioFormat.url, MAX_AUDIO_BYTES);
+    const videoBuffer = await downloadInvidiousFormat(base, videoId, videoFormat, MAX_VIDEO_BYTES);
+    const audioBuffer = await downloadInvidiousFormat(base, videoId, audioFormat, MAX_AUDIO_BYTES);
     const audioExt = (audioFormat.type || '').includes('audio/mp4') ? 'm4a' : 'webm';
     const buffer = await muxVideoAudio(videoBuffer, audioBuffer, audioExt);
     return { buffer, mimeType: 'video/mp4' };
