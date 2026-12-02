@@ -40,6 +40,23 @@ function markChatSeen(chatId) {
   } catch {}
 }
 
+// Quita un chat del registro de "ya vio la nota". Se usa al enviar la
+// bienvenida de main.js: el registro se llenó con los botones (que ya no
+// llevan biz), y la bienvenida es ahora el primer mensaje con biz, así
+// que el chat debe contar como "no visto" para que la nota salga ahí.
+// Sin esto, getBizAdditionalNodes devolvería [] y la bienvenida no
+// llevaría la nota de Meta.
+export function resetBizNotice(chatId) {
+  if (!chatId) return;
+  const seen = loadSeenChats();
+  if (!seen.delete(chatId)) return;
+  try {
+    const data = {};
+    for (const id of seen) data[id] = true;
+    fs.writeFileSync(STORE_PATH, JSON.stringify(data));
+  } catch {}
+}
+
 // Devuelve [nodo biz] solo la primera vez por chat; [] en las siguientes.
 // Así la nota de Meta sale una sola vez al iniciar el chat, no en cada botón.
 export function getBizAdditionalNodes(chatId, message) {

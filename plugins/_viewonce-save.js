@@ -7,6 +7,14 @@
 // Los archivos van a ./src/tmp/viewonce/<messageId>.<ext> y se borran
 // los de más de 24 h para no llenar el disco. No manda ningún mensaje,
 // solo guarda en silencio; el usuario lo revela con .rvo.
+//
+// Reescritura de la detección (2026-12-02): el guardado al llegar no
+// dejaba el archivo y .rvo fallaba con "[rvo] sin archivo guardado"
+// aunque el panel ya corría el código nuevo. La detección anterior solo
+// deshacía los envoltorios conocidos en el primer nivel; ahora el medio
+// view-once se busca a cualquier profundidad del mensaje (por el flag
+// `viewOnce: true` o dentro de un envoltorio viewOnce*) y la descarga
+// prueba primero downloadContentFromMessage y luego conn.downloadM.
 import fs from 'fs';
 import path from 'path';
 import { downloadContentFromMessage } from 'baileys';
@@ -15,9 +23,6 @@ const DIR = './src/tmp/viewonce';
 const MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24 h
 
 const VIEW_ONCE_WRAPPERS = ['viewOnceMessage', 'viewOnceMessageV2', 'viewOnceMessageV2Extension'];
-// Envoltorios que también hay que atravesar para llegar al medio: un
-// view-once puede venir dentro de un mensaje efímero.
-const EXTRA_WRAPPERS = ['ephemeralMessage', 'documentWithCaptionMessage'];
 const MEDIA_TYPES = {
   imageMessage: 'jpg',
   videoMessage: 'mp4',
@@ -26,25 +31,29 @@ const MEDIA_TYPES = {
   stickerMessage: 'webp',
 };
 
-// Desenvuelve viewOnce/ephemeral y dice si el mensaje era view-once
-// (por envoltorio o por el flag `viewOnce: true` del propio medio).
-function unwrapViewOnce(message) {
-  let content = message;
-  let sawViewOnce = false;
-  for (let depth = 0; content && typeof content === 'object' && depth < 8; depth++) {
-    const key = Object.keys(content).find((k) => VIEW_ONCE_WRAPPERS.includes(k) || EXTRA_WRAPPERS.includes(k));
-    if (!key) break;
-    if (VIEW_ONCE_WRAPPERS.includes(key)) sawViewOnce = true;
-    content = content[key]?.message;
+// Busca el medio de un view-once a cualquier profundidad del mensaje.
+// Devuelve { body, type, ext } o null. Un medio solo cuenta si viene
+// dentro de un envoltorio viewOnce* o si trae el flag `viewOnce: true`;
+// así un medio normal (aunque esté anidado) nunca se guarda. No se
+// desciende dentro de messageContextInfo/contextInfo (ahí vive la cita,
+// que puede traer otro medio que no es el de este mensaje) ni dentro de
+// buffers (mediaKey, fileSha256).
+function findViewOnceMedia(node, depth = 0, inViewOnce = false) {
+  if (!node || typeof node !== 'object' || depth > 10) return null;
+  if (Buffer.isBuffer(node) || node instanceof Uint8Array) return null;
+  for (const key of Object.keys(node)) {
+    if (key === 'messageContextInfo' || key === 'contextInfo') continue;
+    const child = node[key];
+    if (!child || typeof child !== 'object') continue;
+    if (Buffer.isBuffer(child) || child instanceof Uint8Array) continue;
+    if (MEDIA_TYPES[key] && (inViewOnce || child.viewOnce === true)) {
+      return { body: child, type: key, ext: MEDIA_TYPES[key] };
+    }
+    const next = inViewOnce || VIEW_ONCE_WRAPPERS.includes(key);
+    const found = findViewOnceMedia(child, depth + 1, next);
+    if (found) return found;
   }
-  return { content, sawViewOnce };
-}
-
-function pickMedia(content) {
-  if (!content || typeof content !== 'object') return null;
-  const type = Object.keys(content).find((k) => MEDIA_TYPES[k]);
-  if (!type) return null;
-  return { type, body: content[type] };
+  return null;
 }
 
 function cleanup() {
@@ -60,36 +69,44 @@ function cleanup() {
   } catch {}
 }
 
-export async function before(m) {
+async function downloadMedia(conn, body, type) {
+  const mediaType = type.replace('Message', '');
+  // Vía 1: downloadContentFromMessage directo sobre el medio.
+  try {
+    const stream = await downloadContentFromMessage(body, mediaType);
+    let buffer = Buffer.from([]);
+    for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
+    if (buffer?.length) return buffer;
+  } catch {}
+  // Vía 2: el helper del bot (conn.downloadM), que resuelve el medio
+  // desde el mensaje y a veces funciona cuando la vía directa no.
+  try {
+    if (typeof conn?.downloadM === 'function') {
+      const buffer = await conn.downloadM(body, mediaType);
+      if (buffer?.length) return buffer;
+    }
+  } catch {}
+  return null;
+}
+
+export async function before(m, { conn } = {}) {
   try {
     if (!m?.message || m.messageStubType) return;
-    const { content, sawViewOnce } = unwrapViewOnce(m.message);
-    const media = pickMedia(content);
-    if (!media) return;
-    const { type, body } = media;
-    // Solo se guarda si es view-once (por envoltorio o por el flag del
-    // medio). Sin esto, un medio efímero normal también se guardaría.
-    if (!sawViewOnce && body?.viewOnce !== true) return;
-    if (!(body?.directPath || body?.url)) {
-      console.log(`[viewonce-save] ${m.key?.id || '?'} sin directPath/url, no se puede descargar al llegar`);
-      return;
-    }
+    const found = findViewOnceMedia(m.message);
+    if (!found) return;
+    const { body, type, ext } = found;
     const id = m.key?.id;
     if (!id) return;
-    const ext = MEDIA_TYPES[type];
+    if (!(body?.directPath || body?.url)) {
+      console.log(`[viewonce-save] ${id} es view-once (${type}) pero sin directPath/url, no se puede descargar al llegar`);
+      return;
+    }
     const file = path.join(DIR, `${id}.${ext}`);
     if (fs.existsSync(file)) return;
     fs.mkdirSync(DIR, { recursive: true });
-    let buffer = Buffer.from([]);
-    try {
-      const stream = await downloadContentFromMessage(body, type.replace('Message', ''));
-      for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
-    } catch (e) {
-      console.log(`[viewonce-save] no se pudo descargar ${id}:`, e?.message || e);
-      return;
-    }
+    const buffer = await downloadMedia(conn, body, type);
     if (!buffer?.length) {
-      console.log(`[viewonce-save] descarga vacía para ${id}`);
+      console.log(`[viewonce-save] no se pudo descargar el view-once ${id} (${type}) al llegar`);
       return;
     }
     fs.writeFileSync(file, buffer);

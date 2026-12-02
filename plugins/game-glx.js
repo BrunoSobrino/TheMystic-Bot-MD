@@ -12,7 +12,6 @@
 
 import fs from 'fs'
 import { generateWAMessageFromContent, prepareWAMessageMedia } from 'baileys'
-import { getBizAdditionalNodes } from '../src/libraries/biz-node.js'
 import { supportsButtons } from '../src/libraries/device-detect.js'
 
 // Número limpio para mostrar: quita el dominio y el sufijo LID (:5).
@@ -890,10 +889,8 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                     },
                 },
             }, { userJid: conn.user.id });
-            // Nodo `biz`: nota "servicio seguro de Meta" al llegar el
-            // mensaje con botones (mismo mecanismo que el fork @dnuzi/baileys).
-            // Solo sale una vez por chat, no en cada mensaje con botones.
-            await conn.relayMessage(id, msg.message, { messageId: msg.key.id, additionalNodes: getBizAdditionalNodes(id, msg.message) });
+            // Sin nodo `biz`: la nota de Meta va solo en la bienvenida de main.js.
+            await conn.relayMessage(id, msg.message, { messageId: msg.key.id });
         }
 
         // Botao simples sem imagem

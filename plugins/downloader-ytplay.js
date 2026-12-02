@@ -2,7 +2,6 @@ import fs from 'fs'
 import yts from 'yt-search'
 import { searchMusic, getAudioBuffer, getVideoBuffer, tagAudioMp3 } from '../src/libraries/ytmusic.js'
 import { generateWAMessageFromContent, prepareWAMessageMedia } from 'baileys'
-import { getBizAdditionalNodes } from '../src/libraries/biz-node.js'
 import { supportsButtons } from '../src/libraries/device-detect.js'
 
 // Miniatura del video (YouTube ya la sirve en JPEG): se baja y se pasa tal
@@ -89,13 +88,10 @@ let handler = async (m, { conn, args, text, usedPrefix, command }) => {
       }
     }
   }, { quoted: m, userJid: conn.user.id })
-  // Nodo `biz`: hace que WhatsApp muestre la nota "Actualmente, esta
-  // empresa está usando un servicio seguro de Meta para administrar este
-  // chat" al llegar un mensaje con botones (mismo mecanismo que el fork
-  // @dnuzi/baileys). El Baileys oficial no lo añade, se pasa como
-  // additionalNodes en relayMessage. Solo sale UNA vez por chat (al
-  // iniciar el chat), no en cada mensaje con botones.
-  await conn.relayMessage(m.chat, msg.message, { messageId: msg.key.id, additionalNodes: getBizAdditionalNodes(m.chat, msg.message) })
+  // Sin nodo `biz`: la nota de "chat seguro de Meta" ya no va en los
+  // botones (salía solo la primera vez y el primer mensaje con botones
+  // a veces ni se mostraba). Ahora va solo en la bienvenida de main.js.
+  await conn.relayMessage(m.chat, msg.message, { messageId: msg.key.id })
 }
 
 // Al tocar un botón llega un buttonsResponseMessage con selectedButtonId.
