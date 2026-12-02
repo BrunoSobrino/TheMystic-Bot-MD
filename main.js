@@ -30,7 +30,7 @@ import { clearTmp, deleteCoreFiles, shouldLogError, clockString } from './src/li
 // en la consola para que el arranque sea limpio; se guardan aquí y el
 // panel web los muestra y los gestiona.
 if (!Array.isArray(global.startupNotices)) global.startupNotices = [];
-const { DisconnectReason, useMultiFileAuthState, fetchLatestBaileysVersion, fetchLatestWaWebVersion, makeCacheableSignalKeyStore, jidNormalizedUser } = await import("baileys");
+const { DisconnectReason, useMultiFileAuthState, fetchLatestBaileysVersion, fetchLatestWaWebVersion, makeCacheableSignalKeyStore, jidNormalizedUser, Button } = await import("baileys");
 // Baileys 7 ya no exporta PHONENUMBER_MCC: lista local de prefijos telefónicos
 // internacionales (códigos de país E.164) para validar el número antes de pedir
 // el código de emparejamiento. Solo se usan las claves, como antes.
@@ -347,16 +347,24 @@ async function connectionUpdate(update) {
         const WELCOME_PART_DELAY_MS = 3000;
         setTimeout(async () => {
           try {
-            // Parte 1: el panel (enlace y contraseña). Se manda como
-            // texto plano con sendMessage, igual que la Parte 2: el nodo
-            // `biz` solo es válido en mensajes interactivos (botones o
-            // listas); en un texto plano WhatsApp descarta el mensaje en
-            // silencio y la clave nunca llega. Por eso la nota segura de
-            // Meta no puede salir aquí: solo aparece en mensajes con
-            // botones. La prioridad es que la clave llegue.
+            // Parte 1: el panel (enlace y contraseña) como mensaje con
+            // botón para copiar la clave. El botón `cta_copy` es un mensaje
+            // interactivo, así que el nodo `biz` sí es válido ahí (lo añade
+            // el propio `Button.send()` de Baileys2027) y la nota segura de
+            // Meta puede salir. El texto lleva el enlace y la clave visibles
+            // por si el botón no se muestra. Si el botón falla, se manda el
+            // texto plano para que la clave sí llegue.
             const ownerJid = ownerNumber + '@s.whatsapp.net';
             const part1Text = `🔮 *¡Gracias por usar TheMystic-Bot-MD!*\n\nEste mensaje se envía automáticamente porque acabas de conectar tu bot. No te asustes, no es un error. 👋\n\n📌 *¿Para qué sirve el panel?*\nEl panel es la página web desde donde controlas tu bot: puedes ver si está conectado, cambiar sus ajustes y gestionar tus sub-bots. Para entrar necesitas el enlace y tu contraseña.${panelUrl ? `\n\n🌐 *Panel:*\n${panelUrl}` : ''}\n\n🔐 *Contraseña del panel:*\n*${panelPassword}*\n\nGuárdala bien y no la compartas con nadie, porque da control total del panel. Puedes cambiarla desde el panel, en la sección Contraseña.`;
-            await conn.sendMessage(ownerJid, { text: part1Text });
+            try {
+              await new Button(conn)
+                .setBody(part1Text)
+                .copy('📋 Copiar contraseña', panelPassword)
+                .send(ownerJid);
+            } catch (e) {
+              // Si el botón falla, manda el texto plano para que la clave sí llegue.
+              await conn.sendMessage(ownerJid, { text: part1Text });
+            }
             // Pequeña pausa entre las dos partes para no mandarlas pegadas.
             await new Promise((resolve) => setTimeout(resolve, WELCOME_PART_DELAY_MS));
             // Parte 2: datos sobre el desarrollador.
