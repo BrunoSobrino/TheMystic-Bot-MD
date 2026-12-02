@@ -261,6 +261,16 @@ function connect(conn, PORT) {
     res.sendFile(path.join(__dirname, 'views', 'dashboard.css'));
   });
 
+  app.get('/login-pc.jpg', (req, res) => {
+    res.set('Cache-Control', 'no-cache');
+    res.sendFile(path.join(__dirname, 'views', 'login-pc.jpg'));
+  });
+
+  app.get('/login-mobile.jpg', (req, res) => {
+    res.set('Cache-Control', 'no-cache');
+    res.sendFile(path.join(__dirname, 'views', 'login-mobile.jpg'));
+  });
+
   // ---- API ----
   // Estado de un sub-bot a partir de cómo se cerró su conexión.
   function statusFromClosedKind(kind) {
