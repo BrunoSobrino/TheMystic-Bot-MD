@@ -1,6 +1,6 @@
 import fs from 'fs';
 import { prepareWAMessageMedia, generateWAMessageFromContent, getDevice } from "baileys";
-import { getBizNode } from '../src/libraries/biz-node.js';
+import { getBizAdditionalNodes } from '../src/libraries/biz-node.js';
 
 const handler = async (m, {conn, args}) => {
   const datas = global
@@ -49,8 +49,9 @@ const handler = async (m, {conn, args}) => {
             }
         }, { userJid: conn.user.jid, quoted: m})
       // Nodo `biz`: nota "servicio seguro de Meta" al llegar el mensaje
-      // con botones (mismo mecanismo que el fork @dnuzi/baileys).
-      conn.relayMessage(m.chat, msg.message, { messageId: msg.key.id, additionalNodes: [getBizNode(msg.message)] });
+      // con botones (mismo mecanismo que el fork @dnuzi/baileys). Solo
+      // sale una vez por chat, no en cada mensaje con botones.
+      conn.relayMessage(m.chat, msg.message, { messageId: msg.key.id, additionalNodes: getBizAdditionalNodes(m.chat, msg.message) });
     } else {
         conn.reply(m.chat, 'https://chat.whatsapp.com/' + await conn.groupInviteCode(group), m, {
            contextInfo: {externalAdReply: {mediaUrl: null, mediaType: 1, description: null,

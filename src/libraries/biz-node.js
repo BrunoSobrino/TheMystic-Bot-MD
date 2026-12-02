@@ -5,8 +5,50 @@
 // está usando un servicio seguro de Meta para administrar este chat" al
 // llegar un mensaje con botones. El Baileys oficial NO lo añade, así que
 // lo ponemos nosotros: se pasa como `additionalNodes` en relayMessage.
-// Uso: conn.relayMessage(jid, msg.message, { messageId: msg.key.id, additionalNodes: [getBizNode(msg.message)] })
+//
+// La nota NO va en cada mensaje con botones: como lo hace WhatsApp de
+// forma natural, sale solo UNA vez por chat (al iniciar el chat). Por eso
+// `getBizAdditionalNodes(chatId, mensaje)` devuelve el nodo solo la
+// primera vez que el bot manda botones a ese chat y después devuelve [].
+// Los chats que ya vieron la nota se guardan en ./src/assets/biz-notice.json.
+// Uso: conn.relayMessage(jid, msg.message, { messageId: msg.key.id, additionalNodes: getBizAdditionalNodes(jid, msg.message) })
 import { randomBytes } from 'crypto';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const STORE_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'biz-notice.json');
+
+let seenChats = null;
+function loadSeenChats() {
+  if (seenChats) return seenChats;
+  seenChats = new Set();
+  try {
+    const data = JSON.parse(fs.readFileSync(STORE_PATH, 'utf8'));
+    for (const chatId of Object.keys(data || {})) seenChats.add(chatId);
+  } catch {}
+  return seenChats;
+}
+function markChatSeen(chatId) {
+  const seen = loadSeenChats();
+  seen.add(chatId);
+  try {
+    fs.mkdirSync(path.dirname(STORE_PATH), { recursive: true });
+    const data = {};
+    for (const id of seen) data[id] = true;
+    fs.writeFileSync(STORE_PATH, JSON.stringify(data));
+  } catch {}
+}
+
+// Devuelve [nodo biz] solo la primera vez por chat; [] en las siguientes.
+// Así la nota de Meta sale una sola vez al iniciar el chat, no en cada botón.
+export function getBizAdditionalNodes(chatId, message) {
+  if (!chatId) return [getBizNode(message)];
+  const seen = loadSeenChats();
+  if (seen.has(chatId)) return [];
+  markChatSeen(chatId);
+  return [getBizNode(message)];
+}
 
 const FLOWS_MAP = {
   mpm: true,
