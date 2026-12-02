@@ -840,6 +840,22 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
             }
         }
 
+        // Tras crear un grupo, Baileys puede reventar al mandar el primer
+        // mensaje (TypeError: Cannot read properties of undefined (reading
+        // 'map') en messages-send.js) porque la metadata del grupo recién
+        // creado aún no trae `participants`. Se espera a que la metadata
+        // esté lista (con reintentos) antes de mandar nada al grupo.
+        async function esperarGrupoListo(groupId, intentos = 10, esperaMs = 1000) {
+            for (let n = 0; n < intentos; n++) {
+                try {
+                    const meta = await conn.groupMetadata(groupId);
+                    if (meta && Array.isArray(meta.participants) && meta.participants.length > 0) return true;
+                } catch {}
+                await new Promise(r => setTimeout(r, esperaMs));
+            }
+            return false;
+        }
+
         async function criarGrupo() {
             /*Esta Função Cria um grupo para cada planeta cadastrado no database do glx. Para realizar esta opeção tem algumas condições para ser seguidas
             1) Só ira criar o grupo se a consulta ao id no database retornar null
@@ -891,7 +907,10 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                     global.db.data.chats[group.id].welcome = false; // Desativando Welcome dos grupos
                     db.planetas[planetas[i]].id = group.id // Define o id do planeta como o id do grupo recem criado.
                     fs.writeFileSync('./src/assets/glx/db/database.json', JSON.stringify(db, null, 2)); // Use null, 2 para indentação
-                    conn.sendMessage(group.id, { text: `${tradutor.texto81[0]}${group.id}${tradutor.texto81[1]}` }) //  Envia uma mensagem ao grupoSS
+                    // Esperar a que la metadata del grupo traiga participantes
+                    // antes de mandar el primer mensaje (si no, Baileys revienta).
+                    await esperarGrupoListo(group.id);
+                    await conn.sendMessage(group.id, { text: `${tradutor.texto81[0]}${group.id}${tradutor.texto81[1]}` }).catch(() => {}) //  Envia uma mensagem ao grupoSS
 
                     console.log(`Criado grupo para ${nomePlaneta} com ID: ${group.id}`);
 
@@ -899,7 +918,7 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
 
                     if (erroAdmin === true) {
                         // Mensagem para o novo grupo, caso houver erro de admin nos grupos antigos
-                        conn.sendMessage(group.id, { text: tradutor.texto82 })
+                        await conn.sendMessage(group.id, { text: tradutor.texto82 }).catch(() => {})
 
                     }
                     for (let i = 0; i < habitantesPlaneta.length; i++) {
