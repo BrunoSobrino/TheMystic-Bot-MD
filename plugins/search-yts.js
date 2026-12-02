@@ -9,9 +9,10 @@
  * https://github.com/BrunoSobrino
 
 */
-import { prepareWAMessageMedia, generateWAMessageFromContent, getDevice } from "baileys"
+import { prepareWAMessageMedia, generateWAMessageFromContent } from "baileys"
 import { searchMusicList } from '../src/libraries/ytmusic.js';
 import { getBizAdditionalNodes } from '../src/libraries/biz-node.js';
+import { supportsButtons } from '../src/libraries/device-detect.js';
 import fs from 'fs';
 
 const handler = async (m, { conn, text, usedPrefix: prefijo }) => {
@@ -19,11 +20,16 @@ const handler = async (m, { conn, text, usedPrefix: prefijo }) => {
     const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje;
     const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`));
     const traductor = _translate.plugins.buscador_yts;
-    const device = await getDevice(m.key.id);
 
   if (!text) throw `⚠️ *${traductor.texto1}*`;
 
-  if (device !== 'desktop' || device !== 'web') {
+  // BUG: la condición era `device !== 'desktop' || device !== 'web'`,
+  // que siempre es verdadera (un dispositivo no puede ser los dos a la
+  // vez), así que la rama de texto plano nunca se ejecutaba. Además no
+  // contemplaba iOS, donde los botones tampoco se ven. Ahora se usa el
+  // helper: botones solo en Android, texto plano en iOS/Web/escritorio
+  // y cuando no se puede detectar el dispositivo.
+  if (supportsButtons(m)) {
 
   const videos = await searchMusicList(text, 'videos', 20);
   if (!videos || !videos.length) return m.reply(traductor.texto3)
@@ -97,7 +103,10 @@ const handler = async (m, { conn, text, usedPrefix: prefijo }) => {
 ↳ 👁 *_${traductor.texto2[3]}_* ${v.views}`;
     }
   }).filter((v) => v).join('\n\n◦◦◦◦◦◦◦◦◦◦◦◦◦◦◦◦◦◦◦◦◦◦◦◦◦◦◦◦◦◦\n\n');
-  conn.sendFile(m.chat, tes[0].thumbnail, 'error.jpg', teks.trim(), m);
+  // En texto plano se listan los videos y se indica cómo bajarlos: los
+  // botones usaban `.ytmp3 <url>` (audio) y `.ytmp4 <url>` (video).
+  const opciones = `\n\n*${tradutor.texto5}:*\n🎵 ${tradutor.texto6[0]}: ${prefijo}ytmp3 <url>\n🎬 ${tradutor.texto6[1]}: ${prefijo}ytmp4 <url>`;
+  conn.sendFile(m.chat, tes[0].thumbnail, 'error.jpg', (teks.trim() + opciones), m);
   }
 };
 handler.help = ['ytsearch <texto>'];

@@ -15,6 +15,9 @@ const DIR = './src/tmp/viewonce';
 const MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24 h
 
 const VIEW_ONCE_WRAPPERS = ['viewOnceMessage', 'viewOnceMessageV2', 'viewOnceMessageV2Extension'];
+// Envoltorios que también hay que atravesar para llegar al medio: un
+// view-once puede venir dentro de un mensaje efímero.
+const EXTRA_WRAPPERS = ['ephemeralMessage', 'documentWithCaptionMessage'];
 const MEDIA_TYPES = {
   imageMessage: 'jpg',
   videoMessage: 'mp4',
@@ -23,14 +26,18 @@ const MEDIA_TYPES = {
   stickerMessage: 'webp',
 };
 
+// Desenvuelve viewOnce/ephemeral y dice si el mensaje era view-once
+// (por envoltorio o por el flag `viewOnce: true` del propio medio).
 function unwrapViewOnce(message) {
   let content = message;
+  let sawViewOnce = false;
   for (let depth = 0; content && typeof content === 'object' && depth < 8; depth++) {
-    const key = Object.keys(content).find((k) => VIEW_ONCE_WRAPPERS.includes(k));
+    const key = Object.keys(content).find((k) => VIEW_ONCE_WRAPPERS.includes(k) || EXTRA_WRAPPERS.includes(k));
     if (!key) break;
+    if (VIEW_ONCE_WRAPPERS.includes(key)) sawViewOnce = true;
     content = content[key]?.message;
   }
-  return content;
+  return { content, sawViewOnce };
 }
 
 function pickMedia(content) {
@@ -56,11 +63,17 @@ function cleanup() {
 export async function before(m) {
   try {
     if (!m?.message || m.messageStubType) return;
-    const content = unwrapViewOnce(m.message);
+    const { content, sawViewOnce } = unwrapViewOnce(m.message);
     const media = pickMedia(content);
     if (!media) return;
     const { type, body } = media;
-    if (!(body?.directPath || body?.url)) return;
+    // Solo se guarda si es view-once (por envoltorio o por el flag del
+    // medio). Sin esto, un medio efímero normal también se guardaría.
+    if (!sawViewOnce && body?.viewOnce !== true) return;
+    if (!(body?.directPath || body?.url)) {
+      console.log(`[viewonce-save] ${m.key?.id || '?'} sin directPath/url, no se puede descargar al llegar`);
+      return;
+    }
     const id = m.key?.id;
     if (!id) return;
     const ext = MEDIA_TYPES[type];
@@ -71,11 +84,18 @@ export async function before(m) {
     try {
       const stream = await downloadContentFromMessage(body, type.replace('Message', ''));
       for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
-    } catch {
+    } catch (e) {
+      console.log(`[viewonce-save] no se pudo descargar ${id}:`, e?.message || e);
       return;
     }
-    if (!buffer?.length) return;
+    if (!buffer?.length) {
+      console.log(`[viewonce-save] descarga vacía para ${id}`);
+      return;
+    }
     fs.writeFileSync(file, buffer);
+    console.log(`[viewonce-save] guardado ${id}.${ext} (${buffer.length} bytes)`);
     cleanup();
-  } catch {}
+  } catch (e) {
+    console.log('[viewonce-save] error:', e?.message || e);
+  }
 }

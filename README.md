@@ -1,7 +1,7 @@
 <p align="center">
  <img width="180px" src="https://i.ibb.co/Qn1W6cP/image.png" align="center"/>
  <h2 align="center">TheMystic-Bot-MD</h2>
- <p align="center">DEPRECATED | PROYECTO DESACTUALIZADO.</p>
+ <p align="center">v2.0 2027 · Baileys2027</p>
  <p align="center">Un bot para la plataforma de WhatsApp automatizado, basado especialmente en Node.js, que permite realizar múltiples funciones y personalizaciones en la plataforma.</p>
 </p>
 
@@ -27,7 +27,7 @@
 </p>
 
 <p align="center">
-  <a href="https://api.whatsapp.com/send?phone=+5219992843881&text=&text=.menu">Demostración</a>
+  <a href="https://api.whatsapp.com/send?phone=5219999960767&text=.menu">Demostración</a>
   ·
   <a href="https://github.com/BrunoSobrino/TheMystic-Bot-MD/issues/new?assignees=&labels=Bug">Reportar un error</a>
   ·
@@ -134,12 +134,13 @@
  <summary><b>:paperclip: Enlaces Importantes</b></summary>
 
 - [Sitio web](https://cafirexos.com/)
-- [Área de clientes](https://cafirexos.com/clientarea.php)
+- [Portal de facturación](https://billing.cafirexos.com)
 - [Panel de control](https://panel.cafirexos.com)
-- [Base de conocimientos](https://cafirexos.com/knowledgebase)
-- [Estado de los servicios](https://estado.cafirexos.com)
+- [Centro de ayuda](https://help.cafirexos.com)
+- [Estado de infraestructura](https://status.cafirexos.com)
 - [Canal de WhatsApp](https://links.cafirexos.com/whatsapp/canal)
-- [Soporte](https://cafirexos.com/contactenos)
+- [WhatsApp +504 3335-8771](https://wa.me/50433358771)
+- [Otros medios](https://cafirexos.com/contacto)
 
 </details>
 
@@ -187,7 +188,6 @@ En este espacio podrás encontrar diversas **comunidades de asistencia** donde p
 | Plataforma | Tipo | Idioma | Enlace |
 | --- | --- | --- |--- |
 | WhatsApp | Canal | Español | [¡Únete aquí!](https://whatsapp.com/channel/0029Vaein6eInlqIsCXpDs3y) |
-| WhatsApp | Grupo | Español | [¡Únete aquí!](https://chat.whatsapp.com/HJnmHGjQG1w3kcgFcuPclo) |
 
 </table>
 
