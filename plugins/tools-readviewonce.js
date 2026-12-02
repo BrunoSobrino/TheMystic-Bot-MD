@@ -21,6 +21,7 @@
 
 import fs from 'fs';
 import {extractMessageContent, downloadContentFromMessage} from 'baileys';
+import store from '../src/libraries/store.js';
 
 const VIEW_ONCE_WRAPPERS = ['viewOnceMessage', 'viewOnceMessageV2', 'viewOnceMessageV2Extension'];
 
@@ -105,6 +106,17 @@ function resolveViewOnceCandidates(m) {
   const sources = [];
   const rawQuoted = m.msg?.contextInfo?.quotedMessage;
   if (rawQuoted) sources.push(rawQuoted);
+  // El original tal como llegó, del store en memoria
+  // (src/libraries/store.js): ahí sí trae mediaKey/directPath. Se busca
+  // por ID en todos los chats porque el JID del chat puede venir como LID
+  // o como PN según el dispositivo. Sin esto, el único "original" que se
+  // encontraba era el que devuelve conn.loadMessage (getQuotedObj), que
+  // busca en conn.chats y devuelve la COPIA citada, sin claves.
+  try {
+    const qid = m.quoted?.id || m.msg?.contextInfo?.stanzaId;
+    const stored = qid && store.loadMessage(qid);
+    if (stored?.message) sources.push(stored.message);
+  } catch {}
   try {
     const orig = m.getQuotedObj?.();
     if (orig?.message) sources.push(orig.message);
