@@ -3,7 +3,6 @@
 // en global.db, se lee desde su JSON en ./src/assets/glx/data/jugadores/.
 import fs from 'fs';
 import { generateWAMessageFromContent } from 'baileys';
-import { getBizAdditionalNodes } from '../src/libraries/biz-node.js';
 import { supportsButtons } from '../src/libraries/device-detect.js';
 
 const GLX_JUGADORES_DIR = './src/assets/glx/data/jugadores';
@@ -122,10 +121,8 @@ export async function before(m, { conn }) {
                     },
                 },
             }, { userJid: conn.user.id });
-            // Nodo `biz`: nota "servicio seguro de Meta" al llegar el
-            // mensaje con botones (mismo mecanismo que el fork @dnuzi/baileys).
-            // Solo sale una vez por chat, no en cada mensaje con botones.
-            await conn.relayMessage(m.sender, msg.message, { messageId: msg.key.id, additionalNodes: getBizAdditionalNodes(m.sender, msg.message) });
+            // Sin nodo `biz`: la nota de Meta va solo en la bienvenida de main.js.
+            await conn.relayMessage(m.sender, msg.message, { messageId: msg.key.id });
             break
         }
     }
