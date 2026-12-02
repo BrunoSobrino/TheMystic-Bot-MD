@@ -57,29 +57,15 @@ const handler = async (m, { conn, usedPrefix }) => {
   ${tradutor.texto1[18]} ${antiPrivate ? "activado" : "desactivado"}
   ${tradutor.texto1[19]} ${antiCall ? "activado" : "desactivado"}
   ${tradutor.texto1[20]} ${modejadibot ? "activado" : "desactivado"}`.trim();
-  // Antes se mandaba como documento falso (una URL de GitHub como
-  // "documento", con mimetype aleatorio y fileLength inventado): en varios
-  // dispositivos no se veía nada. Ahora es un mensaje de texto normal con
-  // la misma tarjeta de vista previa (externalAdReply).
+  // La tarjeta externalAdReply hacía que el mensaje no se viera en el
+  // lado del receptor (el bot sí lo veía enviado): primero por la
+  // miniatura imagen1 (menu.png, 1.5 MB en PNG) y después por la propia
+  // tarjeta. Se manda texto plano con el enlace al final, que sí se ve
+  // en todos los dispositivos.
   const Message = {
-    text: info,
-    contextInfo: {
-      forwardingScore: 200,
-      isForwarded: true,
-      externalAdReply: {
-        // La tarjeta decía ser un video (mediaType 2) con vista previa de PDF
-        // y una miniatura que es una imagen fija: en el lado del receptor el
-        // mensaje no se veía (el bot sí lo veía enviado). Ahora es una vista
-        // previa de enlace normal: imagen + título + enlace.
-        mediaType: 1,
-        title: "The Mystic - Bot",
-        body: tradutor.texto2,
-        thumbnail: imagen1,
-        sourceUrl: "https://github.com/BrunoSobrino/TheMystic-Bot-MD",
-      },
-    },
+    text: `${info}\n\nhttps://github.com/BrunoSobrino/TheMystic-Bot-MD`,
   };
-  conn.sendMessage(m.chat, Message, { quoted: m });
+  await conn.sendMessage(m.chat, Message, { quoted: m }).catch((e) => console.error('[estado] no se pudo enviar:', e?.message || e));
 };
 
 handler.command = /^(ping|info|status|estado|infobot)$/i;
