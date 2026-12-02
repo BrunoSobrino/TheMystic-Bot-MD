@@ -19,6 +19,7 @@
  * conn.loadMessage sobre el store) y se descarga desde ahí.
  */
 
+import fs from 'fs';
 import {extractMessageContent, downloadContentFromMessage} from 'baileys';
 
 const VIEW_ONCE_WRAPPERS = ['viewOnceMessage', 'viewOnceMessageV2', 'viewOnceMessageV2Extension'];
@@ -64,7 +65,14 @@ async function downloadMedia(conn, body, type) {
 const SAVED_DIR = './src/tmp/viewonce';
 const SAVED_EXT = {jpg: 'image', mp4: 'video', ogg: 'audio', webp: 'sticker', bin: 'document'};
 function findSavedViewOnce(m) {
-  const qid = m.quoted?.key?.id;
+  // BUG (PR #531): se buscaba `m.quoted?.key?.id`, pero el objeto
+  // `quoted` que construye simple.js NO tiene `key` (tiene `id`,
+  // `vM`, `download`...), así que el ID siempre era undefined y el
+  // archivo guardado nunca se encontraba: .rvo caía siempre a la
+  // ruta vieja (cita sin claves) y fallaba con texto3. El ID del
+  // mensaje citado es `m.quoted.id` (= contextInfo.stanzaId, el mismo
+  // ID con el que _viewonce-save.js guarda el archivo al llegar).
+  const qid = m.quoted?.id || m.quoted?.key?.id || m.msg?.contextInfo?.stanzaId || null;
   if (!qid) return null;
   for (const ext of Object.keys(SAVED_EXT)) {
     const file = `${SAVED_DIR}/${qid}.${ext}`;
@@ -82,6 +90,10 @@ function findSavedViewOnce(m) {
       return payload;
     } catch {}
   }
+  // Hay cita pero no hay archivo guardado: el guardado al llegar no
+  // dejó el medio (o es un view-once anterior al reinicio). Se loguea
+  // para diagnosticarlo desde la consola del panel.
+  console.log(`[rvo] sin archivo guardado para el citado ${qid} (revisa que _viewonce-save esté guardando al llegar)`);
   return null;
 }
 

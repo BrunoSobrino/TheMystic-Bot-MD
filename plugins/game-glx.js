@@ -13,6 +13,7 @@
 import fs from 'fs'
 import { generateWAMessageFromContent, prepareWAMessageMedia } from 'baileys'
 import { getBizAdditionalNodes } from '../src/libraries/biz-node.js'
+import { supportsButtons } from '../src/libraries/device-detect.js'
 
 // Número limpio para mostrar: quita el dominio y el sufijo LID (:5).
 // Sin esto, un JID LID (5219833079450:5@lid) se muestra como @5219833079450:5.
@@ -843,6 +844,24 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
         // Mismo patrón que search-yts / group-link. Si la imagen no existe
         // o no carga, se manda sin imagen en vez de reventar.
         async function enviarInteractivo(id, texto, footer, imagePath, botones) {
+            // En iOS, Web y escritorio los botones no se ven: se manda el
+            // mismo texto plano con las opciones escritas. El usuario
+            // responde con el ID del botón (game-glx-buttons lo atiende
+            // igual que el toque). El destinatario siempre es m.sender,
+            // así que el dispositivo se detecta desde `m`.
+            if (!supportsButtons(m)) {
+                const opciones = (botones || []).map(([displayText, buttonId]) => `\u2022 ${displayText} \u2014 responde con ${buttonId}`).join('\n');
+                const plain = `${texto}\n\n${footer}\n\n${opciones}`;
+                if (imagePath) {
+                    try {
+                        const buf = fs.readFileSync(imagePath);
+                        await conn.sendMessage(id, { image: buf, caption: plain });
+                        return;
+                    } catch {}
+                }
+                await conn.sendMessage(id, { text: plain });
+                return;
+            }
             let media = null;
             if (imagePath) {
                 try {

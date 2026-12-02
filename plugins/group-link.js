@@ -1,5 +1,6 @@
 import fs from 'fs';
-import { prepareWAMessageMedia, generateWAMessageFromContent, getDevice } from "baileys";
+import { prepareWAMessageMedia, generateWAMessageFromContent } from "baileys";
+import { supportsButtons } from '../src/libraries/device-detect.js';
 import { getBizAdditionalNodes } from '../src/libraries/biz-node.js';
 
 const handler = async (m, {conn, args}) => {
@@ -15,9 +16,13 @@ const handler = async (m, {conn, args}) => {
       ppgc = 'https://i.ibb.co/RBx5SQC/avatar-group-large-v2.png'
   }  
   const ppgcbuff = await conn.getFile(ppgc)    
-  const device = await getDevice(m.key.id);
+
     
-    if (device !== 'desktop' || device !== 'web') {
+    // BUG: la condición era `device !== 'desktop' || device !== 'web'`,
+    // que siempre es verdadera, así que la rama de texto plano nunca se
+    // ejecutaba. Además no contemplaba iOS. Ahora: botones solo en
+    // Android, texto plano en iOS/Web/escritorio o si no se detecta.
+    if (supportsButtons(m)) {
         const linkcode = await conn.groupInviteCode(m.chat)
         var messa = await prepareWAMessageMedia({ image: ppgcbuff.data}, { upload: conn.waUploadToServer })
         let msg = generateWAMessageFromContent(m.chat, {
@@ -53,15 +58,12 @@ const handler = async (m, {conn, args}) => {
       // sale una vez por chat, no en cada mensaje con botones.
       conn.relayMessage(m.chat, msg.message, { messageId: msg.key.id, additionalNodes: getBizAdditionalNodes(m.chat, msg.message) });
     } else {
-        conn.reply(m.chat, 'https://chat.whatsapp.com/' + await conn.groupInviteCode(group), m, {
-           contextInfo: {externalAdReply: {mediaUrl: null, mediaType: 1, description: null,
-           title: tradutor.texto1[0],
-           body: '𝚃𝚑𝚎 𝙼𝚢𝚜𝚝𝚒𝚌 - 𝙱𝚘𝚝',
-           previewType: 0, thumbnail: fs.readFileSync('./src/assets/images/menu/languages/es/menu.png'),
-           sourceUrl: `https://github.com/BrunoSobrino/TheMystic-Bot-MD`}
-           }
-        }
-      );  
+        // Texto plano con el enlace del grupo. Dos bugs aquí: usaba la
+        // variable `group` (indefinida, reventaba) y un externalAdReply
+        // cuya tarjeta hace que el mensaje no se vea en el receptor
+        // (mismo problema que /host en el PR #534). Texto plano y listo.
+        const linkcode = await conn.groupInviteCode(m.chat);
+        await conn.reply(m.chat, 'https://chat.whatsapp.com/' + linkcode, m);
    }
 };
 handler.help = ['link'];
