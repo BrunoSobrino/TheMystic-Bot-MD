@@ -38,8 +38,6 @@ function findEnvFile() {
 function loadEnv() {
   const file = findEnvFile();
   if (!file) return;
-  let loaded = 0;
-  let total = 0;
   try {
     const text = fs.readFileSync(file, 'utf8');
     for (const rawLine of text.split('\n')) {
@@ -55,19 +53,14 @@ function loadEnv() {
         value = value.slice(1, -1);
       }
       if (!key) continue;
-      total++;
       if (key in process.env) continue;
       process.env[key] = value;
-      loaded++;
     }
   } catch (e) {
     // .env ilegible: no se rompe el arranque, las variables del panel
     // siguen funcionando.
     return;
   }
-  // Se avisa siempre que se encontró el .env (aunque las variables ya
-  // estuvieran definidas en el panel y no se haya puesto ninguna nueva).
-  if (total > 0) console.log(`[env] .env cargado (${total} variables).`);
 }
 
 loadEnv();

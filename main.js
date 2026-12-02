@@ -145,7 +145,6 @@ let version = await fetchLatestWaVersion();
 if (!version) {
   throw new Error('No se pudo obtener una versión ACTUAL de WhatsApp Web (fetchLatestWaWebVersion/fetchLatestBaileysVersion). Revisa tu conexión e inténtalo de nuevo; conectar con una versión vieja provoca 405/loggedOut.');
 }
-console.log(`[ ℹ️ ] Versión de WhatsApp Web: ${version.join('.')}`);
 let phoneNumber = global.botnumber || process.argv.find(arg => arg.startsWith('--phone='))?.split('=')[1];
 const methodCodeQR = process.argv.includes('--method=qr');
 const methodCode = !!phoneNumber || process.argv.includes('--method=code');
