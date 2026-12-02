@@ -2,6 +2,7 @@ import fs from 'fs'
 import yts from 'yt-search'
 import { searchMusic, getAudioBuffer, getVideoBuffer, tagAudioMp3 } from '../src/libraries/ytmusic.js'
 import { generateWAMessageFromContent, prepareWAMessageMedia } from 'baileys'
+import { getBizNode } from '../src/libraries/biz-node.js'
 
 // Miniatura del video (YouTube ya la sirve en JPEG): se baja y se pasa tal
 // cual como jpegThumbnail. Sin sharp (no está instalado en el bot) y sin
@@ -71,7 +72,12 @@ let handler = async (m, { conn, args, text, usedPrefix, command }) => {
       }
     }
   }, { quoted: m, userJid: conn.user.id })
-  await conn.relayMessage(m.chat, msg.message, { messageId: msg.key.id })
+  // Nodo `biz`: hace que WhatsApp muestre la nota "Actualmente, esta
+  // empresa está usando un servicio seguro de Meta para administrar este
+  // chat" al llegar un mensaje con botones (mismo mecanismo que el fork
+  // @dnuzi/baileys). El Baileys oficial no lo añade, se pasa como
+  // additionalNodes en relayMessage.
+  await conn.relayMessage(m.chat, msg.message, { messageId: msg.key.id, additionalNodes: [getBizNode(msg.message)] })
 }
 
 // Al tocar un botón llega un buttonsResponseMessage con selectedButtonId.
