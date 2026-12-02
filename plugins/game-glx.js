@@ -1,5 +1,14 @@
 // GALAXIA GAME UNDER DEVELOPMENT -- Launching soon...
 // By https://github.com/jeffersonalionco
+//
+// REESCRITURA SIN GRUPOS (2026-12-02): el juego ya NO crea grupos de
+// WhatsApp. Antes, cada planeta tenía un grupo que se creaba en cada uso
+// de .glx y eso llenaba de grupos y ponía el número en riesgo de baneo. Ahora todo vive en JSONs en ./src/assets/glx/data/:
+//   - planetas.json: el mundo (planetas, naves, itens, niveles, registros)
+//   - jugadores/<sender>.json: un JSON por jugador con su perfil completo
+// El juego corre en el chat donde se usa .glx (m.chat / m.sender).
+// `data.perfil.casa.id` y `data.perfil.localizacao.id` ya NO guardan un
+// id de grupo: guardan el nombre clave del planeta ('terra'/'megatron').
 
 import fs from 'fs'
 import { generateWAMessageFromContent, prepareWAMessageMedia } from 'baileys'
@@ -9,12 +18,356 @@ import { generateWAMessageFromContent, prepareWAMessageMedia } from 'baileys'
 const num = (j) => String(j ?? '').split('@')[0].split(':')[0];
 const sameUser = (a, b) => { const n = num(a); return n !== '' && n === num(b); };
 
+// ---------------------------------------------------------------------------
+// Capa de almacenamiento GLX (sin grupos, sin global.db)
+// ---------------------------------------------------------------------------
+const GLX_DATA_DIR = './src/assets/glx/data';
+const GLX_MUNDO_PATH = './src/assets/glx/data/planetas.json';
+const GLX_JUGADORES_DIR = './src/assets/glx/data/jugadores';
+
+// Plantilla del mundo (igual que ./src/assets/glx/data/planetas.json).
+// Se usa solo si planetas.json no existe (instalación nueva).
+const MUNDO_TEMPLATE = {
+  "user_cadastrado": {
+    "lista": [],
+    "username": []
+  },
+  "repositorio": {
+    "atualizado": []
+  },
+  "notificacao": {
+    "status": false,
+    "msg": [
+      "*NOTIFICACIÓN DE CAMBIOS*\n\n1) Correcciones en el comando glx viajar\n\n2) Se creó un proceso de Notificación para usuarios del juego\n\n3) Corrección en el archivo Template, para nuevas funciones"
+    ]
+  },
+  "planetas": {
+    "terra": {
+      "idpelonome": "terra",
+      "nomeplaneta": "🌎 Terra",
+      "imgPerfil": "./src/assets/glx/terra.jpg",
+      "poder": 11000,
+      "habitantes": [],
+      "posicaoOcupadas": [],
+      "colonias": {
+        "colonia1": {
+          "id": 1,
+          "nome": "Colonia Capital",
+          "posicaoOcupadas": [],
+          "habitantes": [],
+          "visitantes": [],
+          "localizacao": {
+            "x": 700,
+            "y": 190
+          }
+        },
+        "colonia2": {
+          "id": 2,
+          "nome": "Colonia Capital 222",
+          "posicaoOcupadas": [],
+          "habitantes": [],
+          "visitantes": [],
+          "localizacao": {
+            "x": 210,
+            "y": 130
+          }
+        },
+        "colonia3": {
+          "id": 2,
+          "nome": "Colonia Capital 3",
+          "posicaoOcupadas": [],
+          "habitantes": [],
+          "visitantes": [],
+          "localizacao": {
+            "x": 580,
+            "y": 380
+          }
+        }
+      }
+    },
+    "megatron": {
+      "idpelonome": "megatron",
+      "nomeplaneta": "🌗 Megatron ",
+      "imgPerfil": "./src/assets/glx/megatron.jpg",
+      "poder": 13000,
+      "habitantes": [],
+      "posicaoOcupadas": [],
+      "colonias": {
+        "colonia1": {
+          "id": 1,
+          "nome": "Colonia Capital",
+          "posicaoOcupadas": [],
+          "habitantes": [],
+          "visitantes": [],
+          "localizacao": {
+            "x": 700,
+            "y": 190
+          }
+        }
+      }
+    }
+  },
+  "naves": {
+    "n1": {
+      "id": "n1",
+      "nome": "N1 - Homuy",
+      "velocidade": 10,
+      "xp": 298,
+      "poder": 1000,
+      "valor": 1000
+    },
+    "n2": {
+      "id": "n2",
+      "nome": "N2 - Hercules",
+      "velocidade": 23,
+      "xp": 360,
+      "poder": 1856,
+      "valor": 2321
+    },
+    "n3": {
+      "id": "n3",
+      "nome": "N3 - Flexx",
+      "velocidade": 10,
+      "xp": 600,
+      "poder": 1856,
+      "valor": 1900
+    }
+  },
+  "itens": {
+    "mineracao": {
+      "madeira": {
+        "tempoMineracao": 11000,
+        "quantidadeMinerado": 4,
+        "valorVenda": 7.2,
+        "poder": 5
+      },
+      "ferro": {
+        "tempoMineracao": 13000,
+        "quantidadeMinerado": 2,
+        "valorVenda": 9.78,
+        "poder": 6
+      },
+      "diamante": {
+        "tempoMineracao": 17000,
+        "quantidadeMinerado": 1,
+        "valorVenda": 15.67,
+        "poder": 8
+      },
+      "esmeralda": {
+        "tempoMineracao": 19000,
+        "quantidadeMinerado": 2,
+        "valorVenda": 14.5,
+        "poder": 10
+      },
+      "carvao": {
+        "tempoMineracao": 10000,
+        "quantidadeMinerado": 6,
+        "valorVenda": 5.56,
+        "poder": 4
+      },
+      "ouro": {
+        "tempoMineracao": 19000,
+        "quantidadeMinerado": 1,
+        "valorVenda": 17.9,
+        "poder": 14
+      },
+      "quartzo": {
+        "tempoMineracao": 15000,
+        "quantidadeMinerado": 1,
+        "valorVenda": 14.32,
+        "poder": 14
+      }
+    }
+  },
+  "api": {
+    "niveis": {
+      "nivel1": {
+        "id": 1,
+        "nome": "Recruta Espacial",
+        "totalXp": 1000
+      },
+      "nivel2": {
+        "id": 2,
+        "nome": "Explorador Galáctico",
+        "totalXp": 2000
+      },
+      "nivel3": {
+        "id": 3,
+        "nome": "Piloto Estelar",
+        "totalXp": 4000
+      },
+      "nivel4": {
+        "id": 4,
+        "nome": "Comandante Intergaláctico",
+        "totalXp": 7659
+      },
+      "nivel5": {
+        "id": 5,
+        "nome": "Herói dos Planetas",
+        "totalXp": 13569
+      },
+      "nivel6": {
+        "id": 6,
+        "nome": "Guardião da Galáxia",
+        "totalXp": 25005
+      },
+      "nivel7": {
+        "id": 7,
+        "nome": "Mestre dos Cosmos",
+        "totalXp": 29000
+      },
+      "nivel8": {
+        "id": 8,
+        "nome": "Conquistador do Universo",
+        "totalXp": 45091
+      },
+      "nivel9": {
+        "id": 9,
+        "nome": "Lendário Viajante Estelar",
+        "totalXp": 52012
+      },
+      "nivel10": {
+        "id": 10,
+        "nome": "Imperador Galáctico",
+        "totalXp": 70299
+      }
+    }
+  }
+};
+
+// Plantilla del jugador (igual que `gameGalaxy` en constants.js).
+const JUGADOR_TEMPLATE = {
+  status: false,
+  notificacao: { recebidas: [] },
+  perfil: {
+    xp: 112,
+    nivel: { nome: 'Iniciante', id: 0, proximoNivel: 1 },
+    poder: 500,
+    minerando: false,
+    nome: null,
+    username: null,
+    id: null, // Id do Jogador
+    idioma: 'pt-br',
+    casa: {
+      id: null, // nombre clave del planeta casa ('terra'/'megatron'), antes era el id del grupo
+      planeta: null,
+      idpelonome: 'terra',
+      colonia: { id: 1, nome: null, habitante: false, posicao: { x: 0, y: 0 } }
+    },
+    carteira: { currency: 'BRL', saldo: 1500 },
+    localizacao: {
+      status: false,
+      nomeplaneta: null,
+      id: null, // nombre clave del planeta donde está, antes era el id del grupo
+      idpelonome: null,
+      viajando: false,
+      posicao: { x: 0, y: 0 }
+    },
+    nave: { status: false, id: null, nome: null, velocidade: null, poder: null, valor: null },
+    bolsa: {
+      itens: { madeira: 1, ferro: 1, diamante: 1, esmeralda: 2, carvao: 1, ouro: 1, quartzo: 1 },
+      naves: { status: false, compradas: [] }
+    },
+    ataque: {
+      data: { hora: 0, contagem: 0 },
+      sendoAtacado: { status: false, atacante: null },
+      forcaAtaque: { ataque: 10 }
+    },
+    defesa: { forca: 200, ataque: 30 }
+  }
+};
+
+// Nombre de archivo seguro para el JSON del jugador.
+function sanearNombreArchivo(id) {
+  return String(id ?? '').replace(/[^A-Za-z0-9]/g, '_');
+}
+function rutaJugador(sender) {
+  return `${GLX_JUGADORES_DIR}/${sanearNombreArchivo(sender)}.json`;
+}
+
+// Candado simple en memoria: las escrituras al mismo archivo se
+// encolan (una promesa tras otra) para no pisarse entre sí.
+// La escritura en sí es atómica: se escribe a <archivo>.tmp y se
+// renombra, así el archivo nunca queda a medias aunque el proceso
+// muera en medio de la escritura.
+const colasEscritura = new Map();
+function escribirAtomico(path, obj) {
+  const texto = JSON.stringify(obj, null, 2);
+  const anterior = colasEscritura.get(path) || Promise.resolve();
+  const siguiente = anterior.catch(() => {}).then(() => {
+    const tmp = path + '.tmp';
+    fs.writeFileSync(tmp, texto);
+    fs.renameSync(tmp, path);
+  });
+  colasEscritura.set(path, siguiente);
+  siguiente.catch(() => {}).finally(() => {
+    if (colasEscritura.get(path) === siguiente) colasEscritura.delete(path);
+  });
+  return siguiente;
+}
+
+// Asegura que existen la carpeta data/, planetas.json y jugadores/.
+function asegurarDatos() {
+  try { fs.mkdirSync(GLX_JUGADORES_DIR, { recursive: true }); } catch {}
+  if (!fs.existsSync(GLX_MUNDO_PATH)) {
+    // Si falta, intentar el template viejo y si no, el embebido.
+    let mundo = null;
+    try {
+      const viejo = JSON.parse(fs.readFileSync('./src/assets/glx/db/template.json', 'utf8'));
+      for (const k of Object.keys(viejo.planetas || {})) delete viejo.planetas[k].id; // quitar id de grupo
+      mundo = viejo;
+    } catch {}
+    if (!mundo) mundo = JSON.parse(JSON.stringify(MUNDO_TEMPLATE));
+    try { fs.writeFileSync(GLX_MUNDO_PATH, JSON.stringify(mundo, null, 2)); } catch {}
+  }
+}
+
+// Lee el mundo (planetas.json). Si no existe o está corrupto, lo recrea.
+function cargarMundo() {
+  asegurarDatos();
+  try {
+    return JSON.parse(fs.readFileSync(GLX_MUNDO_PATH, 'utf8'));
+  } catch {
+    const mundo = JSON.parse(JSON.stringify(MUNDO_TEMPLATE));
+    try { fs.writeFileSync(GLX_MUNDO_PATH, JSON.stringify(mundo, null, 2)); } catch {}
+    return mundo;
+  }
+}
+function guardarMundo(db) {
+  return escribirAtomico(GLX_MUNDO_PATH, db);
+}
+
+// Lee el JSON del jugador; si no existe, lo crea con la plantilla.
+function cargarJugador(sender) {
+  asegurarDatos();
+  const path = rutaJugador(sender);
+  try {
+    const data = JSON.parse(fs.readFileSync(path, 'utf8'));
+    if (data && typeof data === 'object' && data.perfil) return data;
+  } catch {}
+  const data = JSON.parse(JSON.stringify(JUGADOR_TEMPLATE));
+  try { fs.writeFileSync(path, JSON.stringify(data, null, 2)); } catch {}
+  return data;
+}
+function guardarJugador(sender, data) {
+  return escribirAtomico(rutaJugador(sender), data);
+}
+
+// Carga el JSON de OTRO jugador (para .glx atacar). null si no existe.
+function jugadorPorId(id) {
+  try {
+    const data = JSON.parse(fs.readFileSync(rutaJugador(id), 'utf8'));
+    if (data && typeof data === 'object' && data.perfil) return data;
+  } catch {}
+  return null;
+}
+
 const handler = async (m, { conn, args, usedPrefix, command }) => {
   const idioma = global.db.data.users[m.sender]?.language || global.defaultLenguaje;
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.plugins.game_glx
 
-    createDataBase() // crea un archivo database por si este no existe 
+    asegurarDatos() // asegura carpeta data/, planetas.json y jugadores/
 
     let infoDataHora = new Date()
     let horasEminutosAtual = `${infoDataHora.getHours()}:${infoDataHora.getMinutes()}`
@@ -25,17 +378,36 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
     if (m.chat) { id = m.chat } else { id = m.sender } // define el id del chat en el que está conversando
 
     let argumento = args[0]
-    if (argumento != null && argumento != undefined) { argumento.toLowerCase() }
+    if (argumento != null && argumento != undefined) { argumento = argumento.toLowerCase() }
     let argumento1 = args[1]
-    if (argumento1 != null && argumento1 != undefined) { argumento1.toLowerCase() }
+    if (argumento1 != null && argumento1 != undefined) { argumento1 = argumento1.toLowerCase() }
     let argumento2 = args[2]
-    if (argumento2 != null && argumento2 != undefined) { argumento2.toLowerCase() }
+    if (argumento2 != null && argumento2 != undefined) { argumento2 = argumento2.toLowerCase() }
+
+    // Lectura del juego: el jugador desde su JSON y el mundo desde planetas.json
+    let data = cargarJugador(m.sender)
+    let db = cargarMundo()
+
+    // ¿Está este username en uso? Se comprueba contra la lista del mundo
+    // y contra los JSON de jugadores (ya no contra global.db).
+    function usernameEnUso(username) {
+      const variantes = [username, '@' + String(username).replace(/^@/, '')];
+      for (const e of (db.user_cadastrado.username || [])) {
+        if (variantes.includes(e.username)) return true;
+      }
+      try {
+        for (const f of fs.readdirSync(GLX_JUGADORES_DIR)) {
+          if (!f.endsWith('.json')) continue;
+          try {
+            const pj = JSON.parse(fs.readFileSync(`${GLX_JUGADORES_DIR}/${f}`, 'utf8'));
+            if (variantes.includes(pj?.perfil?.username)) return true;
+          } catch {}
+        }
+      } catch {}
+      return false;
+    }
 
     try {
-
-        // Lectura de base de datos del Bot y el juego
-        let data = global.db.data.users[m.sender].gameglx
-        let db = JSON.parse(fs.readFileSync(`./src/assets/glx/db/database.json`))
 
         // Antes se creaba un setInterval de 5 s en CADA uso de .glx
         // (sin limpiar nunca): con 10 usos ya había 10 temporizadores
@@ -45,10 +417,6 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
 
 
         if (args[0] === null || args[0] === undefined) {
-            criarGrupo() // Verifica si los grupos para el juego funcionan y si no crea otro automáticamente 
-
-
-
             const str = `${tradutor.texto1[0]}${m.pushName}${tradutor.texto1[1]}${data.perfil.carteira.currency}${tradutor.texto1[2]}${usedPrefix}${tradutor.texto1[3]}${usedPrefix}${tradutor.texto1[4]}${usedPrefix}${tradutor.texto1[5]}${usedPrefix}${tradutor.texto1[6]}${usedPrefix}${tradutor.texto1[7]}${usedPrefix}${tradutor.texto1[8]}${usedPrefix}${tradutor.texto1[9]}${usedPrefix}${tradutor.texto1[10]}${usedPrefix}${tradutor.texto1[11]}${usedPrefix}${tradutor.texto1[12]}${usedPrefix}${tradutor.texto1[13]}${usedPrefix}${tradutor.texto1[14]}${usedPrefix}${tradutor.texto1[15]}`
             let glx_menu = fs.readFileSync('./src/assets/images/menu/main/galaxiaMenu.png')
             const selo1234 = { 'key': { 'participants': '0@s.whatsapp.net', 'remoteJid': 'status@broadcast', 'fromMe': false, 'id': 'Halo' }, 'message': { 'contactMessage': { 'vcard': `BEGIN:VCARD\nVERSION:3.0\nN:Sy;Bot;;;\nFN:y\nitem1.TEL;waid=${m.sender.split('@')[0]}:${m.sender.split('@')[0]}\nitem1.X-ABLabel:Ponsel\nEND:VCARD` } }, 'participant': '0@s.whatsapp.net' };
@@ -61,8 +429,6 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
 
         } else {
 
-            criarGrupo() // verifica grupos do jogo
-
             if (data.status === false) {
 
 
@@ -74,8 +440,9 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                         data.perfil.nome = m.pushName // Salva o nome padrão do whatsapp no game
                         data.perfil.id = m.sender // salva o id do whatsapp do gamer
 
-                        // Defindo a casa como padrão
-                        data.perfil.casa.id = db.planetas.terra.id // Id Planeta Padrão para novos Jogadores
+                        // Defindo a casa como padrão (terra). casa.id es el
+                        // nombre clave del planeta, ya no un id de grupo.
+                        data.perfil.casa.id = db.planetas.terra.idpelonome // 'terra'
                         data.perfil.casa.planeta = db.planetas.terra.nomeplaneta // Nome Planeta Padrão para novos Jogadores
                         data.perfil.casa.colonia.nome = db.planetas.terra.colonias.colonia1.nome // Colonia Padrão para novos Jogadores
                         data.perfil.casa.colonia.id = db.planetas.terra.colonias.colonia1.id //  Definir o id do grupo padrão
@@ -85,7 +452,7 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                         // Alterando a Localização do usuario ndentro de Global
                         data.perfil.localizacao.status = true;
                         data.perfil.localizacao.nomeplaneta = db.planetas.terra.nomeplaneta;
-                        data.perfil.localizacao.id = db.planetas.terra.id;
+                        data.perfil.localizacao.id = db.planetas.terra.idpelonome; // 'terra'
                         data.perfil.localizacao.idpelonome = db.planetas.terra.idpelonome;
 
                         // Cadastrar Username e salvar no db, e data
@@ -106,7 +473,7 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                             db.planetas.terra.colonias.colonia1.habitantes.push(m.sender)
                             db.user_cadastrado.lista.push(m.sender)
 
-                            fs.writeFileSync(`./src/assets/glx/db/database.json`, JSON.stringify(db)) // Escreve os dados no arquivo
+                            await guardarMundo(db) // Escreve os dados no arquivo
                         }
 
                         let status = data.status === true ? tradutor.texto2 : tradutor.texto3
@@ -118,9 +485,7 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                         let maxY = db.planetas.terra.colonias.colonia1.localizacao.y + 150 // Define a area da colonia
                         let minY = db.planetas.terra.colonias.colonia1.localizacao.y - 1   // Define a area da colonia
 
-                        cadastrarPosicaoNoMapa(maxX, minX, maxY, minY, 'terra', 'colonia1') // Sortea uma posição para o usuario no mapa e cadastra
-                        conn.groupParticipantsUpdate(db.planetas.terra.id, [m.sender], "add") // Adiciona o usuario no grupo terra pela primeira vez
-
+                        await cadastrarPosicaoNoMapa(maxX, minX, maxY, minY, 'terra', 'colonia1') // Sortea uma posição para o usuario no mapa e cadastra
 
                         enviar(`${tradutor.texto7[0]}${m.pushName}${tradutor.texto7[1]}${username}${tradutor.texto7[2]}${status}${tradutor.texto7[3]}${nave}${tradutor.texto7[4]}${data.perfil.casa.planeta}${tradutor.texto7[5]}${data.perfil.casa.colonia.nome}${tradutor.texto7[6]}${usedPrefix}${tradutor.texto7[7]}${usedPrefix}${tradutor.texto7[8]}${usedPrefix}${tradutor.texto7[9]}${usedPrefix}${tradutor.texto7[10]}`)
                         /**
@@ -165,18 +530,24 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                                 // Se o argumento depois do username nao for valido, nao ira deixar prosseguir com a alteração do username 
                                 if (argumento2 != undefined || argumento2 != null) {
 
-                                    //console.log(Object.keys(global.db.data.users))
-                                    // Passa em todos os usuarios do bot, verificando se alguem esta usando o mesmo username, se tiver altera a variavel para false, nao deixando aletarar o nome
-                                    for (const id in global.db.data.users) {
-                                        if (global.db.data.users[id]?.gameglx?.perfil?.username === `@${argumento2}`) {
-                                            enviarButton1(m.sender, `${tradutor.texto18[0]}${argumento2}${tradutor.texto18[1]}`)
-                                            isLivre = false
-                                        }
+                                    // Unicidad contra la lista del mundo y los
+                                    // JSON de jugadores (ya no global.db).
+                                    if (usernameEnUso(argumento2)) {
+                                        enviarButton1(m.sender, `${tradutor.texto18[0]}${argumento2}${tradutor.texto18[1]}`)
+                                        isLivre = false
                                     }
 
                                     // Se o username estiver ocupado por outro usuario esta variavel estara como false deposi do for 
                                     if (isLivre === true) {
                                         data.perfil.username = `@${argumento2}`
+
+                                        // Mantener la lista del mundo en sync
+                                        // para que .glx atacar lo encuentre.
+                                        const entrada = db.user_cadastrado.username.find((e) => sameUser(e.id, m.sender));
+                                        if (entrada) {
+                                            entrada.username = `@${argumento2}`;
+                                            await guardarMundo(db);
+                                        }
 
                                         enviarButton1(m.sender, `${tradutor.texto19[0]}${argumento2}${tradutor.texto19[1]}`)
 
@@ -195,17 +566,21 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                         if (data.perfil.bolsa.naves.status === false) return enviarButton1(m.sender, `${tradutor.texto22[0]}${usedPrefix}${tradutor.texto22[1]}${usedPrefix}${tradutor.texto22[2]}`)
                         switch (argumento1) {
                             case "terra":
-                                if (data.perfil.casa.id === db.planetas[argumento1].id) return enviar10s(`${tradutor.texto23[0]}${data.perfil.casa.planeta}${tradutor.texto23[1]}`)
+                                if (data.perfil.casa.id === argumento1) return enviar10s(`${tradutor.texto23[0]}${data.perfil.casa.planeta}${tradutor.texto23[1]}`)
                                 entrarplaneta('terra') // Não troque o nome
                                 break;
                             case "megatron":
-                                if (data.perfil.casa.id === db.planetas[argumento1].id) return enviar10s(`${tradutor.texto24[0]}${data.perfil.casa.planeta}${tradutor.texto24[1]}`);
+                                if (data.perfil.casa.id === argumento1) return enviar10s(`${tradutor.texto24[0]}${data.perfil.casa.planeta}${tradutor.texto24[1]}`);
                                 entrarplaneta(argumento1.toLowerCase())
                                 break;
                             case 'casa':
+                                // Volver a casa: solo actualizar la
+                                // localización y avisar en el chat actual.
                                 data.perfil.localizacao.viajando = false;
-                                conn.groupParticipantsUpdate(data.perfil.casa.id, [m.sender], "add")
-                                enviar(`${tradutor.texto25[0]}${m.pushName}${tradutor.texto25[1]}`, null, data.perfil.casa.id)
+                                data.perfil.localizacao.status = true;
+                                data.perfil.localizacao.nomeplaneta = data.perfil.casa.planeta;
+                                data.perfil.localizacao.id = data.perfil.casa.id;
+                                data.perfil.localizacao.idpelonome = data.perfil.casa.idpelonome;
                                 enviar(`${tradutor.texto26[0]}${m.pushName}${tradutor.texto26[1]}`, null, id)
                                 break;
                             default: // Padrão ao enviar entrar 
@@ -304,12 +679,16 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
 
                                 break;
                             case 'sair':
-                                if (!m.isGroup) return m.reply(tradutor.texto38)
-                                if (id != data.perfil.casa.id) {
+                                // Ya no exige estar en un grupo: funciona en
+                                // cualquier chat. Si está visitando otro
+                                // planeta, vuelve la localización a casa.
+                                if (data.perfil.localizacao.idpelonome && data.perfil.localizacao.idpelonome !== data.perfil.casa.idpelonome) {
                                     data.perfil.localizacao.viajando = false;
-                                    conn.groupParticipantsUpdate(id, [m.sender], "remove")
-                                    conn.groupParticipantsUpdate(data.perfil.casa.id, [m.sender], "add")
-                                    conn.sendMessage(data.perfil.casa.id, { text: tradutor.texto39 })
+                                    data.perfil.localizacao.status = true;
+                                    data.perfil.localizacao.nomeplaneta = data.perfil.casa.planeta;
+                                    data.perfil.localizacao.id = data.perfil.casa.id;
+                                    data.perfil.localizacao.idpelonome = data.perfil.casa.idpelonome;
+                                    conn.sendMessage(id, { text: tradutor.texto39 })
                                     conn.sendMessage(m.sender, { text: tradutor.texto40 })
                                 }
                                 break;
@@ -423,10 +802,12 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                                 let strr = `${tradutor.texto53[0]}${usedPrefix}${tradutor.texto53[1]}`
                                 let mentionss = []
                                 for (let i = 0; i < db.user_cadastrado.username.length; i++) {
-                                    let db1 = global.db.data.users[db.user_cadastrado.username[i].id].gameglx
+                                    // Nombre desde su JSON (o el username si no se puede cargar).
+                                    const pj = jugadorPorId(db.user_cadastrado.username[i].id)
+                                    const nombreJugador = pj?.perfil?.nome || db.user_cadastrado.username[i].username
                                     let number = num(db.user_cadastrado.username[i].id)
 
-                                    strr += `${tradutor.texto54[0]}${db1.perfil.nome}${tradutor.texto54[1]}${db.user_cadastrado.username[i].username}${tradutor.texto54[2]}${number}${tradutor.texto54[3]}`
+                                    strr += `${tradutor.texto54[0]}${nombreJugador}${tradutor.texto54[1]}${db.user_cadastrado.username[i].username}${tradutor.texto54[2]}${number}${tradutor.texto54[3]}`
                                     mentionss.push(db.user_cadastrado.username[i].id)
                                 }
                                 conn.sendMessage(data.perfil.id, { text: strr, mentions: mentionss })
@@ -448,7 +829,6 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                         enviarButton1(m.sender, `${tradutor.texto56[0]}${args[0]}${tradutor.texto56[1]}`)
                         break
                 }
-
             }
 
         }
@@ -517,14 +897,16 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
             // Alterando a Localização do usuario
             data.perfil.localizacao.status = true;
             data.perfil.localizacao.nomeplaneta = db.planetas[nomeplaneta].nomeplaneta;
-            data.perfil.localizacao.id = db.planetas[nomeplaneta].id;
+            data.perfil.localizacao.id = db.planetas[nomeplaneta].idpelonome; // nombre clave del planeta
             data.perfil.localizacao.idpelonome = db.planetas[nomeplaneta].idpelonome;
             // Informando se é um visitante ou nao
-            if (data.perfil.casa.planeta === nomeplaneta) {
+            // (antes comparaba el nombre de display '🌎 Terra' con la clave
+            // 'terra' y nunca era igual; se compara por idpelonome)
+            if (data.perfil.casa.idpelonome === nomeplaneta) {
                 m.reply(`${tradutor.texto61[0]}${nomeplaneta}${tradutor.texto61[1]}`)
             } else {
-                db.planetas[nomeplaneta].colonias.colonia1.visitantes.push(id)
-                fs.writeFileSync(`./src/assets/glx/db/database.json`, JSON.stringify(db))
+                db.planetas[nomeplaneta].colonias.colonia1.visitantes.push(m.sender)
+                await guardarMundo(db)
             }
 
 
@@ -540,12 +922,13 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
             );
 
 
-            setTimeout(() => {
+            setTimeout(async () => {
+                // Anuncio de llegada en el chat actual (antes iba al grupo del planeta).
                 let str = `${tradutor.texto63[0]}${nomeplaneta.toUpperCase()}${tradutor.texto63[1]}${usedPrefix}${tradutor.texto63[2]}`
 
                 let img = "./src/assets/glx/base_terra.webp"
 
-                conn.sendMessage(db.planetas[nomeplaneta].id, { text: str });
+                conn.sendMessage(id, { text: str });
                 conn.sendMessage(id, { text: `${tradutor.texto64[0]}${nomeplaneta}${tradutor.texto64[1]}` });
 
 
@@ -554,17 +937,16 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
 
 
                 conn.sendMessage(id, { delete: messageId1 });
-                conn.groupParticipantsUpdate(db.planetas[nomeplaneta].id, [m.sender], "add") // replace this parameter with "remove", "demote" or "promote"
 
 
-                setTimeout(() => {
+                setTimeout(async () => {
                     //  Remove o status Viajando para Falso
                     data.perfil.localizacao.viajando = false;
 
                     // Removendo da lista de visitante
-                    let index = db.planetas[nomeplaneta].colonias.colonia1.visitantes.indexOf(id)
-                    db.planetas[nomeplaneta].colonias.colonia1.visitantes.splice(index, 1)
-                    fs.writeFileSync(`./src/assets/glx/db/database.json`, JSON.stringify(db))
+                    let index = db.planetas[nomeplaneta].colonias.colonia1.visitantes.indexOf(m.sender)
+                    if (index >= 0) db.planetas[nomeplaneta].colonias.colonia1.visitantes.splice(index, 1)
+                    await guardarMundo(db)
 
 
 
@@ -574,14 +956,8 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                     data.perfil.localizacao.status = false;
                     data.perfil.localizacao.nomeplaneta = data.perfil.casa.planeta;
                     data.perfil.localizacao.id = data.perfil.casa.id;
-                    data.perfil.localizacao.idpelonome = data.perfil.casa.planeta;
-                    setTimeout(() => {
-
-                        conn.groupParticipantsUpdate(db.planetas[nomeplaneta].id, [m.sender], "remove")
-
-
-
-                    }, 3000);
+                    data.perfil.localizacao.idpelonome = data.perfil.casa.idpelonome;
+                    await guardarJugador(m.sender, data);
                 }, temponacidade)// tempo que a nave vai ficar na cidade
 
 
@@ -602,10 +978,6 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
 
             data.perfil.bolsa.naves.status = true // Definindo se tem nave
             data.perfil.bolsa.naves.compradas.push(modelo) // Adicionando a nave como comprados.
-            // Antes escribía el objeto del jugador en ./database.json:
-            // ese archivo ES la base de datos del bot (LowDB) y se
-            // sobrescribía/corrompía. El perfil ya vive en global.db
-            // y se guarda por el mecanismo normal del bot.
 
             data.perfil.nave.id = db.naves[modelo.toLowerCase()].id
             data.perfil.nave.nome = db.naves[modelo.toLowerCase()].nome
@@ -653,7 +1025,7 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
         }
 
         async function minerar(item) {
-            if (m.isGroup && id != data.perfil.casa.id) return m.reply(`${tradutor.texto70[0]}${data.perfil.casa.planeta}${tradutor.texto70[1]}`)
+            // Ya no hay grupos: minar funciona en el chat actual.
             if (data.perfil.minerando === true) return m.reply(`${tradutor.texto71[0]}${usedPrefix}${tradutor.texto71[1]}`)
 
             let tempoedit = db.itens.mineracao[item].tempoMineracao / 1000
@@ -675,7 +1047,7 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
             let carregando = setInterval(rep, 1000)
             const gerarPoder = await fNumeroAleatorio(10, 5) // Gerar um numero de 5 a 10 
 
-            setTimeout(() => {
+            setTimeout(async () => {
                 clearInterval(carregando)
                 data.perfil.bolsa.itens[item] += db.itens.mineracao[item].quantidadeMinerado // adiciona os itens minerados
                 data.perfil.minerando = false // Desativa status minerando..
@@ -688,6 +1060,7 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                     text: `${tradutor.texto75[0]}${tempoedit}${tradutor.texto75[1]}${db.itens.mineracao[item].quantidadeMinerado}${tradutor.texto75[2]}${item}${tradutor.texto75[3]}${numeroAleatorio}${tradutor.texto75[4]}${data.perfil.poder}${tradutor.texto75[5]}${db.itens.mineracao[item].poder}${tradutor.texto75[6]}${item}${tradutor.texto75[7]}${data.perfil.bolsa.itens[item]}${tradutor.texto75[8]}${usedPrefix}${tradutor.texto75[9]}`, edit: messageId.key
                 })
 
+                await guardarJugador(m.sender, data)
 
 
             }, db.itens.mineracao[item].tempoMineracao)
@@ -728,18 +1101,15 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
              */
             function msg(nomeNivel, xpAtual, proximoNivel) {
                 let str = `${tradutor.texto79[0]}${data.perfil.nome}${tradutor.texto79[1]}${nomeNivel}${tradutor.texto79[2]}${xpAtual}${tradutor.texto79[3]}${proximoNivel}${tradutor.texto79[4]}${db.api.niveis[`nivel${data.perfil.nivel.id}`].defesa}${tradutor.texto79[5]}${db.api.niveis[`nivel${data.perfil.nivel.id}`].ataque}${tradutor.texto79[6]}${usedPrefix}${tradutor.texto79[7]}`
-               enviarButton2(m.sender, str, './src/assets/glx/parabens.jpg', data.perfil.id) // Envia para o particular do jogador
-                enviarButton2(m.sender, str, './src/assets/glx/parabens.jpg', data.perfil.casa.id) // Envia para o planeta casa do jogador
-
-
+               enviarButton2(m.sender, str, './src/assets/glx/parabens.jpg') // Solo al jugador (DM), antes también iba al grupo casa
             }
             if (data.perfil.xp >= db.api.niveis.nivel1.totalXp && data.perfil.nivel.proximoNivel === db.api.niveis.nivel1.id) {
 
                 data.perfil.nivel.proximoNivel += 1 // definido id do proximo nivel
                 data.perfil.nivel.id = db.api.niveis.nivel1.id // Defininfo o id atual do nivel
                 data.perfil.nivel.nome = db.api.niveis.nivel1.nome
-                data.perfil.defesa.forca += db.api.niveis.nivel1.defesa
-                data.perfil.defesa.ataque += db.api.niveis.nivel1.ataque
+                data.perfil.defesa.forca += db.api.niveis.nivel1.defesa || 0
+                data.perfil.defesa.ataque += db.api.niveis.nivel1.ataque || 0
                 data.perfil.ataque.forcaAtaque.ataque += data.perfil.defesa.ataque
                 msg(db.api.niveis.nivel1.nome, data.perfil.xp, db.api.niveis.nivel2.nome)
 
@@ -748,8 +1118,8 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                 data.perfil.nivel.proximoNivel += 1 // definido id do proximo nivel
                 data.perfil.nivel.id = db.api.niveis.nivel2.id
                 data.perfil.nivel.nome = db.api.niveis.nivel2.nome
-                data.perfil.defesa.forca += db.api.niveis.nivel2.defesa
-                data.perfil.defesa.ataque += db.api.niveis.nivel2.ataque
+                data.perfil.defesa.forca += db.api.niveis.nivel2.defesa || 0
+                data.perfil.defesa.ataque += db.api.niveis.nivel2.ataque || 0
                 data.perfil.ataque.forcaAtaque.ataque += data.perfil.defesa.ataque
                 msg(db.api.niveis.nivel2.nome, data.perfil.xp, db.api.niveis.nivel3.nome)
 
@@ -758,8 +1128,8 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                 data.perfil.nivel.proximoNivel += 1 // definido id do proximo nivel
                 data.perfil.nivel.id = db.api.niveis.nivel3.id
                 data.perfil.nivel.nome = db.api.niveis.nivel3.nome
-                data.perfil.defesa.forca += db.api.niveis.nivel3.defesa
-                data.perfil.defesa.ataque += db.api.niveis.nivel3.ataque
+                data.perfil.defesa.forca += db.api.niveis.nivel3.defesa || 0
+                data.perfil.defesa.ataque += db.api.niveis.nivel3.ataque || 0
                 data.perfil.ataque.forcaAtaque.ataque += data.perfil.defesa.ataque
                 msg(db.api.niveis.nivel3.nome, data.perfil.xp, db.api.niveis.nivel4.nome)
 
@@ -767,8 +1137,8 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
 
                 data.perfil.nivel.proximoNivel += 1 // definido id do proximo nivel
                 data.perfil.nivel.id = db.api.niveis.nivel4.id
-                data.perfil.defesa.forca += db.api.niveis.nivel4.defesa
-                data.perfil.defesa.ataque += db.api.niveis.nivel4.ataque
+                data.perfil.defesa.forca += db.api.niveis.nivel4.defesa || 0
+                data.perfil.defesa.ataque += db.api.niveis.nivel4.ataque || 0
                 data.perfil.ataque.forcaAtaque.ataque += data.perfil.defesa.ataque
                 data.perfil.nivel.nome = db.api.niveis.nivel4.nome
 
@@ -778,8 +1148,8 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
 
                 data.perfil.nivel.proximoNivel += 1 // definido id do proximo nivel
                 data.perfil.nivel.id = db.api.niveis.nivel5.id
-                data.perfil.defesa.forca += db.api.niveis.nivel5.defesa
-                data.perfil.defesa.ataque += db.api.niveis.nivel5.ataque
+                data.perfil.defesa.forca += db.api.niveis.nivel5.defesa || 0
+                data.perfil.defesa.ataque += db.api.niveis.nivel5.ataque || 0
                 data.perfil.ataque.forcaAtaque.ataque += data.perfil.defesa.ataque
                 data.perfil.nivel.nome = db.api.niveis.nivel5.nome
 
@@ -790,8 +1160,8 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                 data.perfil.nivel.proximoNivel += 1 // definido id do proximo nivel
                 data.perfil.nivel.id = db.api.niveis.nivel6.id
                 data.perfil.nivel.nome = db.api.niveis.nivel6.nome
-                data.perfil.defesa.forca += db.api.niveis.nivel6.defesa
-                data.perfil.defesa.ataque += db.api.niveis.nivel6.ataque
+                data.perfil.defesa.forca += db.api.niveis.nivel6.defesa || 0
+                data.perfil.defesa.ataque += db.api.niveis.nivel6.ataque || 0
                 data.perfil.ataque.forcaAtaque.ataque += data.perfil.defesa.ataque
                 msg(db.api.niveis.nivel6.nome, data.perfil.xp, db.api.niveis.nivel7.nome)
 
@@ -799,8 +1169,8 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
 
                 data.perfil.nivel.proximoNivel += 1 // definido id do proximo nivel
                 data.perfil.nivel.id = db.api.niveis.nivel7.id
-                data.perfil.defesa.forca += db.api.niveis.nivel7.defesa
-                data.perfil.defesa.ataque += db.api.niveis.nivel7.ataque
+                data.perfil.defesa.forca += db.api.niveis.nivel7.defesa || 0
+                data.perfil.defesa.ataque += db.api.niveis.nivel7.ataque || 0
                 data.perfil.ataque.forcaAtaque.ataque += data.perfil.defesa.ataque
                 data.perfil.nivel.nome = db.api.niveis.nivel7.nome
                 msg(db.api.niveis.nivel7.nome, data.perfil.xp, db.api.niveis.nivel8.nome)
@@ -811,8 +1181,8 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                 data.perfil.nivel.proximoNivel += 1 // definido id do proximo nivel
                 data.perfil.nivel.id = db.api.niveis.nivel8.id
                 data.perfil.nivel.nome = db.api.niveis.nivel8.nome
-                data.perfil.defesa.forca += db.api.niveis.nivel8.defesa
-                data.perfil.defesa.ataque += db.api.niveis.nivel8.ataque
+                data.perfil.defesa.forca += db.api.niveis.nivel8.defesa || 0
+                data.perfil.defesa.ataque += db.api.niveis.nivel8.ataque || 0
                 data.perfil.ataque.forcaAtaque.ataque += data.perfil.defesa.ataque
                 msg(db.api.niveis.nivel8.nome, data.perfil.xp, db.api.niveis.nivel9.nome)
 
@@ -821,8 +1191,8 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                 data.perfil.nivel.proximoNivel += 1 // definido id do proximo nivel
                 data.perfil.nivel.id = db.api.niveis.nivel9.id
                 data.perfil.nivel.nome = db.api.niveis.nivel9.nome
-                data.perfil.defesa.forca += db.api.niveis.nivel9.defesa
-                data.perfil.defesa.ataque += db.api.niveis.nivel9.ataque
+                data.perfil.defesa.forca += db.api.niveis.nivel9.defesa || 0
+                data.perfil.defesa.ataque += db.api.niveis.nivel9.ataque || 0
                 data.perfil.ataque.forcaAtaque.ataque += data.perfil.defesa.ataque
                 msg(db.api.niveis.nivel9.nome, data.perfil.xp, db.api.niveis.nivel10.nome)
 
@@ -830,132 +1200,13 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
 
                 data.perfil.nivel.proximoNivel += 1 // definido id do proximo nivel
                 data.perfil.nivel.id = db.api.niveis.nivel10.id
-                data.perfil.defesa.forca += db.api.niveis.nivel10.defesa
-                data.perfil.defesa.ataque += db.api.niveis.nivel10.ataque
+                data.perfil.defesa.forca += db.api.niveis.nivel10.defesa || 0
+                data.perfil.defesa.ataque += db.api.niveis.nivel10.ataque || 0
                 data.perfil.ataque.forcaAtaque.ataque += data.perfil.defesa.ataque
                 data.perfil.nivel.nome = db.api.niveis.nivel10.nome
                 msg(db.api.niveis.nivel10.nome, data.perfil.xp, tradutor.texto80)
 
 
-            }
-        }
-
-        // Tras crear un grupo, Baileys puede reventar al mandar el primer
-        // mensaje (TypeError: Cannot read properties of undefined (reading
-        // 'map') en messages-send.js) porque la metadata del grupo recién
-        // creado aún no trae `participants`. Se espera a que la metadata
-        // esté lista (con reintentos) antes de mandar nada al grupo.
-        async function esperarGrupoListo(groupId, intentos = 10, esperaMs = 1000) {
-            for (let n = 0; n < intentos; n++) {
-                try {
-                    const meta = await conn.groupMetadata(groupId);
-                    if (meta && Array.isArray(meta.participants) && meta.participants.length > 0) return true;
-                } catch {}
-                await new Promise(r => setTimeout(r, esperaMs));
-            }
-            return false;
-        }
-
-        async function criarGrupo() {
-            /*Esta Função Cria um grupo para cada planeta cadastrado no database do glx. Para realizar esta opeção tem algumas condições para ser seguidas
-            1) Só ira criar o grupo se a consulta ao id no database retornar null
-            2) Caso o grupo que esteja cadastrado no database, não tenha permisão de adm para o bot, ele criara outro grupo, e adicionara os habitantes
-
-            Depois de Criar um grupo, sera alterado:
-            1) o id do planeta de NUll para o novo id do grupo criado no database
-            2) Ira adicinar o id do novo grupo ao perfil de cada habitante SE a casa dele for o planeta(Grupo) novo criado.
-            3) Ira setar que só adm pode editar conf do grupo
-            4) Desativa o welcome dos grupos criados
-            
-            */
-            let erroAdmin = false // So sera usado se o bot não for administrado do grupo planeta
-            let idGrupoAntigo  // So sera usado se o bot não for administrado do grupo planeta
-
-            let planetas = Object.keys(db.planetas)
-            let nomePlaneta
-            let idPlaneta
-            let habitantesPlaneta
-
-            for (let i = 0; i < planetas.length; i++) {
-                let idd = db.planetas[planetas[i]].id
-
-                /*
-                                if (idd === null) {
-                
-                                } else {
-                                    if (await verificacaoAdmin(idd) === false) {
-                                        erroAdmin = true
-                                        idGrupoAntigo = db.planetas[planetas[i]].id
-                
-                                        db.planetas[planetas[i]].id = null
-                                        fs.writeFileSync('./src/assets/glx/db/database.json', JSON.stringify(db))
-                                    }
-                
-                                }*/
-
-                nomePlaneta = db.planetas[planetas[i]].nomeplaneta
-                idPlaneta = db.planetas[planetas[i]].id
-                habitantesPlaneta = db.planetas[planetas[i]].habitantes
-
-                if (!db.planetas[planetas[i]].id) {
-
-                    const group = await conn.groupCreate(nomePlaneta, habitantesPlaneta)
-                    await conn.groupUpdateSubject(group.id, `[GAME] Planeta ${nomePlaneta}`) // Alterar o nome 
-                    await conn.groupSettingUpdate(group.id, 'locked') // Só administrador pode alterar os dados do grupos
-                    await conn.updateProfilePicture(group.id, { url: `${db.planetas[planetas[i]].imgPerfil}` }) // Alterar a imagem do gruppoS
-
-                    global.db.data.chats[group.id].welcome = false; // Desativando Welcome dos grupos
-                    db.planetas[planetas[i]].id = group.id // Define o id do planeta como o id do grupo recem criado.
-                    fs.writeFileSync('./src/assets/glx/db/database.json', JSON.stringify(db, null, 2)); // Use null, 2 para indentação
-                    // Esperar a que la metadata del grupo traiga participantes
-                    // antes de mandar el primer mensaje (si no, Baileys revienta).
-                    await esperarGrupoListo(group.id);
-                    await conn.sendMessage(group.id, { text: `${tradutor.texto81[0]}${group.id}${tradutor.texto81[1]}` }).catch(() => {}) //  Envia uma mensagem ao grupoSS
-
-                    console.log(`Criado grupo para ${nomePlaneta} com ID: ${group.id}`);
-
-
-
-                    if (erroAdmin === true) {
-                        // Mensagem para o novo grupo, caso houver erro de admin nos grupos antigos
-                        await conn.sendMessage(group.id, { text: tradutor.texto82 }).catch(() => {})
-
-                    }
-                    for (let i = 0; i < habitantesPlaneta.length; i++) {
-
-                        let dataUser = global.db.data.users[habitantesPlaneta[i]].gameglx
-                        if (dataUser.perfil.casa.idpelonome === db.planetas[planetas[i]].idpelonome) {
-                            //Altera o id do planeta de cada jogador cadastrado naquele Grupo(Planeta)
-                            dataUser.perfil.casa.id = group.id
-                        }
-                    }
-
-                }
-            }
-
-            async function verificacaoAdmin(idgrupo) {
-                // Faz verificação em um grupo pelo ID se o bot é administrador
-                let result = await checkAdmin(idgrupo, conn)
-                let resultado
-                async function checkAdmin(idd, conn) {
-                    // Antes: `this.groupMetadata` — `this` es undefined
-                    // en una función anidada en ESM y reventaba.
-                    const groupMetadata = ((conn.chats[idd] || {}).metadata || await conn.groupMetadata(idd).catch((_) => null))
-                    if (!groupMetadata) return null
-                    for (let i = 0; i < groupMetadata.participants.length; i++) {
-                        if (groupMetadata.participants[i].id === conn.user.id) {
-                            return groupMetadata.participants[i].admin
-                        }
-                    }
-                }
-                if (result === 'admin') {
-                    resultado = true
-                } else if (result === 'superadmin') {
-                    resultado = true
-                } else if (result === null) {
-                    resultado = false
-                }
-                return resultado
             }
         }
 
@@ -982,7 +1233,7 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                 dados.y = ay
                 db.planetas[planeta].colonias[colonia].posicaoOcupadas.push(dados) // Cadastra a posição do usuario, dentro da colonia
 
-                fs.writeFileSync('./src/assets/glx/db/database.json', JSON.stringify(db)) // Cdastrar a posicão do usuario, no planeta que esta.
+                await guardarMundo(db) // Cdastrar a posicão do usuario, no planeta que esta.
 
                 // Definindo a posição do usuario na colonia.
                 data.perfil.localizacao.posicao.x = ax
@@ -1055,7 +1306,10 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                 if (db.user_cadastrado.username[i].username === alvo) {
                     // Adiciona uma contagem de ataque ao cronometro de ataque do usuario
 
-                    let db1 = global.db.data.users[db.user_cadastrado.username[i].id].gameglx // Dados do usuario sendo atacado
+                    // Datos del atacado desde su JSON (ya no global.db).
+                    const idAtacado = db.user_cadastrado.username[i].id
+                    let db1 = jugadorPorId(idAtacado)
+                    if (!db1) return m.reply(`${tradutor.texto94[0]}${alvo}${tradutor.texto94[1]}${usedPrefix}${tradutor.texto94[2]}${usedPrefix}${tradutor.texto94[3]}`)
                     let number = num(db.user_cadastrado.username[i].id) // Pegar o Numero do atacado
                     let number2 = num(data.perfil.id)
                     isUsername = true //  se o Usuario esta tem username cadastrado, retorna true
@@ -1068,7 +1322,7 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                         conn.sendMessage(db1.perfil.id, { text: `${tradutor.texto85[0]}${number2}${tradutor.texto85[1]}`, mentions: [data.perfil.id] })
                         m.reply(tradutor.texto86)
 
-                        setTimeout(() => {
+                        setTimeout(async () => {
                             // DANOS AO ATACADO
                             // Defini o tanto de dano que que ira ser dado no inimigo... 
                             db1.perfil.defesa.forca = data.perfil.defesa.forca - data.perfil.ataque.forcaAtaque.ataque
@@ -1085,6 +1339,9 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
 
                             conn.sendMessage(db1.perfil.id, { text: stra })
                             conn.sendMessage(id, { text: str, mentions: [db.user_cadastrado.username[i].id, db.user_cadastrado.username[i].id] })
+
+                            await guardarJugador(idAtacado, db1)
+                            await guardarJugador(m.sender, data)
                         }, 5000)
                         break;
                     }
@@ -1098,7 +1355,7 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                     conn.sendMessage(db.user_cadastrado.username[i].id, { text: str, mentions: [db.user_cadastrado.username[i].id] })
 
 
-                    setTimeout(() => {
+                    setTimeout(async () => {
                         data.perfil.ataque.data.contagem += 1 // Adiciona uma contagem de ataque ao cronometro de ataque do usuario
                         if (data.perfil.ataque.data.hora === 0) { data.perfil.ataque.data.hora = date.getHours() }
 
@@ -1119,6 +1376,9 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
 
                         // Envia uma mensagem avisando quem sofreu o ataque de suas perdas.
                         conn.sendMessage(db.user_cadastrado.username[i].id, { text: `${tradutor.texto91[0]}${number}${tradutor.texto91[1]}`, mentions: [db.user_cadastrado.username[i].id] })
+
+                        await guardarJugador(idAtacado, db1)
+                        await guardarJugador(m.sender, data)
                     }, 10000)
 
 
@@ -1152,50 +1412,20 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
 
     } catch (err) {
         console.log(err)
-    }
-    async function createDataBase() {
-        // Função para criar o arquivo database.json pela primeira vez
-
-        const databasePath = `./src/assets/glx/db/database.json`;
-
-        try {
-            // Tenta ler o arquivo, se o arquivo existir! não faz nada
-            fs.readFileSync(databasePath, 'utf8');
-            // Se a leitura foi bem-sucedida, o arquivo já existe
-
-        } catch (error) {
-            if (error.code === 'ENOENT') {
-                // Se o arquivo não existe, cria-o com a estrutura predefinida
-                const databaseStructure = JSON.parse(fs.readFileSync('./src/assets/glx/db/template.json'))
-                fs.writeFileSync(databasePath, JSON.stringify(databaseStructure, null, 2));
-                console.log('archivo database.json creado exitosamente.');
-            } else {
-                // Se ocorrer outro erro, imprime-o
-                console.error('Error al intentar entrar al archivo database.json: de GAME GLX', error);
-            }
-        }
-
-
-
+    } finally {
+        // Guardar el JSON del jugador al final, siempre (también si algo falló a medias).
+        try { await guardarJugador(m.sender, data); } catch {}
     }
 
     async function notificacao() {
-        let db1 = JSON.parse(fs.readFileSync(`./src/assets/glx/db/database.json`))
-        let data1 = global.db.data.users[m.sender].gameglx
+        // Notificación por DM al jugador. Sin mensajes a grupos de planetas
+        // (ya no existen). Si la API externa falla, no hacer nada.
         let api = await database_galaxia()
-
-        if (db1.notificacao.status === true) {
-            // Notificando os Grupos 
-            conn.sendMessage(db1.planetas.terra.id, { text: db1.notificacao.msg[0] })
-            conn.sendMessage(db1.planetas.megatron.id, { text: db1.notificacao.msg[0] })
-            db1.notificacao.status = false
-
-            fs.writeFileSync(`./src/assets/glx/db/database.json`, JSON.stringify(db1))
-        }
+        if (!api || !api.notificacao) return
 
         // Notificação automatica para cada usuario Jogador do Game GLX
-        if (!data1.notificacao.recebidas.includes(api.notificacao.id)) {
-            let number = num(data1.perfil.id)
+        if (!data.notificacao.recebidas.includes(api.notificacao.id)) {
+            let number = num(data.perfil.id)
             let str = `${tradutor.texto95[0]}${number}${tradutor.texto95[1]}`
 
             let msg = api.notificacao.msg // Mensagem de notificação na API 
@@ -1207,13 +1437,11 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
             str += tradutor.texto96
 
             // Enviar Notificação para o usuario
-            conn.sendMessage(data1.perfil.id, { text: str, mentions: [data1.perfil.id] })
+            conn.sendMessage(data.perfil.id, { text: str, mentions: [data.perfil.id] })
 
             // Configuração de mensagem ja vista para este usuario
-            data1.notificacao.recebidas.push(api.notificacao.id)
-            // (Eliminada la escritura en ./database.json: ver arriba,
-            // es la base de datos del bot, no la del juego.)
-
+            data.notificacao.recebidas.push(api.notificacao.id)
+            await guardarJugador(m.sender, data)
         }
     }
 

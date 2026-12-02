@@ -1,5 +1,67 @@
+// Companion de .glx: responde a los botones del juego.
+// REESCRITURA SIN GRUPOS (2026-12-02): el perfil del jugador ya no vive
+// en global.db, se lee desde su JSON en ./src/assets/glx/data/jugadores/.
 import fs from 'fs';
 import { generateWAMessageFromContent } from 'baileys';
+
+const GLX_JUGADORES_DIR = './src/assets/glx/data/jugadores';
+
+// Plantilla del jugador (igual que `gameGalaxy` en constants.js), por si
+// el jugador todavía no tiene su JSON.
+const JUGADOR_TEMPLATE = {
+  status: false,
+  notificacao: { recebidas: [] },
+  perfil: {
+    xp: 112,
+    nivel: { nome: 'Iniciante', id: 0, proximoNivel: 1 },
+    poder: 500,
+    minerando: false,
+    nome: null,
+    username: null,
+    id: null,
+    idioma: 'pt-br',
+    casa: {
+      id: null,
+      planeta: null,
+      idpelonome: 'terra',
+      colonia: { id: 1, nome: null, habitante: false, posicao: { x: 0, y: 0 } }
+    },
+    carteira: { currency: 'BRL', saldo: 1500 },
+    localizacao: {
+      status: false,
+      nomeplaneta: null,
+      id: null,
+      idpelonome: null,
+      viajando: false,
+      posicao: { x: 0, y: 0 }
+    },
+    nave: { status: false, id: null, nome: null, velocidade: null, poder: null, valor: null },
+    bolsa: {
+      itens: { madeira: 1, ferro: 1, diamante: 1, esmeralda: 2, carvao: 1, ouro: 1, quartzo: 1 },
+      naves: { status: false, compradas: [] }
+    },
+    ataque: {
+      data: { hora: 0, contagem: 0 },
+      sendoAtacado: { status: false, atacante: null },
+      forcaAtaque: { ataque: 10 }
+    },
+    defesa: { forca: 200, ataque: 30 }
+  }
+};
+
+function sanearNombreArchivo(id) {
+  return String(id ?? '').replace(/[^A-Za-z0-9]/g, '_');
+}
+
+// Lee el JSON del jugador; si no existe, devuelve la plantilla.
+function cargarJugador(sender) {
+  try {
+    const data = JSON.parse(fs.readFileSync(`${GLX_JUGADORES_DIR}/${sanearNombreArchivo(sender)}.json`, 'utf8'));
+    if (data && typeof data === 'object' && data.perfil) return data;
+  } catch {}
+  return JSON.parse(JSON.stringify(JUGADOR_TEMPLATE));
+}
+
 export async function before(m, { conn }) {
   const idioma = global.db.data.users[m.sender]?.language || global.defaultLenguaje;
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
@@ -17,7 +79,7 @@ export async function before(m, { conn }) {
 
 
 
-    let data = global.db.data.users[m.sender].gameglx
+    let data = cargarJugador(m.sender)
 
 
 
