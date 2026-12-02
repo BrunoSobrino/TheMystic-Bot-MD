@@ -7,21 +7,28 @@
 // autor, vistas, miniatura) y, si YouTube lo limita (429) o devuelve
 // vacío, 2º yt-dlp (ytsearch, con las cookies cuando existen). Solo
 // la DESCARGA cambia de opción.
-// Descarga: 1º ab-downloader (el de su web, MP3/MP4 listos en su
-// CDN, que se bajan con un GET normal), 2º youtube-dl-exec (yt-dlp,
-// baja directo de YouTube) y 3º @distube/ytdl-core (también directo
-// de YouTube, con las cookies de src/libraries/ytmusic.txt). Si una
-// opción falla, se pasa a la siguiente. Sin sesión, YouTube puede
-// bloquear la IP del panel y no devolver ni los formatos (por eso
-// yt-dlp y ytdl-core usan las cookies cuando existen).
+// Descarga: 1º Invidious (API JSON pública, sin auth ni captcha:
+// devuelve los enlaces directos de googlevideo, que se bajan con
+// un GET normal; el audio se pasa a MP3 con ffmpeg y el video se
+// arma uniendo video + audio con ffmpeg), 2º ab-downloader (el de
+// su web, MP3/MP4 listos en su CDN, que se bajan con un GET
+// normal), 3º youtube-dl-exec (yt-dlp, baja directo de YouTube)
+// y 4º @distube/ytdl-core (también directo de YouTube, con las
+// cookies de src/libraries/ytmusic.txt). Si una opción falla, se
+// pasa a la siguiente. Invidious depende de una sola instancia
+// pública (hoy yt.chocolatemoo53.com); si cae, la cadena sigue
+// con las demás opciones. Sin sesión, YouTube puede bloquear la
+// IP del panel y no devolver ni los formatos (por eso yt-dlp y
+// ytdl-core usan las cookies cuando existen).
 //
 // El MP4 de ab-downloader es fragmentado (fMP4), así que se
 // reempaqueta con ffmpeg (+faststart) para que WhatsApp pueda
 // buscar (adelantar/retroceder) y muestre la duración. El video
-// de ytdl-core se arma uniendo video + audio con ffmpeg (YouTube
-// ya no sirve formatos combinados en la mayoría de videos) y ya
-// sale con +faststart. Los audios MP3 llevan metadatos ID3
-// (tagAudioMp3); el audio de ytdl-core es AAC/WebM y no se etiqueta.
+// de Invidious y de ytdl-core se arma uniendo video + audio con
+// ffmpeg (YouTube ya no sirve formatos combinados en la mayoría
+// de videos) y ya sale con +faststart. Los audios MP3 llevan
+// metadatos ID3 (tagAudioMp3); el audio de ytdl-core es AAC/WebM
+// y no se etiqueta.
 import fs from 'fs';
 import os from 'node:os';
 import path from 'path';
@@ -313,7 +320,138 @@ async function downloadDirectFile(url, maxBytes = MAX_VIDEO_BYTES) {
     return buffer;
 }
 
-// ab-downloader (única opción de descarga): el paquete que usa su
+// Invidious (1ª opción de descarga): instancias públicas de
+// Invidious (front-end alternativo de YouTube). Su API JSON no
+// pide auth ni captcha y devuelve los formatos adaptativos con
+// las URLs directas de googlevideo. Las URLs son firmadas y
+// expiran: se bajan al momento, en la misma función. Hoy solo
+// hay una instancia con API funcionando (lista oficial
+// api.invidious.io); la lista está para añadir más sin tocar la
+// lógica. Los `formatStreams` combinados suelen venir vacíos,
+// así que solo se usan los `adaptiveFormats`.
+const INVIDIOUS_INSTANCES = ['https://yt.chocolatemoo53.com'];
+
+// Pide los formatos adaptativos de un video a la primera
+// instancia que responda con formatos usables.
+async function fetchInvidiousFormats(videoId) {
+    let lastErr;
+    for (const base of INVIDIOUS_INSTANCES) {
+        try {
+            const res = await fetch(`${base}/api/v1/videos/${videoId}`, {
+                headers: { Accept: 'application/json', 'User-Agent': UA },
+                signal: AbortSignal.timeout(30000),
+            });
+            if (!res.ok) throw new Error(`Invidious HTTP ${res.status}`);
+            const data = await res.json();
+            const formats = Array.isArray(data?.adaptiveFormats) ? data.adaptiveFormats : [];
+            if (!formats.length) throw new Error('Invidious sin formatos');
+            return formats;
+        } catch (e) {
+            lastErr = e;
+        }
+    }
+    throw lastErr || new Error('Invidious sin respuesta');
+}
+
+// Altura en px desde qualityLabel ('720p' -> 720). Los
+// adaptiveFormats de Invidious traen width/height en null, así
+// que no se puede filtrar por f.height.
+function invidiousHeight(f) {
+    const m = /^(\d+)p$/.exec(f?.qualityLabel || '');
+    return m ? parseInt(m[1], 10) : 0;
+}
+
+function invidiousBitrate(f) {
+    return parseInt(f?.bitrate || '0', 10) || 0;
+}
+
+function isAudioFormat(f) {
+    return (f?.type || '').startsWith('audio/');
+}
+
+function isVideoFormat(f) {
+    return (f?.type || '').startsWith('video/');
+}
+
+// Mejor solo-audio: AAC en MP4 (mp4a.40.2) primero, luego
+// cualquier audio MP4 y por último cualquier audio (opus/webm).
+// Dentro de cada grupo, el de mayor bitrate.
+function pickInvidiousAudio(formats) {
+    const audios = formats.filter(isAudioFormat).filter((f) => f?.url);
+    if (!audios.length) return null;
+    const byBitrate = (a, b) => invidiousBitrate(b) - invidiousBitrate(a);
+    return audios.filter((f) => (f.type || '').includes('audio/mp4') && (f.type || '').includes('mp4a.40.2')).sort(byBitrate)[0]
+        || audios.filter((f) => (f.type || '').includes('audio/mp4')).sort(byBitrate)[0]
+        || [...audios].sort(byBitrate)[0];
+}
+
+// Mejor solo-video hasta 720p: H.264 (avc1) en MP4 primero,
+// luego cualquier MP4 y por último cualquier video. Dentro de
+// cada grupo, la mayor altura hasta 720p.
+function pickInvidiousVideo(formats) {
+    const videos = formats.filter(isVideoFormat).filter((f) => f?.url);
+    if (!videos.length) return null;
+    const upTo720 = (list) => list.filter((f) => invidiousHeight(f) > 0 && invidiousHeight(f) <= 720)
+        .sort((a, b) => invidiousHeight(b) - invidiousHeight(a) || invidiousBitrate(b) - invidiousBitrate(a))[0] || null;
+    return upTo720(videos.filter((f) => (f.type || '').includes('video/mp4') && (f.type || '').includes('avc1')))
+        || upTo720(videos.filter((f) => (f.type || '').includes('video/mp4')))
+        || upTo720(videos);
+}
+
+// Convierte un audio (AAC/WebM) a MP3 con ffmpeg, siguiendo el
+// patrón de remuxMp4. Si ffmpeg no está o falla, lanza el error
+// y el llamador decide (manda el audio original sin convertir).
+async function convertAudioToMp3(buffer, ext = 'm4a') {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mp3-'));
+    const inFile = path.join(dir, 'in.' + ext);
+    const outFile = path.join(dir, 'out.mp3');
+    try {
+        fs.writeFileSync(inFile, buffer);
+        await new Promise((resolve, reject) => {
+            const ff = spawn('ffmpeg', ['-y', '-i', inFile, '-codec:a', 'libmp3lame', '-b:a', '192k', outFile], { stdio: 'ignore', timeout: 120000 });
+            ff.on('error', reject);
+            ff.on('close', (code) => (code === 0 ? resolve() : reject(new Error('ffmpeg ' + code))));
+        });
+        const mp3 = fs.readFileSync(outFile);
+        if (!mp3.length) throw new Error('ffmpeg devolvió MP3 vacío');
+        return mp3;
+    } finally {
+        try { fs.rmSync(dir, { recursive: true, force: true }); } catch {}
+    }
+}
+
+// Invidious (1ª opción): audio AAC de googlevideo convertido a
+// MP3 con ffmpeg (para que tagAudioMp3 pueda etiquetar ID3 como
+// con ab-downloader); si la conversión falla, se manda el AAC
+// tal cual (WhatsApp lo reproduce). Video: mejor solo-video MP4
+// hasta 720p + mejor solo-audio, unidos con ffmpeg.
+async function getMediaBufferViaInvidious(videoId, want) {
+    const formats = await fetchInvidiousFormats(videoId);
+    if (want === 'audio') {
+        const format = pickInvidiousAudio(formats);
+        if (!format?.url) throw new Error('Invidious sin formato de audio');
+        const buffer = await downloadDirectFile(format.url, MAX_AUDIO_BYTES);
+        const ext = (format.type || '').includes('audio/mp4') ? 'm4a' : 'webm';
+        try {
+            const mp3 = await convertAudioToMp3(buffer, ext);
+            return { buffer: mp3, mimeType: 'audio/mpeg', ext: 'mp3' };
+        } catch (e) {
+            console.log('❌ Conversión a MP3 (Invidious) falló, se manda el audio original:', e.message);
+            return { buffer, mimeType: ext === 'm4a' ? 'audio/mp4' : 'audio/webm', ext };
+        }
+    }
+    const videoFormat = pickInvidiousVideo(formats);
+    if (!videoFormat?.url) throw new Error('Invidious sin formato de video hasta 720p');
+    const audioFormat = pickInvidiousAudio(formats);
+    if (!audioFormat?.url) throw new Error('Invidious sin formato de audio para el video');
+    const videoBuffer = await downloadDirectFile(videoFormat.url, MAX_VIDEO_BYTES);
+    const audioBuffer = await downloadDirectFile(audioFormat.url, MAX_AUDIO_BYTES);
+    const audioExt = (audioFormat.type || '').includes('audio/mp4') ? 'm4a' : 'webm';
+    const buffer = await muxVideoAudio(videoBuffer, audioBuffer, audioExt);
+    return { buffer, mimeType: 'video/mp4' };
+}
+
+// ab-downloader (2ª opción de descarga): el paquete que usa su
 // web (Arq_Carlos_Sobrino). Su API devuelve los enlaces MP3/MP4 ya
 // listos en su propio CDN.
 async function getMediaBufferViaAbDownloader(videoId, want) {
@@ -370,7 +508,7 @@ async function muxVideoAudio(videoBuffer, audioBuffer, audioExt = 'm4a') {
     }
 }
 
-// ytdl-core (2ª opción de descarga): baja directo de YouTube.
+// ytdl-core (4ª opción de descarga): baja directo de YouTube.
 // Audio: el mejor solo-audio. Video: el mejor solo-video MP4 hasta
 // 720p + el mejor solo-audio MP4, unidos con ffmpeg (YouTube ya no
 // sirve formatos combinados en la mayoría de videos).
@@ -481,7 +619,7 @@ export async function getVideoInfo(videoId) {
     throw new Error('No se pudo obtener información del video');
 }
 
-// youtube-dl-exec (yt-dlp, 2ª opción): baja directo de YouTube.
+// youtube-dl-exec (yt-dlp, 3ª opción): baja directo de YouTube.
 // Necesita python3 y el binario yt-dlp (lo descarga npm install);
 // si falta algo, lanza el error y la cadena pasa a ytdl-core.
 // Audio: el mejor solo-audio. Video: mejor video MP4 hasta 720p +
@@ -526,47 +664,60 @@ async function getMediaBufferViaYtDlp(videoId, want) {
     }
 }
 
-// Audio listo para mandar. 1º ab-downloader (MP3 de su CDN),
-// 2º yt-dlp y 3º ytdl-core (AAC/WebM directo de YouTube).
+// Audio listo para mandar. 1º Invidious (audio de googlevideo
+// convertido a MP3 con ffmpeg), 2º ab-downloader (MP3 de su CDN),
+// 3º yt-dlp y 4º ytdl-core (AAC/WebM directo de YouTube).
 // Devuelve { buffer, mimeType, ext }.
 export async function getAudioBuffer(videoId) {
     try {
-        const { buffer, mimeType, ext } = await getMediaBufferViaAbDownloader(videoId, 'audio');
-        return { buffer, mimeType, ext };
+        return await getMediaBufferViaInvidious(videoId, 'audio');
     } catch (e) {
-        console.log('❌ ab-downloader (audio) falló, 2ª opción yt-dlp:', e.message);
+        console.log('❌ Invidious (audio) falló, 2ª opción ab-downloader:', e.message);
         try {
-            return await getMediaBufferViaYtDlp(videoId, 'audio');
+            const { buffer, mimeType, ext } = await getMediaBufferViaAbDownloader(videoId, 'audio');
+            return { buffer, mimeType, ext };
         } catch (e2) {
-            console.log('❌ yt-dlp (audio) falló, 3ª opción ytdl-core:', e2.message);
-            return getMediaBufferViaYtdl(videoId, 'audio');
+            console.log('❌ ab-downloader (audio) falló, 3ª opción yt-dlp:', e2.message);
+            try {
+                return await getMediaBufferViaYtDlp(videoId, 'audio');
+            } catch (e3) {
+                console.log('❌ yt-dlp (audio) falló, 4ª opción ytdl-core:', e3.message);
+                return getMediaBufferViaYtdl(videoId, 'audio');
+            }
         }
     }
 }
 
-// Video listo para mandar. 1º ab-downloader (MP4 de su CDN,
-// reempaquetado para que WhatsApp pueda buscar), 2º yt-dlp
-// (video + audio unidos por yt-dlp) y 3º ytdl-core (video + audio
+// Video listo para mandar. 1º Invidious (video + audio unidos
+// con ffmpeg, ya con +faststart), 2º ab-downloader (MP4 de su
+// CDN, reempaquetado para que WhatsApp pueda buscar), 3º yt-dlp
+// (video + audio unidos por yt-dlp) y 4º ytdl-core (video + audio
 // unidos con ffmpeg, ya con +faststart).
 // Devuelve { buffer, mimeType }.
 export async function getVideoBuffer(videoId) {
     try {
-        const { buffer } = await getMediaBufferViaAbDownloader(videoId, 'video');
-        return { buffer: await remuxMp4(buffer), mimeType: 'video/mp4' };
+        return await getMediaBufferViaInvidious(videoId, 'video');
     } catch (e) {
-        console.log('❌ ab-downloader (video) falló, 2ª opción yt-dlp:', e.message);
+        console.log('❌ Invidious (video) falló, 2ª opción ab-downloader:', e.message);
         try {
-            return await getMediaBufferViaYtDlp(videoId, 'video');
+            const { buffer } = await getMediaBufferViaAbDownloader(videoId, 'video');
+            return { buffer: await remuxMp4(buffer), mimeType: 'video/mp4' };
         } catch (e2) {
-            console.log('❌ yt-dlp (video) falló, 3ª opción ytdl-core:', e2.message);
-            return getMediaBufferViaYtdl(videoId, 'video');
+            console.log('❌ ab-downloader (video) falló, 3ª opción yt-dlp:', e2.message);
+            try {
+                return await getMediaBufferViaYtDlp(videoId, 'video');
+            } catch (e3) {
+                console.log('❌ yt-dlp (video) falló, 4ª opción ytdl-core:', e3.message);
+                return getMediaBufferViaYtdl(videoId, 'video');
+            }
         }
     }
 }
 
 // Metadatos ID3 para el audio (título, artista, álbum, año, comentario y
-// portada). Solo el MP3 admite ID3 (ab-downloader devuelve MP3;
-// el audio de yt-dlp/ytdl-core es AAC/WebM y se devuelve sin etiquetar).
+// portada). Solo el MP3 admite ID3 (Invidious y ab-downloader
+// devuelven MP3; el audio de yt-dlp/ytdl-core es AAC/WebM y se
+// devuelve sin etiquetar).
 // Si el buffer no es MP3, no hay título/artista o algo falla,
 // devuelve el buffer original sin tocar: nunca rompe la descarga.
 export async function tagAudioMp3(buffer, mimeType, meta = {}) {
