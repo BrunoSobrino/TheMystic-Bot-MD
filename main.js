@@ -318,9 +318,11 @@ async function connectionUpdate(update) {
     }
     // Mensaje de bienvenida al dueño al conectar el bot principal (nueva
     // instalación del bot público): se manda UNA sola vez (marca en
-    // web-password-sent.txt). Lleva el enlace del panel (global.panelUrl,
-    // que es localhost si no se puso PANEL_URL) primero y la contraseña
-    // después. Se espera 15 s antes de enviarlo: si se manda justo al
+    // web-password-sent.txt), en DOS partes: primero lo del panel (enlace
+    // y contraseña) y después los datos sobre el desarrollador. Lleva el
+    // enlace del panel (global.panelUrl, que es localhost si no se puso
+    // PANEL_URL) primero y la contraseña después. Se espera 15 s antes de
+    // enviarlo (y 3 s entre las dos partes): si se manda justo al
     // conectar, WhatsApp lo puede marcar como automatizado y el número
     // corre riesgo de soporte/baneo. Solo al dueño principal: la
     // contraseña da control total del panel.
@@ -331,10 +333,18 @@ async function connectionUpdate(update) {
       const panelUrl = global.panelUrl || '';
       if (ownerNumber && panelPassword) {
         const WELCOME_DELAY_MS = 15000;
+        const WELCOME_PART_DELAY_MS = 3000;
         setTimeout(async () => {
           try {
+            // Parte 1: el panel (enlace y contraseña).
             await conn.sendMessage(ownerNumber + '@s.whatsapp.net', {
-              text: `🔮 *¡Gracias por usar TheMystic-Bot-MD!*\n\nEste mensaje se envía automáticamente porque acabas de conectar tu bot. No te asustes, no es un error ni un hack. 👋\n\n📌 *¿Para qué sirve el panel?*\nEl panel es la página web desde donde controlas tu bot: puedes ver si está conectado, cambiar sus ajustes y gestionar tus sub-bots. Para entrar necesitas el enlace y tu contraseña.${panelUrl ? `\n\n🌐 *Panel:*\n${panelUrl}` : ''}\n\n🔐 *Contraseña del panel:*\n*${panelPassword}*\n\nGuárdala bien y no la compartas con nadie, porque da control total del panel. Puedes cambiarla desde el panel, en la sección Contraseña.\n\n📌 *Sobre este bot*\nEste número es el del desarrollador del bot (Bruno). Si tienes alguna duda, pregúntame aquí mismo en el chat y te respondo cuando pueda.\n\n🚫 *No uses comandos en este chat*\nEste es mi chat personal, no el del bot. Los comandos (como .menu o .play) no funcionan aquí, solo en el chat del bot o en grupos donde esté.\n\n⚠️ *¿Por qué el bot aparece como "deprecated"?*\nHace un tiempo dejé el proyecto abandonado y por eso sale como descontinuado. No lo estoy retomando, solo trabajo en él en mis ratos libres cuando puedo, y no te puedo confirmar que vuelva al 100%.\n\n🐛 *¿Encontraste un error?*\nRepórtalo con *.reporte <describe el error>* y así puedo arreglarlo.\n\n✨ ¡Gracias por usar el bot!`,
+              text: `🔮 *¡Gracias por usar TheMystic-Bot-MD!*\n\nEste mensaje se envía automáticamente porque acabas de conectar tu bot. No te asustes, no es un error ni un hack. 👋\n\n📌 *¿Para qué sirve el panel?*\nEl panel es la página web desde donde controlas tu bot: puedes ver si está conectado, cambiar sus ajustes y gestionar tus sub-bots. Para entrar necesitas el enlace y tu contraseña.${panelUrl ? `\n\n🌐 *Panel:*\n${panelUrl}` : ''}\n\n🔐 *Contraseña del panel:*\n*${panelPassword}*\n\nGuárdala bien y no la compartas con nadie, porque da control total del panel. Puedes cambiarla desde el panel, en la sección Contraseña.`,
+            });
+            // Pequeña pausa entre las dos partes para no mandarlas pegadas.
+            await new Promise((resolve) => setTimeout(resolve, WELCOME_PART_DELAY_MS));
+            // Parte 2: datos sobre el desarrollador.
+            await conn.sendMessage(ownerNumber + '@s.whatsapp.net', {
+              text: `📌 *Sobre este bot*\nEste número es el del desarrollador del bot (Bruno). Si tienes alguna duda, pregúntame aquí mismo en el chat y te respondo cuando pueda.\n\n🚫 *No uses comandos en este chat*\nEste es mi chat personal, no el del bot. Los comandos (como .menu o .play) no funcionan aquí, solo en el chat del bot o en grupos donde esté.\n\n⚠️ *¿Por qué el bot aparece como "deprecated"?*\nHace un tiempo dejé el proyecto abandonado y por eso sale como descontinuado. No lo estoy retomando, solo trabajo en él en mis ratos libres cuando puedo, y no te puedo confirmar que vuelva al 100%.\n\n🐛 *¿Encontraste un error?*\nRepórtalo con *.reporte <describe el error>* y así puedo arreglarlo.\n\n✨ ¡Gracias por usar el bot!`,
             });
             try {
               const sentFile = path.join(global.authFile || './MysticSession', 'web-password-sent.txt');
