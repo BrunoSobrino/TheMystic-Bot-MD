@@ -4951,6 +4951,14 @@
    "texto10": "*Your sub-bot settings:*\n\n*Name:* @name\n*Menu text:* @menutext\n*Menu photo:* @menuimg",
    "texto11": "This sub-bot has nothing customized yet. Use *.setbotname*, *.setmenutext* or *.setmenuimg* to change it.",
    "texto12": "[ ❌ ] Could not save the photo:"
+  },
+  "owner_botones": {
+   "texto1": "🔘 *Buttons:* ✅ ENABLED",
+   "texto2": "🔘 *Buttons:* ❌ DISABLED",
+   "texto3": "Usage: *.botones on* to enable, *.botones off* to disable. Without an argument it shows the current state.",
+   "texto4": "✅ Buttons enabled. Commands with buttons will be sent as buttons again.",
+   "texto5": "✅ Buttons disabled. Commands with buttons will be sent as plain text.",
+   "texto6": "❌ Invalid value. Use *.botones on* or *.botones off*."
   }
  },
  "handler": {
