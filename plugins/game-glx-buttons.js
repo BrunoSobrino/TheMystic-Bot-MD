@@ -3,6 +3,7 @@
 // en global.db, se lee desde su JSON en ./src/assets/glx/data/jugadores/.
 import fs from 'fs';
 import { generateWAMessageFromContent } from 'baileys';
+import { getBizNode } from '../src/libraries/biz-node.js';
 
 const GLX_JUGADORES_DIR = './src/assets/glx/data/jugadores';
 
@@ -104,7 +105,9 @@ export async function before(m, { conn }) {
                     },
                 },
             }, { userJid: conn.user.id });
-            await conn.relayMessage(m.sender, msg.message, { messageId: msg.key.id });
+            // Nodo `biz`: nota "servicio seguro de Meta" al llegar el
+            // mensaje con botones (mismo mecanismo que el fork @dnuzi/baileys).
+            await conn.relayMessage(m.sender, msg.message, { messageId: msg.key.id, additionalNodes: [getBizNode(msg.message)] });
             break
         }
     }
