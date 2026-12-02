@@ -4951,6 +4951,14 @@
    "texto10": "*Configuração do seu sub-bot:*\n\n*Nome:* @name\n*Texto do menu:* @menutext\n*Foto do menu:* @menuimg",
    "texto11": "Este sub-bot ainda não tem nada personalizado. Use *.setbotname*, *.setmenutext* ou *.setmenuimg* para mudar.",
    "texto12": "[ ❌ ] Não foi possível salvar a foto:"
+  },
+  "owner_botones": {
+   "texto1": "🔘 *Botões:* ✅ ATIVADOS",
+   "texto2": "🔘 *Botões:* ❌ DESATIVADOS",
+   "texto3": "Uso: *.botones on* para ativar, *.botones off* para desativar. Sem argumento mostra o estado atual.",
+   "texto4": "✅ Botões ativados. Os comandos com botões voltarão a ser enviados como botões.",
+   "texto5": "✅ Botões desativados. Os comandos com botões serão enviados como texto simples.",
+   "texto6": "❌ Valor inválido. Use *.botones on* ou *.botones off*."
   }
  },
  "handler": {
