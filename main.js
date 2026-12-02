@@ -25,13 +25,12 @@ import { Low, JSONFile } from 'lowdb';
 import store from './src/libraries/store.js';
 
 import { clearTmp, deleteCoreFiles, shouldLogError, clockString } from './src/libraries/functions.js';
-import { getBizAdditionalNodes, resetBizNotice } from './src/libraries/biz-node.js';
 
 // Avisos de inicio (sub-bots, cookies de YouTube...): ya no se imprimen
 // en la consola para que el arranque sea limpio; se guardan aquí y el
 // panel web los muestra y los gestiona.
 if (!Array.isArray(global.startupNotices)) global.startupNotices = [];
-const { DisconnectReason, useMultiFileAuthState, fetchLatestBaileysVersion, fetchLatestWaWebVersion, makeCacheableSignalKeyStore, jidNormalizedUser, generateWAMessageFromContent } = await import("baileys");
+const { DisconnectReason, useMultiFileAuthState, fetchLatestBaileysVersion, fetchLatestWaWebVersion, makeCacheableSignalKeyStore, jidNormalizedUser } = await import("baileys");
 // Baileys 7 ya no exporta PHONENUMBER_MCC: lista local de prefijos telefónicos
 // internacionales (códigos de país E.164) para validar el número antes de pedir
 // el código de emparejamiento. Solo se usan las claves, como antes.
@@ -348,19 +347,16 @@ async function connectionUpdate(update) {
         const WELCOME_PART_DELAY_MS = 3000;
         setTimeout(async () => {
           try {
-            // Parte 1: el panel (enlace y contraseña).
-            // Lleva el nodo `biz` para que WhatsApp muestre la nota de
-            // "chat seguro de Meta" UNA sola vez, antes del mensaje del
-            // panel (y ya no en los botones, que a veces ni se mostraban
-            // la primera vez). Se resetea el registro para este chat
-            // porque se llenó con los botones; la bienvenida es el primer
-            // mensaje con biz. Como sendMessage no admite additionalNodes,
-            // se genera el mensaje y se envía con relayMessage.
+            // Parte 1: el panel (enlace y contraseña). Se manda como
+            // texto plano con sendMessage, igual que la Parte 2: el nodo
+            // `biz` solo es válido en mensajes interactivos (botones o
+            // listas); en un texto plano WhatsApp descarta el mensaje en
+            // silencio y la clave nunca llega. Por eso la nota segura de
+            // Meta no puede salir aquí: solo aparece en mensajes con
+            // botones. La prioridad es que la clave llegue.
             const ownerJid = ownerNumber + '@s.whatsapp.net';
             const part1Text = `🔮 *¡Gracias por usar TheMystic-Bot-MD!*\n\nEste mensaje se envía automáticamente porque acabas de conectar tu bot. No te asustes, no es un error. 👋\n\n📌 *¿Para qué sirve el panel?*\nEl panel es la página web desde donde controlas tu bot: puedes ver si está conectado, cambiar sus ajustes y gestionar tus sub-bots. Para entrar necesitas el enlace y tu contraseña.${panelUrl ? `\n\n🌐 *Panel:*\n${panelUrl}` : ''}\n\n🔐 *Contraseña del panel:*\n*${panelPassword}*\n\nGuárdala bien y no la compartas con nadie, porque da control total del panel. Puedes cambiarla desde el panel, en la sección Contraseña.`;
-            resetBizNotice(ownerJid);
-            const wam1 = generateWAMessageFromContent(ownerJid, { text: part1Text }, { userJid: conn.user.id });
-            await conn.relayMessage(ownerJid, wam1.message, { messageId: wam1.key.id, additionalNodes: getBizAdditionalNodes(ownerJid, wam1.message) });
+            await conn.sendMessage(ownerJid, { text: part1Text });
             // Pequeña pausa entre las dos partes para no mandarlas pegadas.
             await new Promise((resolve) => setTimeout(resolve, WELCOME_PART_DELAY_MS));
             // Parte 2: datos sobre el desarrollador.
