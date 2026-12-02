@@ -347,23 +347,26 @@ async function connectionUpdate(update) {
         const WELCOME_PART_DELAY_MS = 3000;
         setTimeout(async () => {
           try {
-            // Parte 1: el panel (enlace y contraseña) como mensaje con
-            // botón para copiar la clave. El botón `cta_copy` es un mensaje
-            // interactivo, así que el nodo `biz` sí es válido ahí (lo añade
-            // el propio `Button.send()` de Baileys2027) y la nota segura de
-            // Meta puede salir. El texto lleva el enlace y la clave visibles
-            // por si el botón no se muestra. Si el botón falla, se manda el
-            // texto plano para que la clave sí llegue.
+            // Parte 1: el panel (enlace y contraseña) como TEXTO PLANO.
+            // Es el método que sí entrega (igual que la Parte 2): el
+            // mensaje interactivo con `cta_copy` lo descartó WhatsApp
+            // (la Parte 1 con botón nunca llegó aunque `Button.send()`
+            // resolvió sin error). La clave y el enlace van en el texto.
             const ownerJid = ownerNumber + '@s.whatsapp.net';
             const part1Text = `🔮 *¡Gracias por usar TheMystic-Bot-MD!*\n\nEste mensaje se envía automáticamente porque acabas de conectar tu bot. No te asustes, no es un error. 👋\n\n📌 *¿Para qué sirve el panel?*\nEl panel es la página web desde donde controlas tu bot: puedes ver si está conectado, cambiar sus ajustes y gestionar tus sub-bots. Para entrar necesitas el enlace y tu contraseña.${panelUrl ? `\n\n🌐 *Panel:*\n${panelUrl}` : ''}\n\n🔐 *Contraseña del panel:*\n*${panelPassword}*\n\nGuárdala bien y no la compartas con nadie, porque da control total del panel. Puedes cambiarla desde el panel, en la sección Contraseña.`;
+            await conn.sendMessage(ownerJid, { text: part1Text });
+            // Botón para copiar la clave, como mensaje APARTE y en su
+            // propio try/catch: si WhatsApp lo descarta (como pasó con la
+            // Parte 1), no rompe la bienvenida porque la clave YA llegó
+            // en el texto plano de arriba. Si llega, Bruno lo toca y
+            // copia la clave.
             try {
               await new Button(conn)
-                .setBody(part1Text)
+                .setBody('Toca el botón para copiar tu contraseña del panel:')
                 .copy('📋 Copiar contraseña', panelPassword)
                 .send(ownerJid);
             } catch (e) {
-              // Si el botón falla, manda el texto plano para que la clave sí llegue.
-              await conn.sendMessage(ownerJid, { text: part1Text });
+              console.error('[ ⚠️ ] No se pudo mandar el botón de copiar la clave:', e?.message || e);
             }
             // Pequeña pausa entre las dos partes para no mandarlas pegadas.
             await new Promise((resolve) => setTimeout(resolve, WELCOME_PART_DELAY_MS));
