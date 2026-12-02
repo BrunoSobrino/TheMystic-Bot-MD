@@ -18,6 +18,7 @@ import {
     fileURLToPath
 } from "url";
 import store from "./store.js";
+import { createFakeQuoted } from "./fake-messages.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -1625,19 +1626,15 @@ END:VCARD
                 fakeGroupJid,
                 options,
             ) {
-                return conn.reply(jid, text, {
-                    key: {
-                        fromMe: areJidsSameUser(fakeJid, conn.user.id),
-                        participant: fakeJid,
-                        ...(fakeGroupJid ? {
-                            remoteJid: fakeGroupJid
-                        } : {}),
-                    },
-                    message: {
-                        conversation: fakeText
-                    },
-                    ...options,
-                });
+                // La cita falsa necesita un id válido (stanzaId) y remoteJid
+                // para que WhatsApp la muestre; sin id no se ve el fake.
+                // createFakeQuoted (src/libraries/fake-messages.js) garantiza
+                // ambos y usa un id FAKE_ único.
+                return conn.reply(jid, text, createFakeQuoted(fakeText, {
+                    participant: fakeJid,
+                    remoteJid: fakeGroupJid || jid,
+                    fromMe: areJidsSameUser(fakeJid, conn.user.id),
+                }), options);
             },
         },
         downloadM: {
