@@ -9,7 +9,7 @@
     "plugins": "plugins"
   },
   "scripts": {
-    "start": "node --trace-deprecation index.js",
+    "start": "node --max-http-header-size=131072 --trace-deprecation index.js",
     "qr": "node index.js qr",
     "code": "node index.js code",
     "eslint": "eslint .",
