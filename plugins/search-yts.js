@@ -11,7 +11,6 @@
 */
 import { prepareWAMessageMedia, generateWAMessageFromContent } from "baileys"
 import { searchMusicList } from '../src/libraries/ytmusic.js';
-import { getBizAdditionalNodes } from '../src/libraries/biz-node.js';
 import { supportsButtons } from '../src/libraries/device-detect.js';
 import fs from 'fs';
 
@@ -82,10 +81,8 @@ const handler = async (m, { conn, text, usedPrefix: prefijo }) => {
                 },
             },
         }, { userJid: conn.user.id, quoted: m })
-      // Nodo `biz`: nota "servicio seguro de Meta" al llegar el mensaje
-      // con botones (mismo mecanismo que el fork @dnuzi/baileys). Solo
-      // sale una vez por chat, no en cada mensaje con botones.
-      conn.relayMessage(m.chat, msg.message, { messageId: msg.key.id, additionalNodes: getBizAdditionalNodes(m.chat, msg.message) });
+      // Sin nodo `biz`: la nota de Meta va solo en la bienvenida de main.js.
+      conn.relayMessage(m.chat, msg.message, { messageId: msg.key.id });
 
   } else {
   const datas = global;
