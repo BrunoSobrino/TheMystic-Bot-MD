@@ -408,9 +408,8 @@ async function connectionUpdate(update) {
       if (!hasOpenedOnce) {
         // Primera conexión (el bot aún no ha abierto ninguna conexión en
         // este proceso): el servidor pide reiniciar para finalizar el
-        // emparejamiento. Es normal, no un error: se reconecta en
-        // silencio, sin el aviso de "Reinicio necesario".
-        conn.logger.info(`[ ℹ️ ] Primera conexión: reconectando para completar la sesión...`);
+        // emparejamiento. Es normal, no un error: se reconecta sin
+        // imprimir nada, ni el aviso de "Reinicio necesario" ni otro log.
         await global.reloadHandler(true).catch(console.error);
       } else {
         if (shouldLogError(errorCounters, 'restartRequired')) {
