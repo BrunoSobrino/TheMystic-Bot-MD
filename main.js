@@ -122,18 +122,26 @@ const { state, saveCreds } = await useMultiFileAuthState(global.authFile);
 // DIRECTA de web.whatsapp.com (fetchLatestWaWebVersion, la más actual) y
 // luego la del repo de Baileys (fetchLatestBaileysVersion, que va por
 // detrás de la viva).
-let version;
-for (let attempt = 1; attempt <= 3 && !version; attempt++) {
-  for (const fetchIt of [fetchLatestWaWebVersion, fetchLatestBaileysVersion]) {
-    try {
-      const r = await fetchIt();
-      if (r?.isLatest && Array.isArray(r.version)) { version = r.version; break; }
-    } catch (e) {
-      // fetchIt no debería lanzar, pero por si acaso se sigue con el otro.
+// Se busca como función reutilizable: al arrancar Y al reconectar. Si
+// WhatsApp actualiza su versión web, el bot se desconecta (405 o
+// restartRequired) y al reconectar hay que usar la versión nueva, no la
+// que se buscó al arrancar. Devuelve el arreglo de versión
+// ([2, 3000, xxxxx]) o null si no se pudo obtener (sin lanzar error).
+async function fetchLatestWaVersion() {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    for (const fetchIt of [fetchLatestWaWebVersion, fetchLatestBaileysVersion]) {
+      try {
+        const r = await fetchIt();
+        if (r?.isLatest && Array.isArray(r.version)) return r.version;
+      } catch (e) {
+        // fetchIt no debería lanzar, pero por si acaso se sigue con el otro.
+      }
     }
+    if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));
   }
-  if (!version && attempt < 3) await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));
+  return null;
 }
+let version = await fetchLatestWaVersion();
 if (!version) {
   throw new Error('No se pudo obtener una versión ACTUAL de WhatsApp Web (fetchLatestWaWebVersion/fetchLatestBaileysVersion). Revisa tu conexión e inténtalo de nuevo; conectar con una versión vieja provoca 405/loggedOut.');
 }
@@ -414,6 +422,30 @@ global.reloadHandler = async function (restatConn) {
       global.conn.ws.close();
     } catch { }
     conn.ev.removeAllListeners();
+    // Al reconectar, buscar la versión ACTUAL de WhatsApp Web: si WhatsApp
+    // actualizó su versión web, la que se buscó al arrancar ya es vieja y
+    // reconectar con ella vuelve a dar 405. Se actualiza
+    // connectionOptions.version (y la variable version) para que el socket
+    // nuevo use la actual. La sesión NO se toca: creds.json se reusa tal
+    // cual, así que reconecta sin reescanear. Si la búsqueda falla, se
+    // sigue con la versión que ya se tenía (no se lanza error: un reintento
+    // con la vieja es mejor que no reconectar).
+    try {
+      const fresh = await fetchLatestWaVersion();
+      if (fresh && Array.isArray(fresh)) {
+        const oldV = (connectionOptions.version || []).join('.');
+        const newV = fresh.join('.');
+        if (newV !== oldV) {
+          console.log(`[ ℹ️ ] Versión de WhatsApp Web actualizada: ${oldV} -> ${newV}`);
+          connectionOptions.version = fresh;
+          version = fresh;
+        }
+      } else {
+        console.log('[ ⚠️ ] No se pudo actualizar la versión de WhatsApp Web al reconectar; se sigue con la actual.');
+      }
+    } catch (e) {
+      console.log('[ ⚠️ ] No se pudo actualizar la versión de WhatsApp Web al reconectar; se sigue con la actual.', e?.message || e);
+    }
     global.conn = makeWASocket(connectionOptions, { chats: oldChats });
     store?.bind(conn);
     // Reinicializar lidResolver con la nueva conexión
