@@ -88,7 +88,10 @@ function connect(conn, PORT) {
   const app = global.app = express();
   const server = global.server = createServer(app);
   const io = new Server(server);
-  const mainConn = conn || global.conn;
+  // La conexión principal cambia al reconectar (main.js reasigna
+  // global.conn a un socket nuevo); por eso NO se captura en un const:
+  // se lee siempre la actual para no quedarse con el socket viejo.
+  const getMainConn = () => global.conn || conn;
 
   // ---- Contraseña del panel ----
   const sessions = new Set();
@@ -285,10 +288,11 @@ function connect(conn, PORT) {
   }
 
   function getStatus() {
-    const main = mainConn?.user ? {
-      jid: mainConn.user.id,
-      number: normalizeNumber(mainConn.user.id),
-      name: mainConn.user.name || normalizeNumber(mainConn.user.id),
+    const mc = getMainConn();
+    const main = mc?.user ? {
+      jid: mc.user.id,
+      number: normalizeNumber(mc.user.id),
+      name: mc.user.name || normalizeNumber(mc.user.id),
       connected: true,
       status: 'online',
       uptime: Math.floor(process.uptime() * 1000),
@@ -317,9 +321,16 @@ function connect(conn, PORT) {
   });
 
   app.get('/api/settings', requireAuth, (req, res) => {
-    const botJid = req.query.bot === 'main' || !req.query.bot ? mainConn?.user?.id : req.query.bot;
-    const bot = botJid === mainConn?.user?.id
-      ? { jid: botJid, number: normalizeNumber(botJid), name: mainConn.user.name || normalizeNumber(botJid), isMain: true }
+    const mc = getMainConn();
+    const mainJid = mc?.user?.id;
+    const botJid = req.query.bot === 'main' || !req.query.bot ? mainJid : req.query.bot;
+    // Si el bot principal está desconectado no hay JID que devolver:
+    // se responde 503 claro en vez de reventar con TypeError (antes,
+    // botJid === mainJid era undefined === undefined -> true y el
+    // acceso a .user.name sin ?. lanzaba el error).
+    if (!botJid) return res.status(503).json({ error: 'Bot no conectado' });
+    const bot = botJid === mainJid
+      ? { jid: botJid, number: normalizeNumber(botJid), name: mc?.user?.name || normalizeNumber(botJid), isMain: true }
       : (() => {
         const sub = findSubBot(botJid);
         return sub ? { jid: sub.user.id, number: normalizeNumber(sub.user.id), name: sub.user.name || normalizeNumber(sub.user.id), isMain: false } : null;
@@ -341,7 +352,7 @@ function connect(conn, PORT) {
     const on = value === true || value === 'true' || value === 1 || value === '1';
     const botDef = BOT_SETTINGS.find((s) => s.key === key);
     if (botDef) {
-      const botJid = botParam === 'main' || !botParam ? mainConn?.user?.id : botParam;
+      const botJid = botParam === 'main' || !botParam ? getMainConn()?.user?.id : botParam;
       if (!botJid) return res.status(400).json({ error: 'Bot no conectado' });
       if (!global.db?.data?.settings) return res.status(500).json({ error: 'Base de datos no lista' });
       if (typeof global.db.data.settings[botJid] !== 'object' || !global.db.data.settings[botJid]) global.db.data.settings[botJid] = {};
