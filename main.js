@@ -290,8 +290,18 @@ fs.watch(dirToWatchccc, (eventType, filename) => {
 });
 
 
+// La primera conexión tras escanear el QR: WhatsApp manda un
+// restartRequired (515) justo después del primer emparejamiento para que
+// el cliente reconecte y la sesión quede finalizada. Es normal del
+// protocolo, no un error. Estas dos marcas viven fuera de
+// connectionUpdate para que sobrevivan entre eventos (antes
+// isFirstConnection era una variable local dentro de connectionUpdate y
+// el "ignorar en la primera conexión" nunca funcionaba: cada evento la
+// volvía a crear en '').
+let isFirstConnection = false;
+let hasConnectedOnce = false;
+
 async function connectionUpdate(update) {
-  let isFirstConnection = '';
   const { connection, lastDisconnect, isNewLogin } = update;
   stopped = connection;
   if (isNewLogin) conn.isInit = true;
@@ -307,7 +317,10 @@ async function connectionUpdate(update) {
   }
   if (connection == 'open') {
     console.log(chalk.yellow('[　ℹ️　　] Conectado correctamente.'));
-    isFirstConnection = true;
+    if (!hasConnectedOnce) {
+      isFirstConnection = true;
+      hasConnectedOnce = true;
+    }
     if (!global.subBotsInitialized) {
       global.subBotsInitialized = true;
       try {
@@ -395,10 +408,12 @@ async function connectionUpdate(update) {
       }
     } else if (reason === DisconnectReason.restartRequired) {
       if (isFirstConnection) {
-        if (shouldLogError(errorCounters, 'restartRequired')) {
-          //conn.logger.info(`[ ⚠️ ] Primer inicio: Ignorando restartRequired (posible falso positivo)`);
-        }
+        // Primera conexión: el servidor pide reiniciar para finalizar el
+        // emparejamiento. Es normal, no un error: se reconecta en
+        // silencio, sin el aviso de "Reinicio necesario".
         isFirstConnection = false;
+        conn.logger.info(`[ ℹ️ ] Primera conexión: reconectando para completar la sesión...`);
+        await global.reloadHandler(true).catch(console.error);
       } else {
         if (shouldLogError(errorCounters, 'restartRequired')) {
           conn.logger.info(`[ ⚠️ ] Reinicio necesario, reconectando...`);
