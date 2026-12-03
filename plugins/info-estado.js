@@ -28,17 +28,18 @@ const handler = async (m, { conn, usedPrefix }) => {
     ...(global.db.data.settings[conn.user.id] || {}),
   };
   const { autoread, gconly, pconly, self } = global.opts || {};
-  const old = performance.now();
-  const neww = performance.now();
-  const rtime = (neww - old).toFixed(7);
   const wm = 'The Mystic Bot';
-  const info = ` ${tradutor.texto1[0]}
+  // El ping se mide cronometrando el envío real a WhatsApp: `sendMessage`
+  // resuelve cuando el servidor confirma la recepción, así que el tiempo
+  // que tarda es la latencia real (ida y vuelta). Antes se medía con dos
+  // `performance.now()` seguidos, que solo daban microsegundos.
+  const buildInfo = (ping) => ` ${tradutor.texto1[0]}
 
   ${tradutor.texto1[1]} Bruno Sobrino
   ${tradutor.texto1[2]} +5219996125657
   ${tradutor.texto1[3]} paypal.me/BrunoSob
 
-  ${tradutor.texto1[4]} ${rtime}
+  ${tradutor.texto1[4]} ${ping}
   ${tradutor.texto1[5]} ${uptime}
   ${tradutor.texto1[6]} ${usedPrefix}
   ${tradutor.texto1[7]} ${self ? "privado" : "público"}
@@ -62,10 +63,23 @@ const handler = async (m, { conn, usedPrefix }) => {
   // miniatura imagen1 (menu.png, 1.5 MB en PNG) y después por la propia
   // tarjeta. Se manda texto plano con el enlace al final, que sí se ve
   // en todos los dispositivos.
-  const Message = {
-    text: `${info}\n\nhttps://github.com/BrunoSobrino/TheMystic-Bot-MD`,
-  };
-  await conn.sendMessage(m.chat, Message, { quoted: m }).catch((e) => console.error('[estado] no se pudo enviar:', e?.message || e));
+  const repoLink = 'https://github.com/BrunoSobrino/TheMystic-Bot-MD';
+  const start = performance.now();
+  let sent;
+  try {
+    sent = await conn.sendMessage(m.chat, { text: `${buildInfo('…')}\n\n${repoLink}` }, { quoted: m });
+  } catch (e) {
+    console.error('[estado] no se pudo enviar:', e?.message || e);
+    return;
+  }
+  const pingMs = performance.now() - start;
+  const finalText = `${buildInfo(`${pingMs.toFixed(2)} ms`)}\n\n${repoLink}`;
+  try {
+    await conn.sendMessage(m.chat, { text: finalText, edit: sent.key });
+  } catch (e) {
+    // Si no se puede editar, se manda de nuevo con el ping real.
+    await conn.sendMessage(m.chat, { text: finalText }, { quoted: m }).catch((e2) => console.error('[estado] no se pudo reenviar:', e2?.message || e2));
+  }
 };
 
 handler.command = /^(ping|info|status|estado|infobot)$/i;
