@@ -1,5 +1,5 @@
-import axios from 'axios';
-import * as cheerio from 'cheerio';
+import fs from 'fs';
+import { resolveMedia, pickFormat, downloadToBuffer, MAX_VIDEO_BYTES } from '../src/libraries/omdown.js';
 
 let handler = async (m, { args, conn, text, usedPrefix, command }) => {
     const idioma = global.db.data.users[m.sender].language || global.defaultLenguaje;
@@ -8,40 +8,37 @@ let handler = async (m, { args, conn, text, usedPrefix, command }) => {
 
   if (!text) throw `_*${tradutor.texto1[0]}*_\n\n*${tradutor.texto1[1]}*\n\n*${tradutor.texto1[2]}* ${usedPrefix + command} https://www.facebook.com/share/v/1E5R3gRuHk/`;
 
-    const platform = 'facebook';
-    // Admite: ('tiktok' & 'instagram')
-    
     try {
-        const links = await fetchDownloadLinks(text, platform, conn, m);
-        if (!links) return;
+        // Reparado: el backend anterior (POST a instatiktok.com/api) no
+        // conectaba. Ahora usa omdown (src/libraries/omdown.js), que
+        // soporta Facebook.
+        const resolved = await resolveMedia(text);
+        const { data } = resolved;
+        const format = pickFormat(data, 'video');
 
-        if (links.length === 0) return await conn.sendMessage(m.chat, { text: '*[ ❌ ] No se encontraron enlaces de descarga.*' }, { quoted: m });
-
-        let download = getDownloadLink(platform, links);
-
-        if (!download) return await conn.sendMessage(m.chat, { text: '*[ ❌ ] Error al obtener el enlace de descarga.*' }, { quoted: m });
-
-        if (Array.isArray(download)) {
-            for (const media of download) {
+        if (!format) {
+            // Sin video: presentación de fotos (slideshow), se mandan
+            // las imágenes una por una, como ya hacía el plugin.
+            const slides = Array.isArray(data.slides) ? data.slides : [];
+            if (!slides.length) return await conn.sendMessage(m.chat, { text: '*[ ❌ ] No se encontraron enlaces de descarga.*' }, { quoted: m });
+            for (const slide of slides.slice(0, 10)) {
+                const media = slide.url || slide.previewUrl || slide.thumbnailUrl;
+                if (!media) continue;
                 try {
-                    await conn.sendMessage(m.chat, { image: { url: media }, caption: `*[📥] Instagram Downloader*\n${media}` }, { quoted: m });
+                    await conn.sendMessage(m.chat, { image: { url: media }, caption: `*[📥] Facebook Downloader*\n${media}` }, { quoted: m });
                 } catch (err) {
                     console.log(`Error enviando ${media}:`, err.message);
                 }
             }
-        } else {
-            try {
-                const ext = download.includes('.mp4') ? 'mp4' : 'jpg';
-                const caption = `*📥 Descarga de ${platform} exitosa!*`;
+            return;
+        }
 
-                if (ext === 'mp4') {
-                    await conn.sendMessage(m.chat, { video: { url: download }, caption: caption }, { quoted: m });
-                } else {
-                    await conn.sendMessage(m.chat, { image: { url: download }, caption: caption }, { quoted: m });
-                }
-            } catch (err) {
-                return await conn.sendMessage(m.chat, { text: `*[❌] Error al enviar el archivo:* ${err.message}` }, { quoted: m });
-            }
+        const buffer = await downloadToBuffer(resolved, format, MAX_VIDEO_BYTES);
+        const caption = `*📥 Descarga de facebook exitosa!*`;
+        try {
+            await conn.sendMessage(m.chat, { video: buffer, caption: caption, fileName: 'facebook.mp4', mimetype: 'video/mp4' }, { quoted: m });
+        } catch (err) {
+            return await conn.sendMessage(m.chat, { text: `*[❌] Error al enviar el archivo:* ${err.message}` }, { quoted: m });
         }
 
     } catch (error) {
@@ -54,56 +51,3 @@ handler.command = /^(facebook|fb|facebookdl|fbdl|facebook2|fb2|facebookdl2|fbdl2
 handler.tags = ['downloader'];
 handler.help = ['facebook'];
 export default handler;
-
-async function fetchDownloadLinks(text, platform, conn, m) {
-    const { SITE_URL, form } = createApiRequest(text, platform);
-
-    const res = await axios.post(`${SITE_URL}api`, form.toString(), {
-        headers: {
-            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-            'Origin': SITE_URL,
-            'Referer': SITE_URL,
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-            'X-Requested-With': 'XMLHttpRequest'
-        }
-    });
-
-    const html = res?.data?.html;
-    
-    if (!html || res?.data?.status !== 'success') {
-        await conn.sendMessage(m.chat, { text: '*[❌] Error al obtener datos del servidor.*' }, { quoted: m });
-        return null;
-    }
-
-    const $ = cheerio.load(html);
-    const links = [];
-    
-    $('a.btn[href^="http"]').each((_, el) => {
-        const link = $(el).attr('href');
-        if (link && !links.includes(link)) {
-            links.push(link);
-        }
-    });
-
-    return links;
-}
-
-function createApiRequest(text, platform) {
-    const SITE_URL = 'https://instatiktok.com/';
-    const form = new URLSearchParams();
-    form.append('url', text);
-    form.append('platform', platform);
-    form.append('siteurl', SITE_URL);
-    return { SITE_URL, form };
-}
-
-function getDownloadLink(platform, links) {
-    if (platform === 'instagram') {
-        return links;
-    } else if (platform === 'tiktok') {
-        return links.find(link => /hdplay/.test(link)) || links[0];
-    } else if (platform === 'facebook') {
-        return links.at(-1);
-    }
-    return null;
-}

@@ -1,6 +1,5 @@
-import axios from 'axios';
-import cheerio from 'cheerio';
-import {generateWAMessageFromContent} from "baileys";
+import fs from 'fs';
+import { resolveMedia, pickFormat, downloadToBuffer, MAX_VIDEO_BYTES } from '../src/libraries/omdown.js';
 
 const handler = async (m, {conn, text, args, usedPrefix, command}) => {
   const datas = global
@@ -10,16 +9,33 @@ const handler = async (m, {conn, text, args, usedPrefix, command}) => {
 
   if (!text) throw `${tradutor.texto1} _${usedPrefix + command} https://vt.tiktok.com/ZSSm2fhLX/_`;
   if (!/(?:https:?\/{2})?(?:w{3}|vm|vt|t)?\.?tiktok.com\/([^\s&]+)/gi.test(text)) throw `${tradutor.texto2} _${usedPrefix + command} https://vt.tiktok.com/ZSSm2fhLX/_`;
-  
-  const texto = `${tradutor.texto3}`;
-  
+
   try {
-      const links = await fetchDownloadLinks(args[0], 'tiktok', conn, m);
-      if (!links) throw new Error('No se pudieron obtener enlaces');
-      const download = getDownloadLink('tiktok', links);
-      if (!download) throw new Error('No se pudo obtener enlace de descarga');
+      // Reparado: el backend anterior (POST a instatiktok.com/api) daba
+      // timeout. Ahora usa omdown (src/libraries/omdown.js), que
+      // devuelve el video sin marca de agua.
+      await m.reply(tradutor.texto3);
+      const resolved = await resolveMedia(args[0]);
+      const { data } = resolved;
+      const format = pickFormat(data, 'video');
+      if (!format) {
+        // Presentación de fotos (TikTok slideshow sin video): se mandan
+        // las imágenes una por una, con tope de 10.
+        const slides = Array.isArray(data.slides) ? data.slides : [];
+        if (!slides.length) throw new Error('No se pudo obtener enlace de descarga');
+        const caption = `*${String(data.title || 'TikTok').replace(/[\n\r]+/g, ' ').trim().slice(0, 120)}*`;
+        for (const slide of slides.slice(0, 10)) {
+          const slideUrl = slide.url || slide.previewUrl || slide.thumbnailUrl;
+          if (!slideUrl) continue;
+          try {
+            await conn.sendMessage(m.chat, { image: { url: slideUrl }, caption }, { quoted: m });
+          } catch {}
+        }
+        return;
+      }
+      const buffer = await downloadToBuffer(resolved, format, MAX_VIDEO_BYTES);
       const cap = `${tradutor.texto8[0]} _${usedPrefix}tomp3_ ${tradutor.texto8[1]}`;
-      await conn.sendMessage(m.chat, {video: {url: download}, caption: cap}, {quoted: m});
+      await conn.sendMessage(m.chat, {video: buffer, caption: cap, fileName: 'tiktok.mp4', mimetype: 'video/mp4'}, {quoted: m});
     } catch {
       throw `${tradutor.texto9}`;
     }
@@ -28,45 +44,3 @@ handler.command = /^(tiktok|ttdl|tiktokdl|tiktoknowm|tt|ttnowm|tiktokaudio)$/i;
 handler.help = ['tiktok', 'ttdl', 'tiktokdl', 'tiktoknowm', 'tt', 'ttnowm', 'tiktokaudio'];
 handler.tags = ['downloader'];
 export default handler;
-
-async function fetchDownloadLinks(text, platform, conn, m) {
-    const { SITE_URL, form } = createApiRequest(text, platform);
-    const res = await axios.post(`${SITE_URL}api`, form.toString(), {
-        headers: {
-            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-            'Origin': SITE_URL,
-            'Referer': SITE_URL,
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-            'X-Requested-With': 'XMLHttpRequest'
-        }
-    });
-    const html = res?.data?.html;
-    if (!html || res?.data?.status !== 'success') {
-        return null;
-    }
-    const $ = cheerio.load(html);
-    const links = [];
-    $('a.btn[href^="http"]').each((_, el) => {
-        const link = $(el).attr('href');
-        if (link && !links.includes(link)) {
-            links.push(link);
-        }
-    });
-    return links;
-}
-
-function createApiRequest(text, platform) {
-    const SITE_URL = 'https://instatiktok.com/';
-    const form = new URLSearchParams();
-    form.append('url', text);
-    form.append('platform', platform);
-    form.append('siteurl', SITE_URL);
-    return { SITE_URL, form };
-}
-
-function getDownloadLink(platform, links) {
-    if (platform === 'tiktok') {
-        return links.find(link => /hdplay/.test(link)) || links[0];
-    }
-    return null;
-}
