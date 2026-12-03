@@ -20,6 +20,7 @@ import pino from 'pino';
 import Pino from 'pino';
 import { Boom } from '@hapi/boom';
 import { makeWASocket, protoType, serialize } from './src/libraries/simple.js';
+import { buttonsEnabled } from './src/libraries/device-detect.js';
 import { initializeSubBots } from './src/libraries/subbot.js';
 import { Low, JSONFile } from 'lowdb';
 import store from './src/libraries/store.js';
@@ -359,14 +360,18 @@ async function connectionUpdate(update) {
             // propio try/catch: si WhatsApp lo descarta (como pasó con la
             // Parte 1), no rompe la bienvenida porque la clave YA llegó
             // en el texto plano de arriba. Si llega, Bruno lo toca y
-            // copia la clave.
-            try {
-              await new Button(conn)
-                .setBody('Toca el botón para copiar tu contraseña del panel:')
-                .copy('📋 Copiar contraseña', panelPassword)
-                .send(ownerJid);
-            } catch (e) {
-              console.error('[ ⚠️ ] No se pudo mandar el botón de copiar la clave:', e?.message || e);
+            // copia la clave. Solo si los botones están activados
+            // (interruptor global): si están apagados, se salta y la
+            // clave queda solo en el texto plano de la Parte 1.
+            if (buttonsEnabled()) {
+              try {
+                await new Button(conn)
+                  .setBody('Toca el botón para copiar tu contraseña del panel:')
+                  .copy('📋 Copiar contraseña', panelPassword)
+                  .send(ownerJid);
+              } catch (e) {
+                console.error('[ ⚠️ ] No se pudo mandar el botón de copiar la clave:', e?.message || e);
+              }
             }
             // Pequeña pausa entre las dos partes para no mandarlas pegadas.
             await new Promise((resolve) => setTimeout(resolve, WELCOME_PART_DELAY_MS));

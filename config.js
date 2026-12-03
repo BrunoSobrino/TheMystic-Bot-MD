@@ -3,6 +3,7 @@ import chalk from 'chalk';
 import {fileURLToPath} from 'url';
 import fs from 'fs'; 
 import moment from 'moment-timezone';
+import { resolveButtonsEnabled } from './src/libraries/buttons-config.js';
 
 global.botnumber = ""
 global.confirmCode = ""
@@ -14,6 +15,13 @@ global.authFile = `MysticSession`;
 global.isBaileysFail = false;
 
 global.defaultLenguaje = 'es';
+
+// Interruptor global de botones (interactiveMessage). Default: activados.
+// Se puede apagar con la variable de entorno USE_BUTTONS=false (panel / .env)
+// o con el comando .botones off (solo owner), que lo guarda en
+// src/button-config.json. Con los botones apagados, todo comando que los
+// use manda texto plano. Si USE_BUTTONS está puesta, manda sobre el archivo.
+global.useButtons = resolveButtonsEnabled();
 
 global.owner = [
   ['5219996125657', '👑 Propietario 👑', true],

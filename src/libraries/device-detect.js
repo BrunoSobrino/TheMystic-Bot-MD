@@ -19,7 +19,14 @@
 //   - unknown (no se pudo detectar, p. ej. sin key.id) -> TEXTO PLANO.
 //     El texto plano funciona en todos los dispositivos, así que es el
 //     fallback seguro: nunca se manda un botón que pueda no verse.
+//
+// Además hay un interruptor GLOBAL (buttonsEnabled): si el dueño lo apaga
+// (variable de entorno USE_BUTTONS=false o comando .botones off), NO se
+// mandan botones a nadie, ni siquiera en Android, y todo sale como texto
+// plano. Es para usar el Baileys oficial (sin botones) sin tocar cada
+// comando. Ver src/libraries/buttons-config.js.
 import { getDevice } from 'baileys';
+import { buttonsEnabled, setButtonsEnabled } from './buttons-config.js';
 
 // Dispositivos donde los botones NO se ven.
 const NO_BUTTON_DEVICES = new Set(['ios', 'web', 'desktop']);
@@ -34,11 +41,18 @@ export function getSenderDevice(m) {
   }
 }
 
-// true si al remitente de `m` se le pueden mandar botones.
+// true si el interruptor global de botones está activado.
+// (Re-exportado desde buttons-config.js para que los plugins lo importen
+// de aquí junto a supportsButtons.)
+export { buttonsEnabled, setButtonsEnabled };
+
+// true si al remitente de `m` se le pueden mandar botones: el interruptor
+// global tiene que estar activado Y el dispositivo tiene que mostrarlos.
 export function supportsButtons(m) {
+  if (!buttonsEnabled()) return false;
   const device = getSenderDevice(m);
   if (device === 'unknown') return false;
   return !NO_BUTTON_DEVICES.has(device);
 }
 
-export default { getSenderDevice, supportsButtons };
+export default { getSenderDevice, supportsButtons, buttonsEnabled, setButtonsEnabled };
