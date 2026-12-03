@@ -527,7 +527,8 @@
   "descargas_gdrive": {
    "texto1": "_*< DOWNLOADS - GDRIVE />*_\n\n*[ ℹ️ ] Enter a Google Drive link.*\n\n*[ 💡 ] Example:* ",
    "texto2": "_*< DOWNLOADS - GDRIVE />*_\n\n*[ ℹ️ ] The file is being sent. Please wait...*\n\n*[ ℹ️ ] If not sent, it may be because it exceeds the size limit.*",
-   "texto3": "_*< DOWNLOADS - GDRIVE />*_\n\n*[ ℹ️ ] An error occurred. Please try again later.*"
+   "texto3": "_*< DOWNLOADS - GDRIVE />*_\n\n*[ ℹ️ ] An error occurred. Please try again later.*",
+   "texto4": "_*< DOWNLOADS - GDRIVE />*_\n\n*[ ℹ️ ] The file exceeds the 200 MB limit and cannot be sent.*"
   },
   "descargas_gitclone": {
    "texto1": "_*< DOWNLOADS - GITCLONE />*_\n\n*[ ℹ️ ] Enter a GitHub link.*\n\n*[ 💡 ] Example:*",
