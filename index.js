@@ -8,6 +8,7 @@ import yargs from 'yargs';
 import chalk from 'chalk'; 
 import fs from 'fs'; 
 import './config.js';
+import { hasExistingSession, SINGLE_FILE } from './src/libraries/auth-state.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(__dirname);
@@ -27,9 +28,11 @@ function verificarOCrearCarpetaAuth() {
   }
 }
 
-function verificarCredsJson() {
-  const credsPath = join(__dirname, global.authFile, 'creds.json');
-  return fs.existsSync(credsPath);
+function verificarSesion() {
+  // Hay sesión registrada si existe el archivo único (MysticSession.json)
+  // o la carpeta vieja (MysticSession/creds.json). Con el archivo único
+  // ya no hace falta preguntar por QR/código al arrancar.
+  return hasExistingSession(global.authFile, SINGLE_FILE);
 }
 
 function formatearNumeroTelefono(numero) {
@@ -69,7 +72,7 @@ async function start(file) {
 
   verificarOCrearCarpetaAuth();
 
-  if (verificarCredsJson()) {
+  if (verificarSesion()) {
     const args = [join(__dirname, file), ...process.argv.slice(2)];
     setupMaster({ exec: args[0], args: args.slice(1) });
     forkProcess(file);
