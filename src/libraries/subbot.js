@@ -42,6 +42,16 @@ if (!Array.isArray(global.dataconst)) global.dataconst = [];
 
 export const subbotEvents = new EventEmitter();
 
+// Intentos de conexión en curso (fase QR/código, sin conn.user aún),
+// por número. Al iniciar un intento nuevo para el mismo número se
+// cancela el anterior: si no, quedan dos sockets vivos con la misma
+// sesión (.serbot y luego .code) y el QR del primero sigue siendo
+// escaneable tras conectar por código (doble sesión). Solo guarda
+// intentos pendientes: al conectar, el intento sale del mapa y el
+// sub-bot vive en global.conns, así que re-ejecutar .code estando
+// conectado sigue el comportamiento actual.
+const pendingSubBots = new Map();
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Carpeta de sesión de un sub-bot: ./jadibts/<número>
@@ -182,6 +192,21 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
     },
   };
 
+  // Saca el intento del mapa cuando termina (conectó, se canceló por
+  // error o se acabó el tiempo). Solo borra si sigue siendo el intento
+  // actual para ese número.
+  function finishPending() {
+    if (pendingSubBots.get(uniqid) === handle) pendingSubBots.delete(uniqid);
+  }
+
+  // Si ya hay un intento pendiente para este número (.serbot y luego
+  // .code, o dos .serbot seguidos), se cancela antes de crear el
+  // socket nuevo. El intento anterior queda silenciado por el flag
+  // `cancelled` que consulta connectionUpdate.
+  const previous = pendingSubBots.get(uniqid);
+  if (previous) previous.cancel();
+  pendingSubBots.set(uniqid, handle);
+
   async function start() {
     fs.mkdirSync(sessionFolder(uniqid), { recursive: true });
 
@@ -191,7 +216,8 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
         const creds = JSON.parse(Buffer.from(currentToken, 'base64').toString('utf-8'));
         fs.writeFileSync(`${sessionFolder(uniqid)}/creds.json`, JSON.stringify(creds, null, '\t'));
       } catch {
-        await emit({ type: 'invalid-token' });
+        if (!cancelled) await emit({ type: 'invalid-token' });
+        finishPending();
         return handle;
       }
     }
@@ -204,7 +230,8 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
         version = (await fetchLatestBaileysVersion())?.version;
       } catch {
         if (attempt === 2) {
-          await emit({ type: 'version-error' });
+          if (!cancelled) await emit({ type: 'version-error' });
+          finishPending();
           return handle;
         }
         await sleep(2000);
@@ -242,6 +269,13 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
       maxIdleTimeMs: 60000,
       version,
     };
+
+    // El intento pudo cancelarse mientras se buscaba la versión (otro
+    // .serbot/.code para el mismo número): no se crea el socket.
+    if (cancelled) {
+      finishPending();
+      return handle;
+    }
 
     conn = makeWASocket(connectionOptions);
     conn.isInit = false;
@@ -306,6 +340,10 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
     }
 
     async function connectionUpdate(update) {
+      // Un intento cancelado (otro .serbot/.code para el mismo número
+      // lo reemplazó) no emite nada más ni se reinicia: su socket ya
+      // está cerrado y el intento nuevo es el que manda.
+      if (cancelled) return;
       const { connection, lastDisconnect, isNewLogin, qr } = update;
       if (isNewLogin) conn.isInit = false;
 
@@ -319,6 +357,7 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
             conn.ws.close();
           } catch {}
           removeFromConns(conn);
+          finishPending();
           return;
         }
         await emit({ type: 'qr', qr, attempt: qrCount });
@@ -340,6 +379,7 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
         const retries = number() ? global.dataconst[number()] : undefined;
         if (conn.user && retries == 3) {
           await emit({ type: 'closed', kind: 'retries-exhausted', statusCode, retries });
+          finishPending();
           return;
         }
         // Fase QR: el sub-bot aún no se ha vinculado (no hay conn.user)
@@ -353,6 +393,7 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
           if (qrCount >= MAX_QR_ATTEMPTS || qrRestarts >= MAX_QR_ATTEMPTS) {
             await emitQrExpired(statusCode);
             removeFromConns(conn);
+            finishPending();
             return;
           }
           await creloadHandler(true).catch(console.error);
@@ -370,16 +411,20 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
         if (statusCode === DisconnectReason.badSession) {
           await emit({ type: 'closed', kind: 'bad-session', statusCode, retries });
           fs.rmSync(sessionFolder(uniqid), { recursive: true, force: true });
+          finishPending();
         } else if (statusCode === DisconnectReason.loggedOut) {
           await emit({ type: 'closed', kind: 'logged-out', statusCode, retries });
           fs.rmSync(sessionFolder(uniqid), { recursive: true, force: true });
+          finishPending();
         } else if (statusCode === DisconnectReason.connectionReplaced) {
           await emit({ type: 'closed', kind: 'replaced', statusCode, retries });
+          finishPending();
         } else if (statusCode === DisconnectReason.restartRequired) {
           await creloadHandler(true).catch(console.error);
         } else if (statusCode === DisconnectReason.connectionClosed) {
           if (conn.fstop) {
             await emit({ type: 'closed', kind: 'stopped', statusCode, retries });
+            finishPending();
           } else {
             await emit({ type: 'closed', kind: 'closed', statusCode, retries });
             await creloadHandler(true).catch(console.error);
@@ -389,6 +434,7 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
           await creloadHandler(true).catch(console.error);
         } else {
           await emit({ type: 'closed', kind: 'unknown', statusCode, retries, connection });
+          finishPending();
         }
         removeFromConns(conn);
         return;
@@ -398,6 +444,7 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
       if (connection === 'open') {
         conn.isInit = true;
         global.conns.push(conn);
+        finishPending();
         await emit({ type: 'connected', viaToken: !!currentToken });
         if (number()) global.dataconst[number()] = 1;
         subbotEvents.emit('status');
@@ -411,6 +458,7 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
     // intervalo cerraba el socket a los 60 s (justo cuando expira el
     // primer QR) y por eso solo llegaban 2 QR en vez de 3.
     setInterval(async () => {
+      if (cancelled) return;
       if (!conn.user && qrCount >= MAX_QR_ATTEMPTS) {
         try {
           conn.ws.close();
