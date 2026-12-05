@@ -1,29 +1,63 @@
-// Plugin de pruebas (solo owner) para lo nuevo de Baileys2027 (PR #5: AIRich + HTML apps)
-// y lo existente (botones, listas, encuestas, carrusel).
+// Plugin de pruebas (solo owner) para lo nuevo de Baileys2027 y lo existente.
+// - Lote 2 (PR #6/#7/#8): VoIP, Store, audio-sticker, flujos nativos,
+//   mensajes programados, mensajes modernos, temas de chat, edición descifrada.
+// - Botones (builders.ts): copy (cta_copy), call (cta_call), url (cta_url),
+//   webview (cta_open_webview), además de reply/lista/encuesta/carrusel.
+// - Fakes (createFakeQuoted, PR #528): citas falsas de documento, contacto,
+//   ubicación, imagen, vídeo, audio, sticker, pedido y producto.
+// - Lo anterior (PR #5): AIRich + HTML apps.
 //
 // Uso (solo owner):
-//   .probar            -> muestra la ayuda
-//   .probar airich     -> mensaje AIRich (texto + píldoras + acción de pie)
-//   .probar html       -> mini-app HTML (sendHtmlApp)
-//   .probar htmldoc    -> HTML como documento (sendHtmlDocument)
-//   .probar htmlart    -> HTML como artefacto (sendHtmlArtifact)
-//   .probar metaai     -> quiz estilo Meta AI (quizSection)
-//   .probar botones    -> botones quick-reply
-//   .probar lista      -> lista single-select
-//   .probar encuesta   -> encuesta (poll)
-//   .probar carrusel   -> carrusel
+//   .probar                  -> muestra la ayuda
+//   .probar voip             -> revisa VoIP (WASM + wrtc)
+//   .probar voip <número>    -> llamada REAL (30 s, en silencio)
+//   .probar voip colgar      -> termina la llamada
+//   .probar store            -> Store en memoria
+//   .probar audiosticker     -> responde a un vídeo
+//   .probar flujos           -> flujos nativos Web/iOS
+//   .probar programado       -> mensaje programado
+//   .probar moderno          -> mensaje moderno (pregunta)
+//   .probar tema [nombre]    -> temas de chat (sin nombre lista ejemplos)
+//   .probar edicion          -> edición descifrada (cómo probarla)
+//   .probar copy|call|url|webview -> botones CTA
+//   .probar fakedoc|fakecontacto|fakeubicacion|fakeimagen|fakevideo|fakeaudio|fakesticker|fakepedido|fakeproducto
+//   .probar airich|html|htmldoc|htmlart|metaai|botones|lista|encuesta|carrusel
 //
 // Cada prueba comprueba que la función exista en el Baileys instalado antes
 // de llamarla: si el panel aún no actualizó Baileys, responde que no está
-// disponible en vez de romper.
+// disponible en vez de romper. Los auth stores NO son un sub-comando: cambian
+// cómo el bot guarda su sesión (cambio de configuración en main.js, PR aparte).
 import fs from 'fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+
+const execFileAsync = promisify(execFile);
+
+// Estado VoIP (una sola llamada activa a la vez).
+let voipClient = null;
+let voipCall = null;
+
+// createFakeQuoted (src/libraries/fake-messages.js, PR #528), con caché.
+let _fakeQuotedFn = null;
+const getFakeQuoted = async () => {
+  if (_fakeQuotedFn) return _fakeQuotedFn;
+  try {
+    const mod = await import('../src/libraries/fake-messages.js');
+    if (typeof mod.createFakeQuoted === 'function') { _fakeQuotedFn = mod.createFakeQuoted; return _fakeQuotedFn; }
+  } catch {}
+  return null;
+};
 
 const handler = async (m, { conn, text }) => {
   const idioma = global.db.data.users[m.sender]?.language || global.defaultLenguaje;
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`));
   const tradutor = _translate.plugins.owner_probar;
 
-  const sub = (text || '').trim().toLowerCase().split(/\s+/)[0] || 'ayuda';
+  const parts = (text || '').trim().split(/\s+/);
+  const sub = (parts[0] || 'ayuda').toLowerCase();
+  const args = parts.slice(1);
   if (sub === 'ayuda' || sub === 'help' || sub === 'menu') {
     return m.reply(tradutor.texto1);
   }
@@ -39,6 +73,16 @@ const handler = async (m, { conn, text }) => {
 
   const notAvailable = (fn) => m.reply(`${tradutor.texto2} (${fn})`);
   const ok = (que) => m.reply(`${tradutor.texto4} ${que}`);
+  const botJid = conn.user?.id || '0@s.whatsapp.net';
+
+  // Manda un mensaje citando un contenido falso (createFakeQuoted).
+  const sendFake = async (content, label) => {
+    const createFakeQuoted = await getFakeQuoted();
+    if (!createFakeQuoted) return notAvailable('createFakeQuoted');
+    const quoted = createFakeQuoted(content, { remoteJid: m.chat, participant: botJid });
+    await conn.sendMessage(m.chat, { text: `Cita falsa: ${label}.` }, { quoted });
+    return ok(`cita falsa: ${label}`);
+  };
 
   try {
     // ── NUEVO (Baileys2027 PR #5) ──────────────────────────────────────────
@@ -92,6 +136,200 @@ const handler = async (m, { conn, text }) => {
       return ok('quiz estilo Meta AI (quizSection)');
     }
 
+    // ── NUEVO LOTE 2 (Baileys2027 PR #6/#7/#8) ─────────────────────────────
+    if (sub === 'voip') {
+      if (typeof baileys.makeVoipClient !== 'function' && typeof baileys.VoipClient !== 'function') return notAvailable('makeVoipClient/VoipClient');
+      const arg = (args[0] || '').toLowerCase();
+      // Colgar la llamada activa.
+      if (arg === 'colgar' || arg === 'fin' || arg === 'cortar') {
+        if (voipCall) { try { voipCall.end(); } catch {} voipCall = null; }
+        if (voipClient) { try { voipClient.disconnect(); } catch {} voipClient = null; }
+        return m.reply('📞 Llamada VoIP terminada.');
+      }
+      // Revisión de disponibilidad (sin número): WASM + wrtc.
+      if (!arg) {
+        let wrtc = false;
+        try { await import('@roamhq/wrtc'); wrtc = true; } catch {}
+        let stack;
+        try {
+          const client = await baileys.makeVoipClient(conn, {});
+          stack = 'listo (WASM cargado)';
+          try { client.disconnect(); } catch {}
+        } catch (e) {
+          stack = `falló: ${e?.message || e}`;
+        }
+        return m.reply(`📞 *VoIP*\n• Cliente: ${typeof baileys.makeVoipClient === 'function' ? 'makeVoipClient ✅' : 'VoipClient ✅'}\n• wrtc (@roamhq/wrtc): ${wrtc ? 'instalado ✅' : 'NO instalado ❌ (sin él no hay audio/vídeo en la llamada)'}\n• Stack WASM: ${stack}\n\nPara llamar: *.probar voip <número>* (llamada REAL, 30 s, en silencio).`);
+      }
+      // Llamada REAL al número dado (30 s, en silencio).
+      const numero = arg.replace(/\D/g, '');
+      if (!numero) return m.reply('❌ Dame un número: *.probar voip 5219996125657*');
+      try { await import('@roamhq/wrtc'); } catch { return m.reply('❌ VoIP: falta @roamhq/wrtc. Instálalo en el panel para llamar.'); }
+      const client = await baileys.makeVoipClient(conn, {});
+      voipClient = client;
+      const call = await client.call(numero, { durationMs: 30000, audioSource: 'silence' });
+      voipCall = call;
+      call.once('ended', () => { if (voipCall === call) voipCall = null; });
+      return m.reply(`📞 Llamando a ${numero} (máx. 30 s, en silencio). Para colgar: *.probar voip colgar*`);
+    }
+
+    if (sub === 'store') {
+      if (typeof baileys.makeInMemoryStore !== 'function') return notAvailable('makeInMemoryStore');
+      const { EventEmitter } = await import('node:events');
+      const ev = new EventEmitter();
+      const store = baileys.makeInMemoryStore();
+      store.bind(ev);
+      const fake = { key: { remoteJid: m.chat, id: 'prueba-store-1', fromMe: true }, messageTimestamp: Math.floor(Date.now() / 1000), message: { conversation: 'Mensaje de prueba del Store' } };
+      ev.emit('messages.upsert', { messages: [fake], type: 'notify' });
+      let got = await store.loadMessage(m.chat, 'prueba-store-1');
+      if (!got && store.messages) {
+        const jidGuardado = Object.keys(store.messages)[0];
+        if (jidGuardado) got = await store.loadMessage(jidGuardado, 'prueba-store-1');
+      }
+      if (got?.key?.id === 'prueba-store-1') return ok('Store en memoria (guardó y leyó el mensaje de prueba)');
+      return m.reply('⚠️ Store creado, pero loadMessage no devolvió el mensaje de prueba.');
+    }
+
+    if (sub === 'audiosticker') {
+      if (typeof baileys.prepareAudioStickerMessage !== 'function') return notAvailable('prepareAudioStickerMessage');
+      const quoted = m.quoted;
+      if (!quoted) return m.reply('❌ Responde a un vídeo con *.probar audiosticker*.');
+      if (!/video/i.test(quoted.mtype || '')) return m.reply('❌ Cita un vídeo (el audio-sticker necesita vídeo con sonido).');
+      let buf = null;
+      try { buf = await quoted.download?.(); } catch {}
+      if ((!buf || !buf.length) && typeof conn.downloadMediaMessage === 'function') {
+        try { buf = await conn.downloadMediaMessage(quoted); } catch {}
+      }
+      if (!buf || !buf.length) return m.reply('❌ No pude descargar el vídeo citado.');
+      if (typeof conn.waUploadToServer !== 'function') return m.reply('❌ Este socket no expone waUploadToServer.');
+      // Extrae el audio (máx. 10 s) a Opus con ffmpeg.
+      let audioBuf = null;
+      const stamp = Date.now();
+      const inPath = path.join(os.tmpdir(), `probar-audiosticker-${stamp}.mp4`);
+      const outPath = path.join(os.tmpdir(), `probar-audiosticker-${stamp}.ogg`);
+      try {
+        fs.writeFileSync(inPath, buf);
+        await execFileAsync('ffmpeg', ['-y', '-i', inPath, '-t', '10', '-vn', '-c:a', 'libopus', '-b:a', '64k', '-f', 'ogg', outPath]);
+        audioBuf = fs.readFileSync(outPath);
+      } catch (e) {
+        return m.reply(`❌ ffmpeg no pudo extraer el audio: ${e?.message || e}`);
+      } finally {
+        try { fs.unlinkSync(inPath); } catch {}
+        try { fs.unlinkSync(outPath); } catch {}
+      }
+      if (!audioBuf?.length) return m.reply('❌ El vídeo no tiene audio audible.');
+      const result = await baileys.prepareAudioStickerMessage({ video: buf, audio: audioBuf }, { upload: conn.waUploadToServer });
+      const inner = result?.audioStickerMessage?.message;
+      if (inner) {
+        try { await conn.sendMessage(m.chat, inner, { quoted: m }); } catch {}
+      }
+      return m.reply(`✅ Conversión OK: vídeo ${buf.length} bytes → WebP animado + audio Opus ${audioBuf.length} bytes.\n\n⚠️ El envío *con sonido* necesita el proto sync (o el encoder del bot, PR #450): de momento te mandé el sticker visual como prueba.`);
+    }
+
+    if (sub === 'flujos') {
+      if (typeof baileys.checkNativeFlowButtons !== 'function') return notAvailable('checkNativeFlowButtons');
+      const soloReply = baileys.checkNativeFlowButtons(['quick_reply']);
+      const ctas = baileys.checkNativeFlowButtons(['cta_copy', 'cta_url', 'cta_call', 'single_select']);
+      const nombres = ['quick_reply', 'cta_copy', 'cta_url', 'cta_call', 'single_select', 'cta_catalog'];
+      const porBoton = nombres.map((n) => {
+        const okWeb = typeof baileys.isWebSupportedButtonName === 'function' ? baileys.isWebSupportedButtonName(n) : null;
+        return `• ${n}: Web/iOS ${okWeb === null ? '?' : okWeb ? 'sí' : 'no'}`;
+      }).join('\n');
+      return m.reply(`🔘 *Flujos nativos*\n\nquick_reply solo → ok: ${soloReply.ok}, límite: ${soloReply.limit}${soloReply.problems.length ? `\n  problemas: ${soloReply.problems.join(' | ')}` : ''}\n\nCTAs (copy, url, call, lista) → ok: ${ctas.ok}, límite: ${ctas.limit}${ctas.problems.length ? `\n  problemas: ${ctas.problems.join(' | ')}` : ''}${ctas.unsupported.length ? `\n  no soportados: ${ctas.unsupported.join(', ')}` : ''}\n\nPor botón (Web/iOS):\n${porBoton}\n\nNota: el catálogo dice que cta_copy sí es soportado, pero en Web/iOS no llega (bug abierto, no es el catálogo).`);
+    }
+
+    if (sub === 'programado') {
+      if (typeof baileys.encodeScheduledMessage !== 'function' || typeof baileys.isScheduledTimeValid !== 'function') return notAvailable('encodeScheduledMessage/isScheduledTimeValid');
+      const ts = Math.floor(Date.now() / 1000) + 600;
+      const valid = baileys.isScheduledTimeValid(ts);
+      let encInfo;
+      try {
+        const enc = baileys.encodeScheduledMessage({ conversation: 'Mensaje programado de prueba' });
+        encInfo = `codificado: sí (payload ${enc.encPayload?.length || 0} bytes, revealKeyId ${enc.revealKeyId || '?'})`;
+      } catch (e) {
+        const msg = e?.message || String(e);
+        encInfo = /ConditionalRevealMessage/i.test(msg)
+          ? 'codificar: NO (falta proto sync: Message.ConditionalRevealMessage)'
+          : `codificar: error: ${msg}`;
+      }
+      return m.reply(`⏰ *Mensaje programado*\n• Hora +10 min válida: ${valid ? 'sí' : 'no'}\n• ${encInfo}\n\nEnviarlo de verdad necesita el nodo meta + proto sync (aún no).`);
+    }
+
+    if (sub === 'moderno') {
+      if (typeof baileys.makeQuestionMessage !== 'function') return notAvailable('makeQuestionMessage');
+      const content = baileys.makeQuestionMessage({ text: '¿Funciona el mensaje de pregunta?' });
+      await conn.sendMessage(m.chat, content, { quoted: m });
+      return ok('mensaje moderno (pregunta)');
+    }
+
+    if (sub === 'tema') {
+      if (typeof baileys.prepareChatThemeMessage !== 'function') return notAvailable('prepareChatThemeMessage');
+      const name = (args[0] || '').toLowerCase();
+      if (!name) {
+        const presets = baileys.CHAT_THEME_PRESETS ? Object.keys(baileys.CHAT_THEME_PRESETS).slice(0, 12) : [];
+        return m.reply(`🎨 *Temas de chat*\nUsa: *.probar tema <nombre>* o *.probar tema reset*\n\nEjemplos: ${presets.join(', ') || 'no disponibles'}${presets.length ? '…' : ''}`);
+      }
+      if (name === 'reset' || name === 'default' || name === 'quitar') {
+        const built = await baileys.prepareChatThemeMessage({ reset: true });
+        await conn.sendMessage(m.chat, { protocolMessage: built.protocolMessage });
+        return ok('tema restablecido (reset)');
+      }
+      const presets = baileys.CHAT_THEME_PRESETS || {};
+      const colors = baileys.CHAT_THEME_COLOR_PRESETS || {};
+      if (!presets[name] && !colors[name] && !name.startsWith('#') && !/^[0-9a-f]{6}$/i.test(name)) {
+        return m.reply(`❌ Tema desconocido: ${name}. Usa *.probar tema* para ver la lista.`);
+      }
+      const built = await baileys.prepareChatThemeMessage({ theme: name });
+      await conn.sendMessage(m.chat, { protocolMessage: built.protocolMessage });
+      return ok(`tema de chat aplicado: ${name}`);
+    }
+
+    if (sub === 'edicion') {
+      const has = typeof baileys.decryptMessageEdit === 'function';
+      return m.reply(`✏️ *Edición descifrada*\n• decryptMessageEdit: ${has ? 'presente ✅' : 'NO disponible ❌'}\n\nEs automática: edita un mensaje que TÚ enviaste en este chat y el bot lo recibe como actualización con el texto nuevo. No hay que mandar nada.\n\nPara probarlo: manda un mensaje, edítalo, y revisa si el bot lo procesa (p. ej. en los logs).`);
+    }
+
+    // ── BOTONES (builders.ts) ───────────────────────────────────────────────
+    if (sub === 'copy') {
+      if (typeof baileys.Button !== 'function') return notAvailable('Button');
+      const btn = new baileys.Button(conn);
+      btn.setBody('Prueba del botón de copiar (cta_copy). Tócalo para copiar el código.');
+      btn.setFooter('Botón de copiar de prueba');
+      btn.copy('Copiar código', 'MISTIC-2027');
+      await btn.send(m.chat);
+      return ok('botón de copiar (cta_copy)');
+    }
+
+    if (sub === 'call' || sub === 'num') {
+      if (typeof baileys.Button !== 'function') return notAvailable('Button');
+      const num = (conn.user?.id || '').split(':')[0].split('@')[0] || '5219996125657';
+      const btn = new baileys.Button(conn);
+      btn.setBody('Prueba del botón de llamada (cta_call). Tócalo para marcar el número del bot.');
+      btn.setFooter('Botón de llamada de prueba');
+      btn.call('Llamar al bot', num);
+      await btn.send(m.chat);
+      return ok('botón de llamada (cta_call)');
+    }
+
+    if (sub === 'url') {
+      if (typeof baileys.Button !== 'function') return notAvailable('Button');
+      const btn = new baileys.Button(conn);
+      btn.setBody('Prueba del botón de enlace (cta_url).');
+      btn.setFooter('Botón de enlace de prueba');
+      btn.url('Abrir Baileys2027', 'https://github.com/BrunoSobrino/Baileys2027');
+      await btn.send(m.chat);
+      return ok('botón de enlace (cta_url)');
+    }
+
+    if (sub === 'webview') {
+      if (typeof baileys.Button !== 'function') return notAvailable('Button');
+      const btn = new baileys.Button(conn);
+      btn.setBody('Prueba del botón webview (cta_open_webview).');
+      btn.setFooter('Botón webview de prueba');
+      btn.openWebview('Abrir página del bot', 'https://brunosobrino.github.io/TheMystic-Bot-MD/');
+      await btn.send(m.chat);
+      return ok('botón webview (cta_open_webview)');
+    }
+
     // ── EXISTENTE (Baileys2027) ─────────────────────────────────────────────
     if (sub === 'botones') {
       await conn.sendMessage(m.chat, {
@@ -139,6 +377,46 @@ const handler = async (m, { conn, text }) => {
       carousel.card({ text: 'Tarjeta 2', id: 'probar_card_2' });
       await carousel.send(m.chat);
       return ok('carrusel');
+    }
+
+    // ── FAKES (createFakeQuoted, PR #528) ───────────────────────────────────
+    // Cada uno manda un mensaje citando un contenido falso del tipo indicado,
+    // para ver cómo se ve la cita. No hay fake de pago ni de llamada: el proto
+    // no tiene esos tipos como contenido citable.
+    if (sub === 'fakedoc') {
+      return sendFake({ documentMessage: { title: 'Documento de prueba', fileName: 'prueba.pdf', mimetype: 'application/pdf', fileLength: 12345, pageCount: 1 } }, 'documento');
+    }
+
+    if (sub === 'fakecontacto') {
+      return sendFake({ contactMessage: { displayName: 'Bot Prueba', vcard: 'BEGIN:VCARD\nVERSION:3.0\nN:Prueba;Bot;;;\nFN:Bot Prueba\nTEL;TYPE=CELL:5219996125657\nEND:VCARD' } }, 'contacto');
+    }
+
+    if (sub === 'fakeubicacion') {
+      return sendFake({ locationMessage: { degreesLatitude: 20.97, degreesLongitude: -89.62, name: 'Mérida, Yucatán', address: 'Mérida, Yucatán, México', comment: 'Ubicación de prueba' } }, 'ubicación');
+    }
+
+    if (sub === 'fakeimagen') {
+      return sendFake({ imageMessage: { caption: 'Imagen de prueba', mimetype: 'image/jpeg' } }, 'imagen');
+    }
+
+    if (sub === 'fakevideo') {
+      return sendFake({ videoMessage: { caption: 'Video de prueba', mimetype: 'video/mp4', seconds: 10 } }, 'vídeo');
+    }
+
+    if (sub === 'fakeaudio') {
+      return sendFake({ audioMessage: { mimetype: 'audio/ogg; codecs=opus', seconds: 5, ptt: true } }, 'audio (nota de voz)');
+    }
+
+    if (sub === 'fakesticker') {
+      return sendFake({ stickerMessage: { mimetype: 'image/webp', isAnimated: false } }, 'sticker');
+    }
+
+    if (sub === 'fakepedido') {
+      return sendFake({ orderMessage: { orderId: 'PRUEBA-001', orderTitle: 'Pedido de prueba', itemCount: 2, sellerJid: botJid, message: 'Pedido de prueba del bot' } }, 'pedido');
+    }
+
+    if (sub === 'fakeproducto') {
+      return sendFake({ productMessage: { productId: 'PRUEBA-001', title: 'Producto de prueba', description: 'Producto de prueba del bot', currencyCode: 'MXN', priceAmount1000: 100000, businessOwnerJid: botJid } }, 'producto');
     }
 
     return m.reply(tradutor.texto3);
