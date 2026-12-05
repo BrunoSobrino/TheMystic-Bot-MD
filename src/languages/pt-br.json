@@ -4960,6 +4960,12 @@
    "texto4": "✅ Botões ativados. Os comandos com botões voltarão a ser enviados como botões.",
    "texto5": "✅ Botões desativados. Os comandos com botões serão enviados como texto simples.",
    "texto6": "❌ Valor inválido. Use *.botones on* ou *.botones off*."
+  },
+  "owner_probar": {
+   "texto1": "🧪 *Testes Baileys2027* (só owner)\n\n*Novo (PR #5):*\n• *.probar airich* — mensagem AIRich (texto + pílulas + ação)\n• *.probar html* — mini-app HTML\n• *.probar htmldoc* — HTML como documento\n• *.probar htmlart* — HTML como artefato\n• *.probar metaai* — quiz estilo Meta AI\n\n*Existente:*\n• *.probar botones* — botões quick-reply\n• *.probar lista* — lista single-select\n• *.probar encuesta* — enquete (poll)\n• *.probar carrusel* — carrossel",
+   "texto2": "⚠️ Esta função não está disponível no Baileys instalado. Atualize com pull + `rm -rf node_modules/baileys && npm install` + reinício.",
+   "texto3": "❌ Subcomando inválido. Use *.probar* para ver a lista.",
+   "texto4": "✅ Teste enviado:"
   }
  },
  "handler": {

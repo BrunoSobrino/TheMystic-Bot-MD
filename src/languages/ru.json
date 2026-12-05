@@ -4960,6 +4960,12 @@
    "texto4": "✅ Кнопки включены. Команды с кнопками снова будут отправляться как кнопки.",
    "texto5": "✅ Кнопки выключены. Команды с кнопками будут отправляться обычным текстом.",
    "texto6": "❌ Неверное значение. Используйте *.botones on* или *.botones off*."
+  },
+  "owner_probar": {
+   "texto1": "🧪 *Тесты Baileys2027* (только владелец)\n\n*Новое (PR #5):*\n• *.probar airich* — сообщение AIRich (текст + подсказки + действие)\n• *.probar html* — HTML мини-приложение\n• *.probar htmldoc* — HTML как документ\n• *.probar htmlart* — HTML как артефакт\n• *.probar metaai* — викторина в стиле Meta AI\n\n*Существующее:*\n• *.probar botones* — кнопки быстрого ответа\n• *.probar lista* — список с одиночным выбором\n• *.probar encuesta* — опрос (poll)\n• *.probar carrusel* — карусель",
+   "texto2": "⚠️ Эта функция недоступна в установленном Baileys. Обновите: pull + `rm -rf node_modules/baileys && npm install` + перезапуск.",
+   "texto3": "❌ Неверная подкоманда. Используйте *.probar*, чтобы увидеть список.",
+   "texto4": "✅ Тест отправлен:"
   }
  },
  "handler": {
