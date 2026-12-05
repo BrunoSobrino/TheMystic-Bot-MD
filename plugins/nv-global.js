@@ -1,7 +1,7 @@
 import {sticker} from '../src/libraries/sticker.js';
 const handler = (m) => m;
 
-handler.all = async function(m, {conn}) {
+handler.all = async function(m, {conn} = {}) {
   const datas = global
   const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
@@ -14,10 +14,14 @@ handler.all = async function(m, {conn}) {
     if (!chat.setPrimaryBot) return true;
     const normalizeJid = (jid) => jid?.replace(/[^0-9]/g, '') + '@s.whatsapp.net';
     const primaryJid = normalizeJid(chat.setPrimaryBot);
-    // Antes usaba global.conn (el bot principal) en vez de la
-    // conexión actual: en un sub-bot el chequeo comparaba el JID
-    // equivocado y los audios no sonaban (o sonaban en todos).
-    const currentJid = conn.user?.id || '';
+    // handler.js llama a plugin.all con (m, {chatUpdate, __dirname,
+    // __filename}) y NO pasa `conn`, así que el `conn` desestructurado
+    // es undefined y `conn.user` rompía con TypeError. La conexión
+    // actual es `this` (bindeada por handler.js con .call) o m.conn.
+    // Antes se usaba global.conn (el bot principal): en un sub-bot
+    // el chequeo comparaba el JID equivocado y los audios no sonaban
+    // (o sonaban en todos).
+    const currentJid = conn?.user?.id || this?.user?.id || m.conn?.user?.id || '';
     const isPrimaryActive = () => {
       if (primaryJid === currentJid) return true;
       return global.conns?.some(bot => bot.user?.id === primaryJid) || false;
