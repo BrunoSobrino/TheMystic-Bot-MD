@@ -4906,6 +4906,12 @@
    "texto4": "✅ تم تفعيل الأزرار. سيتم إرسال الأوامر ذات الأزرار كأزرار مجددًا.",
    "texto5": "✅ تم تعطيل الأزرار. سيتم إرسال الأوامر ذات الأزرار كنص عادي.",
    "texto6": "❌ قيمة غير صالحة. استخدم *.botones on* أو *.botones off*."
+  },
+  "owner_probar": {
+   "texto1": "🧪 *اختبارات Baileys2027* (للمالك فقط)\n\n*جديد (PR #5):*\n• *.probar airich* — رسالة AIRich (نص + أقراص + إجراء)\n• *.probar html* — تطبيق HTML مصغّر\n• *.probar htmldoc* — HTML كمستند\n• *.probar htmlart* — HTML كقطعة\n• *.probar metaai* — اختبار بأسلوب Meta AI\n\n*موجود:*\n• *.probar botones* — أزرار الرد السريع\n• *.probar lista* — قائمة اختيار واحد\n• *.probar encuesta* — استطلاع (poll)\n• *.probar carrusel* — دوّار",
+   "texto2": "⚠️ هذه الوظيفة غير متوفرة في Baileys المثبّت. حدّث باستخدام pull + `rm -rf node_modules/baileys && npm install` + إعادة التشغيل.",
+   "texto3": "❌ أمر فرعي غير صالح. استخدم *.probar* لعرض القائمة.",
+   "texto4": "✅ تم إرسال الاختبار:"
   }
  },
  "handler": {

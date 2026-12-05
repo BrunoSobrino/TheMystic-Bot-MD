@@ -4960,6 +4960,12 @@
    "texto4": "✅ Buttons enabled. Commands with buttons will be sent as buttons again.",
    "texto5": "✅ Buttons disabled. Commands with buttons will be sent as plain text.",
    "texto6": "❌ Invalid value. Use *.botones on* or *.botones off*."
+  },
+  "owner_probar": {
+   "texto1": "🧪 *Baileys2027 tests* (owner only)\n\n*New (PR #5):*\n• *.probar airich* — AIRich message (text + pills + action)\n• *.probar html* — HTML mini-app\n• *.probar htmldoc* — HTML as document\n• *.probar htmlart* — HTML as artifact\n• *.probar metaai* — Meta AI style quiz\n\n*Existing:*\n• *.probar botones* — quick-reply buttons\n• *.probar lista* — single-select list\n• *.probar encuesta* — poll\n• *.probar carrusel* — carousel",
+   "texto2": "⚠️ This function is not available in the installed Baileys. Update with pull + `rm -rf node_modules/baileys && npm install` + restart.",
+   "texto3": "❌ Invalid sub-command. Use *.probar* to see the list.",
+   "texto4": "✅ Test sent:"
   }
  },
  "handler": {
