@@ -79,6 +79,9 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
           await parentw.reply(m.chat, tradutor.texto7, m);
           break;
         case 'connected':
+          // Al conectar se borra el último QR del chat: ya no sirve y
+          // si alguien lo escanea después crearía una segunda sesión.
+          await deleteLastQR();
           await parentw.sendMessage(m.chat, { text: event.viaToken ? tradutor.texto17 : tradutor.texto18[0] + usedPrefix + command + tradutor.texto18[1] }, { quoted: m });
           await parentw.sendMessage(m.chat, { text: tradutor.texto19 + usedPrefix + command }, { quoted: m });
           break;
