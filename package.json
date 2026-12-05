@@ -92,7 +92,8 @@
     "xmldom": "^0.6.0"
   },
   "optionalDependencies": {
-    "puppeteer": "*"
+    "puppeteer": "*",
+    "@roamhq/wrtc": "^0.10.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.37.0",
