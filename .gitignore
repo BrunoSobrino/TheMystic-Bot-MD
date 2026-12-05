@@ -4,6 +4,8 @@ src/tmp/
 # Custom
 web
 MysticSession
+MysticSession.json
+MysticSession.json.*.tmp
 jadibts
 pluginpilot
 plugins/supersecretlistener.js

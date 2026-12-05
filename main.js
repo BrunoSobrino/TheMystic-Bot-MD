@@ -24,6 +24,7 @@ import { buttonsEnabled } from './src/libraries/device-detect.js';
 import { initializeSubBots } from './src/libraries/subbot.js';
 import { Low, JSONFile } from 'lowdb';
 import store from './src/libraries/store.js';
+import { loadAuthState, hasExistingSession, SINGLE_FILE } from './src/libraries/auth-state.js';
 
 import { clearTmp, deleteCoreFiles, shouldLogError, clockString } from './src/libraries/functions.js';
 
@@ -31,7 +32,7 @@ import { clearTmp, deleteCoreFiles, shouldLogError, clockString } from './src/li
 // en la consola para que el arranque sea limpio; se guardan aquí y el
 // panel web los muestra y los gestiona.
 if (!Array.isArray(global.startupNotices)) global.startupNotices = [];
-const { DisconnectReason, useMultiFileAuthState, fetchLatestBaileysVersion, fetchLatestWaWebVersion, makeCacheableSignalKeyStore, jidNormalizedUser, Button } = await import("baileys");
+const { DisconnectReason, fetchLatestBaileysVersion, fetchLatestWaWebVersion, makeCacheableSignalKeyStore, jidNormalizedUser, Button } = await import("baileys");
 // Baileys 7 ya no exporta PHONENUMBER_MCC: lista local de prefijos telefónicos
 // internacionales (códigos de país E.164) para validar el número antes de pedir
 // el código de emparejamiento. Solo se usan las claves, como antes.
@@ -113,7 +114,20 @@ global.loadDatabase = async function loadDatabase() {
   global.db.chain = chain(global.db.data);
 };
 await loadDatabase();
-const { state, saveCreds } = await useMultiFileAuthState(global.authFile);
+// Sesión del bot principal: auth de UN SOLO ARCHIVO (MysticSession.json,
+// Baileys2027 PR #8) con migración segura desde la carpeta vieja
+// (MysticSession/, que queda como respaldo) y fallback al multi-archivo
+// si el Baileys instalado aún no trae el auth nuevo o si el nuevo falla.
+// La sesión NO se pierde: migrar reusa las creds tal cual, sin reescanear.
+// `backend` es 'single-file' o 'multi-file' (para los mensajes de error).
+const { state, saveCreds, backend } = await loadAuthState(null, global.authFile, SINGLE_FILE);
+console.log(`[ ℹ️ ] Sesión: ${backend === 'single-file' ? `un solo archivo (${SINGLE_FILE})` : `multi-archivo (${global.authFile}/)`}.`);
+// Para borrar la sesión y volver a escanear hay que quitar el archivo
+// único Y la carpeta de respaldo: si solo se quita el único, al arrancar
+// se vuelve a migrar la sesión vieja desde la carpeta.
+const sessionResetHint = backend === 'single-file'
+  ? `elimina el archivo ${SINGLE_FILE} y la carpeta ${global.authFile} (respaldo) y escanea nuevamente`
+  : `elimina la carpeta ${global.authFile} y escanea nuevamente`;
 // Baileys 7: sin versión ACTUAL de WhatsApp Web no se puede conectar de
 // forma fiable; conectar con una versión vieja provoca 405/loggedOut.
 // OJO: fetchLatest* NUNCA lanzan error: si el fetch falla devuelven la
@@ -154,13 +168,13 @@ const question = (texto) => new Promise((resolver) => rl.question(texto, resolve
 
 let opcion;
 if (methodCodeQR) opcion = '1';
-if (!methodCodeQR && !methodCode && !existsSync(`./${global.authFile}/creds.json`)) {
+if (!methodCodeQR && !methodCode && !hasExistingSession(global.authFile, SINGLE_FILE)) {
   do {
     opcion = await question('[ ℹ️ ] Seleccione una opción:\n1. Con código QR\n2. Con código de texto de 8 dígitos\n---> ');
     if (!/^[1-2]$/.test(opcion)) {
       console.log('[ ⚠️ ] Por favor, seleccione solo 1 o 2.\n');
     }
-  } while (opcion !== '1' && opcion !== '2' || fs.existsSync(`./${global.authFile}/creds.json`));
+  } while (opcion !== '1' && opcion !== '2' || hasExistingSession(global.authFile, SINGLE_FILE));
 }
 
 const filterStrings = [
@@ -222,7 +236,7 @@ global.conn = makeWASocket(connectionOptions);
 //const lidResolver = new LidResolver(global.conn);
 
 
-if (!fs.existsSync(`./${global.authFile}/creds.json`)) {
+if (!hasExistingSession(global.authFile, SINGLE_FILE)) {
   if (opcion === '2' || methodCode) {
     opcion = '2';
     if (!conn.authState.creds.registered) {
@@ -404,7 +418,7 @@ async function connectionUpdate(update) {
   if (connection === 'close') {
     if (reason === DisconnectReason.badSession) {
       if (shouldLogError(errorCounters, 'badSession')) {
-        conn.logger.error(`[ ⚠️ ] Sesión incorrecta, por favor elimina la carpeta ${global.authFile} y escanea nuevamente.`);
+        conn.logger.error(`[ ⚠️ ] Sesión incorrecta, por favor ${sessionResetHint}.`);
       }
       await global.reloadHandler(true).catch(console.error);
     } else if (reason === DisconnectReason.connectionClosed) {
@@ -424,7 +438,7 @@ async function connectionUpdate(update) {
       await global.reloadHandler(true).catch(console.error);
     } else if (reason === DisconnectReason.loggedOut) {
       if (shouldLogError(errorCounters, 'loggedOut')) {
-        conn.logger.error(`[ ⚠️ ] Conexion cerrada, por favor elimina la carpeta ${global.authFile} y escanea nuevamente.`);
+        conn.logger.error(`[ ⚠️ ] Conexion cerrada, por favor ${sessionResetHint}.`);
       }
     } else if (reason === DisconnectReason.restartRequired) {
       if (!hasOpenedOnce) {
@@ -476,8 +490,8 @@ global.reloadHandler = async function (restatConn) {
     // actualizó su versión web, la que se buscó al arrancar ya es vieja y
     // reconectar con ella vuelve a dar 405. Se actualiza
     // connectionOptions.version (y la variable version) para que el socket
-    // nuevo use la actual. La sesión NO se toca: creds.json se reusa tal
-    // cual, así que reconecta sin reescanear. Si la búsqueda falla, se
+    // nuevo use la actual. La sesión NO se toca: el auth (archivo único o
+    // carpeta) se reusa tal cual, así que reconecta sin reescanear. Si la búsqueda falla, se
     // sigue con la versión que ya se tenía (no se lanza error: un reintento
     // con la vieja es mejor que no reconectar).
     try {
