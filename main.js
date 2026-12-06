@@ -25,6 +25,7 @@ import { initializeSubBots } from './src/libraries/subbot.js';
 import { Low, JSONFile } from 'lowdb';
 import store from './src/libraries/store.js';
 import { loadAuthState, hasExistingSession, SINGLE_FILE } from './src/libraries/auth-state.js';
+import { fetchLatestWaVersion } from './src/libraries/wa-version.js';
 
 import { clearTmp, deleteCoreFiles, shouldLogError, clockString } from './src/libraries/functions.js';
 
@@ -32,7 +33,7 @@ import { clearTmp, deleteCoreFiles, shouldLogError, clockString } from './src/li
 // en la consola para que el arranque sea limpio; se guardan aquí y el
 // panel web los muestra y los gestiona.
 if (!Array.isArray(global.startupNotices)) global.startupNotices = [];
-const { DisconnectReason, fetchLatestBaileysVersion, fetchLatestWaWebVersion, makeCacheableSignalKeyStore, jidNormalizedUser, Button } = await import("baileys");
+const { DisconnectReason, makeCacheableSignalKeyStore, jidNormalizedUser, Button } = await import("baileys");
 // Baileys 7 ya no exporta PHONENUMBER_MCC: lista local de prefijos telefónicos
 // internacionales (códigos de país E.164) para validar el número antes de pedir
 // el código de emparejamiento. Solo se usan las claves, como antes.
@@ -128,34 +129,10 @@ console.log(`[ ℹ️ ] Sesión: ${backend === 'single-file' ? `un solo archivo 
 const sessionResetHint = backend === 'single-file'
   ? `elimina el archivo ${SINGLE_FILE} y la carpeta ${global.authFile} (respaldo) y escanea nuevamente`
   : `elimina la carpeta ${global.authFile} y escanea nuevamente`;
-// Baileys 7: sin versión ACTUAL de WhatsApp Web no se puede conectar de
-// forma fiable; conectar con una versión vieja provoca 405/loggedOut.
-// OJO: fetchLatest* NUNCA lanzan error: si el fetch falla devuelven la
-// versión vieja incluida en el paquete con isLatest:false. El try/catch de
-// antes nunca se disparaba y el bot conectaba con esa versión vieja sin
-// avisar. Por eso se revisa isLatest y se prueba PRIMERO la versión
-// DIRECTA de web.whatsapp.com (fetchLatestWaWebVersion, la más actual) y
-// luego la del repo de Baileys (fetchLatestBaileysVersion, que va por
-// detrás de la viva).
-// Se busca como función reutilizable: al arrancar Y al reconectar. Si
-// WhatsApp actualiza su versión web, el bot se desconecta (405 o
-// restartRequired) y al reconectar hay que usar la versión nueva, no la
-// que se buscó al arrancar. Devuelve el arreglo de versión
-// ([2, 3000, xxxxx]) o null si no se pudo obtener (sin lanzar error).
-async function fetchLatestWaVersion() {
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    for (const fetchIt of [fetchLatestWaWebVersion, fetchLatestBaileysVersion]) {
-      try {
-        const r = await fetchIt();
-        if (r?.isLatest && Array.isArray(r.version)) return r.version;
-      } catch (e) {
-        // fetchIt no debería lanzar, pero por si acaso se sigue con el otro.
-      }
-    }
-    if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));
-  }
-  return null;
-}
+// La versión actual de WhatsApp Web se busca con el helper compartido
+// (src/libraries/wa-version.js): al arrancar Y al reconectar, igual que
+// los sub-bots. Sin la versión actual, conectar con una vieja provoca
+// 405/loggedOut.
 let version = await fetchLatestWaVersion();
 if (!version) {
   throw new Error('No se pudo obtener una versión ACTUAL de WhatsApp Web (fetchLatestWaWebVersion/fetchLatestBaileysVersion). Revisa tu conexión e inténtalo de nuevo; conectar con una versión vieja provoca 405/loggedOut.');

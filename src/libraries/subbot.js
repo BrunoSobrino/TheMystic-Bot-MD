@@ -29,12 +29,13 @@
  * para que el panel web actualice la lista de sub-bots en vivo.
  */
 
-import { DisconnectReason, fetchLatestBaileysVersion, jidNormalizedUser, makeCacheableSignalKeyStore, useMultiFileAuthState } from 'baileys';
+import { DisconnectReason, jidNormalizedUser, makeCacheableSignalKeyStore, useMultiFileAuthState } from 'baileys';
 import NodeCache from 'node-cache';
 import P from 'pino';
 import fs from 'fs';
 import { EventEmitter } from 'events';
 import { makeWASocket } from './simple.js';
+import { fetchLatestWaVersion } from './wa-version.js';
 import store from './store.js';
 
 if (!Array.isArray(global.conns)) global.conns = [];
@@ -170,6 +171,9 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
   let qrCount = 0;
   let qrRestarts = 0;
   let qrExpiredEmitted = false;
+  // Ya se reintentó una vez un 405 con versión fresca en esta conexión:
+  // si vuelve a dar 405, es sesión mala de verdad (ver connectionUpdate).
+  let retried405 = false;
 
   // Aviso único de que se acabó el tiempo del QR (no se emite dos
   // veces aunque el cierre del socket vuelva a pasar por aquí).
@@ -223,19 +227,13 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
     }
 
     // Baileys 7: sin la versión actual de WhatsApp Web la conexión falla
-    // con 405/loggedOut (igual que en main.js).
-    let version;
-    for (let attempt = 1; attempt <= 2 && !version; attempt++) {
-      try {
-        version = (await fetchLatestBaileysVersion())?.version;
-      } catch {
-        if (attempt === 2) {
-          if (!cancelled) await emit({ type: 'version-error' });
-          finishPending();
-          return handle;
-        }
-        await sleep(2000);
-      }
+    // con 405/loggedOut (igual que en main.js). Se busca con el helper
+    // compartido (WaWeb primero, luego Baileys, 3 intentos, solo isLatest).
+    let version = await fetchLatestWaVersion();
+    if (!version) {
+      if (!cancelled) await emit({ type: 'version-error' });
+      finishPending();
+      return handle;
     }
 
     const { state, saveCreds } = await useMultiFileAuthState(sessionFolder(uniqid));
@@ -303,6 +301,32 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
           conn.ws.close();
         } catch {}
         conn.ev.removeAllListeners();
+        // Al reconectar, buscar la versión ACTUAL de WhatsApp Web (igual
+        // que el bot principal en main.js): si WhatsApp actualizó su
+        // versión web, la que se buscó al conectar ya es vieja y
+        // reconectar con ella vuelve a dar 405. Se actualiza
+        // connectionOptions.version (y la variable version) para que el
+        // socket nuevo use la actual. La sesión NO se toca: el auth
+        // multi-archivo (jadibts/) se reusa tal cual, así que reconecta
+        // sin reescanear. Si la búsqueda falla, se sigue con la versión
+        // que ya se tenía (no se lanza error: un reintento con la vieja
+        // es mejor que no reconectar).
+        try {
+          const fresh = await fetchLatestWaVersion();
+          if (fresh && Array.isArray(fresh)) {
+            const oldV = (connectionOptions.version || []).join('.');
+            const newV = fresh.join('.');
+            if (newV !== oldV) {
+              console.log(`[ ℹ️ ] Versión de WhatsApp Web actualizada: ${oldV} -> ${newV}`);
+              connectionOptions.version = fresh;
+              version = fresh;
+            }
+          } else {
+            console.log('[ ⚠️ ] No se pudo actualizar la versión de WhatsApp Web al reconectar; se sigue con la actual.');
+          }
+        } catch (e) {
+          console.log('[ ⚠️ ] No se pudo actualizar la versión de WhatsApp Web al reconectar; se sigue con la actual.', e?.message || e);
+        }
         conn = makeWASocket(connectionOptions);
         conn.isInit = false;
         conn.uptime = Date.now();
@@ -400,6 +424,18 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
           return;
         }
         if (statusCode == 405 || statusCode == 404) {
+          // Un 405 puede ser solo la versión vieja de WhatsApp Web (no
+          // una sesión mala): se reintenta UNA vez con la versión fresca,
+          // SIN borrar la sesión. creloadHandler(true) ya re-busca la
+          // versión antes de recrear el socket. Si vuelve a dar 405 con
+          // la versión fresca, entonces sí es sesión mala: se borra
+          // creds.json y se vuelve a vincular (QR/código). El flag evita
+          // el bucle de 405.
+          if (!retried405) {
+            retried405 = true;
+            await creloadHandler(true).catch(console.error);
+            return;
+          }
           try {
             fs.unlinkSync(`${sessionFolder(uniqid)}/creds.json`);
           } catch {}
@@ -442,6 +478,9 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
 
       if (global.db.data == null) loadDatabase();
       if (connection === 'open') {
+        // La conexión se estableció: un 405 posterior es un caso nuevo
+        // y merece su propio reintento con versión fresca.
+        retried405 = false;
         conn.isInit = true;
         global.conns.push(conn);
         finishPending();
