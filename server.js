@@ -43,6 +43,7 @@ import { fileURLToPath } from 'url';
 import { connectSubBot, listSubBots, findSubBot, disconnectSubBot, deleteSubBot, sessionFolder, subbotEvents } from './src/libraries/subbot.js';
 import { getSubBotConfig, setSubBotConfig, getSubBotMenuImage, setSubBotMenuImage, deleteSubBotMenuImage } from './src/libraries/subbotConfig.js';
 import { listErrors, getError, deleteError, clearErrors, errorEvents } from './src/libraries/errorReport.js';
+import { verifySubBotPanelPassword, regenerateSubBotPanelPassword, setSubBotPanelPassword } from './src/libraries/subbotPanelAuth.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -94,9 +95,46 @@ function connect(conn, PORT) {
   const getMainConn = () => global.conn || conn;
 
   // ---- Contraseña del panel ----
-  const sessions = new Set();
+  // Sesiones: token -> { role: 'owner' } (panel general) o
+  // { role: 'subbot', number } (sub-usuario: solo su propio sub-bot).
+  const sessions = new Map();
   const activity = [];
   const connectSessions = new Map(); // sessionId -> { number, handle }
+
+  // Rate limiting simple en memoria para el login (por IP + número/rol):
+  // 5 intentos fallidos seguidos bloquean 5 minutos. El contador se
+  // reinicia al acertar y el bloqueo caduca solo: nunca bloquea al
+  // dueño de forma permanente.
+  const loginAttempts = new Map(); // key -> { count, blockedUntil }
+  function loginBlocked(key) {
+    const a = loginAttempts.get(key);
+    if (!a) return false;
+    if (a.blockedUntil && Date.now() < a.blockedUntil) return true;
+    if (a.blockedUntil) loginAttempts.delete(key);
+    return false;
+  }
+  function loginFailed(key) {
+    const a = loginAttempts.get(key) || { count: 0, blockedUntil: 0 };
+    a.count += 1;
+    if (a.count >= 5) a.blockedUntil = Date.now() + 5 * 60 * 1000;
+    loginAttempts.set(key, a);
+  }
+  function loginOk(key) {
+    loginAttempts.delete(key);
+  }
+  function loginKey(req, who) {
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    return `${ip}:${who}`;
+  }
+
+  // Emite un evento solo a los sockets del dueño (panel general).
+  // Un sub-usuario no debe recibir actividad, errores ni QRs/códigos
+  // de otros sub-bots.
+  function emitToOwners(event, data) {
+    for (const socket of io.sockets.sockets.values()) {
+      if (socket.session?.role === 'owner') socket.emit(event, data);
+    }
+  }
 
   // Versión de los archivos del panel (CSS/JS): cambia cada vez que
   // cambian en el disco, así el navegador no se queda con una versión
@@ -106,14 +144,16 @@ function connect(conn, PORT) {
   let assetVersion = '1';
   try {
     const viewsDir = path.join(__dirname, 'views');
-    const mtimes = ['dashboard.html', 'dashboard.css', 'dashboard.js', 'login.html'].map((f) => fs.statSync(path.join(viewsDir, f)).mtimeMs);
+    const mtimes = ['dashboard.html', 'dashboard.css', 'dashboard.js', 'login.html', 'subbot.html', 'subbot.js'].map((f) => {
+      try { return fs.statSync(path.join(viewsDir, f)).mtimeMs; } catch { return 0; }
+    });
     assetVersion = String(Math.floor(Math.max(...mtimes) / 1000));
   } catch {}
 
   function logActivity(text) {
     activity.unshift({ time: Date.now(), text });
     if (activity.length > 100) activity.length = 100;
-    io.emit('activity', activity.slice(0, 30));
+    emitToOwners('activity', activity.slice(0, 30));
   }
 
   // Avisos de inicio (sub-bots, cookies de YouTube...): antes se
@@ -204,15 +244,43 @@ function connect(conn, PORT) {
     return match ? decodeURIComponent(match[1]) : null;
   }
 
-  function isAuthed(req) {
+  // Sesión de la petición (o null): { role: 'owner' } o
+  // { role: 'subbot', number }.
+  function getSession(req) {
     const token = readSessionCookie(req);
-    return token && sessions.has(token);
+    return (token && sessions.get(token)) || null;
+  }
+
+  function isAuthed(req) {
+    return getSession(req);
   }
 
   function requireAuth(req, res, next) {
     if (isAuthed(req)) return next();
     if (req.path.startsWith('/api/')) return res.status(401).json({ error: 'No autorizado' });
     return res.redirect('/login');
+  }
+
+  // Solo el dueño (panel general). Un sub-usuario recibe 401.
+  function requireOwner(req, res, next) {
+    const session = isAuthed(req);
+    if (session?.role === 'owner') return next();
+    if (req.path.startsWith('/api/')) return res.status(401).json({ error: 'No autorizado' });
+    return res.redirect('/login');
+  }
+
+  // Acceso a la config de un sub-bot: el dueño puede con cualquiera;
+  // un sub-usuario solo con el suyo (si pide otro, 403).
+  function requireSubBotAccess(req, res, next) {
+    const session = isAuthed(req);
+    if (!session) {
+      if (req.path.startsWith('/api/')) return res.status(401).json({ error: 'No autorizado' });
+      return res.redirect('/login');
+    }
+    if (session.role === 'owner') return next();
+    const number = normalizeNumber(req.params.jid);
+    if (session.role === 'subbot' && session.number && session.number === number) return next();
+    return res.status(403).json({ error: 'No autorizado' });
   }
 
   app.use(express.json({ limit: '2mb' })); // las cookies pueden pesar hasta 1 MB
@@ -230,12 +298,33 @@ function connect(conn, PORT) {
   });
 
   app.post('/login', (req, res) => {
-    const { password } = getPassword();
     const given = String(req.body?.password || '');
+    const numberRaw = String(req.body?.number || '').trim();
+    if (numberRaw) {
+      // Login de sub-bot: número + clave auto-generada del panel.
+      // El error es genérico: no revela si el número existe ni si la
+      // clave está mal.
+      const number = normalizeNumber(numberRaw);
+      const key = loginKey(req, 'subbot:' + (number || 'none'));
+      if (loginBlocked(key)) return res.redirect('/login?error=1');
+      const ok = !!number && verifySubBotPanelPassword(number, given);
+      if (!ok) { loginFailed(key); return res.redirect('/login?error=1'); }
+      loginOk(key);
+      const token = crypto.randomBytes(24).toString('hex');
+      sessions.set(token, { role: 'subbot', number });
+      logActivity(`Inicio de sesión en el panel (sub-bot +${number}).`);
+      res.setHeader('Set-Cookie', `mystic_dash=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${60 * 60 * 24 * 7}`);
+      return res.redirect('/');
+    }
+    // Login de dueño: contraseña actual del panel.
+    const key = loginKey(req, 'owner');
+    if (loginBlocked(key)) return res.redirect('/login?error=1');
+    const { password } = getPassword();
     const ok = given.length === password.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(password));
-    if (!ok) return res.redirect('/login?error=1');
+    if (!ok) { loginFailed(key); return res.redirect('/login?error=1'); }
+    loginOk(key);
     const token = crypto.randomBytes(24).toString('hex');
-    sessions.add(token);
+    sessions.set(token, { role: 'owner' });
     logActivity('Inicio de sesión en el panel.');
     res.setHeader('Set-Cookie', `mystic_dash=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${60 * 60 * 24 * 7}`);
     return res.redirect('/');
@@ -250,8 +339,17 @@ function connect(conn, PORT) {
 
   app.get('/', requireAuth, (req, res) => {
     res.set('Cache-Control', 'no-cache');
-    const html = fs.readFileSync(path.join(__dirname, 'views', 'dashboard.html'), 'utf-8').replaceAll('__ASSET_V__', assetVersion);
+    const session = isAuthed(req);
+    const file = session?.role === 'subbot' ? 'subbot.html' : 'dashboard.html';
+    const html = fs.readFileSync(path.join(__dirname, 'views', file), 'utf-8').replaceAll('__ASSET_V__', assetVersion);
     res.send(html);
+  });
+
+  // JS de la página del sub-usuario (solo con sesión válida; el
+  // contenido no tiene datos sensibles, cualquier rol puede pedirlo).
+  app.get('/subbot.js', requireAuth, (req, res) => {
+    res.set('Cache-Control', 'no-cache');
+    res.sendFile(path.join(__dirname, 'views', 'subbot.js'));
   });
 
   app.get('/dashboard.js', (req, res) => {
@@ -312,15 +410,37 @@ function connect(conn, PORT) {
     return { main, subbots, activity: activity.slice(0, 30), notices: getNotices(), cookies: getCookieStatus(), errorCount: listErrors().length };
   }
 
-  function broadcastStatus() {
-    io.emit('status', getStatus());
+  // Estado recortado para un sub-usuario: solo su sub-bot (o null si
+  // no existe). Nunca lleva el bot principal, otros sub-bots,
+  // actividad, cookies ni errorCount.
+  function scopedStatus(full, session) {
+    if (!session || session.role === 'owner') return full;
+    const subbot = full.subbots.find((b) => b.number === session.number) || null;
+    return { role: 'subbot', subbot, notices: [] };
   }
 
-  app.get('/api/status', requireAuth, (req, res) => {
-    res.json(getStatus());
+  function getStatusFor(session) {
+    return scopedStatus(getStatus(), session);
+  }
+
+  function broadcastStatus() {
+    const full = getStatus();
+    for (const socket of io.sockets.sockets.values()) {
+      socket.emit('status', scopedStatus(full, socket.session));
+    }
+  }
+
+  app.get('/api/me', requireAuth, (req, res) => {
+    const session = isAuthed(req);
+    if (session?.role === 'subbot') return res.json({ role: 'subbot', number: session.number });
+    return res.json({ role: 'owner' });
   });
 
-  app.get('/api/settings', requireAuth, (req, res) => {
+  app.get('/api/status', requireAuth, (req, res) => {
+    res.json(getStatusFor(isAuthed(req)));
+  });
+
+  app.get('/api/settings', requireOwner, (req, res) => {
     const mc = getMainConn();
     const mainJid = mc?.user?.id;
     const botJid = req.query.bot === 'main' || !req.query.bot ? mainJid : req.query.bot;
@@ -347,7 +467,7 @@ function connect(conn, PORT) {
     res.json({ bot, botSettings, botMeta: BOT_SETTINGS });
   });
 
-  app.post('/api/settings', requireAuth, (req, res) => {
+  app.post('/api/settings', requireOwner, (req, res) => {
     const { bot: botParam, key, value } = req.body || {};
     const on = value === true || value === 'true' || value === 1 || value === '1';
     const botDef = BOT_SETTINGS.find((s) => s.key === key);
@@ -366,7 +486,7 @@ function connect(conn, PORT) {
     return res.status(400).json({ error: 'Ajuste desconocido' });
   });
 
-  app.post('/api/password', requireAuth, (req, res) => {
+  app.post('/api/password', requireOwner, (req, res) => {
     const next = String(req.body?.password || '').trim();
     if (next.length < 4) return res.status(400).json({ error: 'La contraseña debe tener al menos 4 caracteres' });
     if (process.env.WEB_PASSWORD) return res.status(400).json({ error: 'La contraseña viene de la variable WEB_PASSWORD, cámbiala ahí' });
@@ -389,29 +509,29 @@ function connect(conn, PORT) {
     if (event.type === 'qr') {
       if (!sessionId) return;
       const dataUrl = await toDataURL(event.qr, { width: 512, margin: 1 });
-      io.emit('subbot-qr', { sessionId, dataUrl });
+      emitToOwners('subbot-qr', { sessionId, dataUrl });
     } else if (event.type === 'code-requested') {
-      if (sessionId) io.emit('subbot-code-requested', { sessionId });
+      if (sessionId) emitToOwners('subbot-code-requested', { sessionId });
     } else if (event.type === 'code') {
-      if (sessionId) io.emit('subbot-code', { sessionId, code: event.code });
+      if (sessionId) emitToOwners('subbot-code', { sessionId, code: event.code });
     } else if (event.type === 'version-error') {
       setSubBotState(number, { status: 'error', reason: 'No se pudo obtener la versión de WhatsApp Web.' });
       if (sessionId) {
-        io.emit('subbot-error', { sessionId, message: 'No se pudo obtener la versión de WhatsApp Web.' });
+        emitToOwners('subbot-error', { sessionId, message: 'No se pudo obtener la versión de WhatsApp Web.' });
         connectSessions.delete(sessionId);
       }
       broadcastStatus();
     } else if (event.type === 'invalid-token') {
       setSubBotState(number, { status: 'error', reason: 'Token inválido.' });
       if (sessionId) {
-        io.emit('subbot-error', { sessionId, message: 'Token inválido.' });
+        emitToOwners('subbot-error', { sessionId, message: 'Token inválido.' });
         connectSessions.delete(sessionId);
       }
       broadcastStatus();
     } else if (event.type === 'connected') {
       setSubBotState(number, { status: 'online', reason: '' });
       if (sessionId) {
-        io.emit('subbot-connected', { sessionId, number });
+        emitToOwners('subbot-connected', { sessionId, number });
         connectSessions.delete(sessionId);
       }
       logActivity(`Sub-bot ${number} conectado.`);
@@ -419,14 +539,14 @@ function connect(conn, PORT) {
     } else if (event.type === 'closed') {
       setSubBotState(number, statusFromClosedKind(event.kind));
       if (sessionId) {
-        io.emit('subbot-error', { sessionId, message: CLOSED_MESSAGES[event.kind] || CLOSED_MESSAGES.unknown });
+        emitToOwners('subbot-error', { sessionId, message: CLOSED_MESSAGES[event.kind] || CLOSED_MESSAGES.unknown });
         if (['bad-session', 'logged-out', 'replaced', 'retries-exhausted', 'stopped', 'qr-expired'].includes(event.kind)) connectSessions.delete(sessionId);
       }
       broadcastStatus();
     }
   }
 
-  app.post('/api/connect', requireAuth, async (req, res) => {
+  app.post('/api/connect', requireOwner, async (req, res) => {
     const number = normalizeNumber(req.body?.number);
     const method = req.body?.method === 'code' ? 'code' : 'qr';
     if (number.length < 7 || number.length > 15) return res.status(400).json({ error: 'Número inválido (7 a 15 dígitos)' });
@@ -462,7 +582,7 @@ function connect(conn, PORT) {
     return res.json({ sessionId });
   });
 
-  app.delete('/api/connect/:sessionId', requireAuth, (req, res) => {
+  app.delete('/api/connect/:sessionId', requireOwner, (req, res) => {
     const session = connectSessions.get(req.params.sessionId);
     if (!session) return res.status(404).json({ error: 'Sesión no encontrada' });
     try {
@@ -477,7 +597,7 @@ function connect(conn, PORT) {
   });
 
   // Reconecta un sub-bot con su sesión guardada (sin QR ni código).
-  app.post('/api/subbots/:jid/reconnect', requireAuth, async (req, res) => {
+  app.post('/api/subbots/:jid/reconnect', requireOwner, async (req, res) => {
     const number = normalizeNumber(req.params.jid);
     if (!number) return res.status(400).json({ error: 'Sub-bot no válido' });
     if (findSubBot(number)) return res.status(400).json({ error: 'Ese sub-bot ya está conectado' });
@@ -498,7 +618,7 @@ function connect(conn, PORT) {
 
   // Reinicia el bot principal (igual que el comando .restart: le pide
   // al proceso padre que lo reinicie). La respuesta se manda antes.
-  app.post('/api/restart', requireAuth, (req, res) => {
+  app.post('/api/restart', requireOwner, (req, res) => {
     if (typeof process.send !== 'function') return res.status(400).json({ error: 'Reinicio no disponible: el bot no corre bajo un supervisor' });
     logWebAction('reinicio del bot principal', 'bot principal');
     logActivity('Reinicio del bot desde el panel.');
@@ -506,7 +626,7 @@ function connect(conn, PORT) {
     setTimeout(() => { try { process.send('reset'); } catch {} }, 300);
   });
 
-  app.post('/api/subbots/:jid/disconnect', requireAuth, async (req, res) => {
+  app.post('/api/subbots/:jid/disconnect', requireOwner, async (req, res) => {
     const ok = await disconnectSubBot(req.params.jid);
     if (!ok) return res.status(404).json({ error: 'Sub-bot no encontrado' });
     const number = normalizeNumber(req.params.jid);
@@ -517,7 +637,7 @@ function connect(conn, PORT) {
     return res.json({ ok: true });
   });
 
-  app.delete('/api/subbots/:jid', requireAuth, async (req, res) => {
+  app.delete('/api/subbots/:jid', requireOwner, async (req, res) => {
     await deleteSubBot(req.params.jid);
     const number = normalizeNumber(req.params.jid);
     subBotStates.delete(number);
@@ -533,14 +653,14 @@ function connect(conn, PORT) {
   // ./jadibts/<número>/config.json y la imagen en menu-image.<ext>.
   // La imagen se sube como data URL (el navegador la lee con
   // FileReader), máximo 2 MB, solo jpg/png/webp.
-  app.get('/api/subbots/:jid/config', requireAuth, (req, res) => {
+  app.get('/api/subbots/:jid/config', requireSubBotAccess, (req, res) => {
     const number = normalizeNumber(req.params.jid);
     if (!number) return res.status(400).json({ error: 'Sub-bot no válido' });
     const cfg = getSubBotConfig(number);
     return res.json({ config: { name: cfg.name, menuText: cfg.menuText, hasImage: !!cfg.menuImage } });
   });
 
-  app.get('/api/subbots/:jid/config/image', requireAuth, (req, res) => {
+  app.get('/api/subbots/:jid/config/image', requireSubBotAccess, (req, res) => {
     const number = normalizeNumber(req.params.jid);
     if (!number) return res.status(400).json({ error: 'Sub-bot no válido' });
     const cfg = getSubBotConfig(number);
@@ -554,7 +674,7 @@ function connect(conn, PORT) {
     res.send(buf);
   });
 
-  app.post('/api/subbots/:jid/config', requireAuth, (req, res) => {
+  app.post('/api/subbots/:jid/config', requireSubBotAccess, (req, res) => {
     const number = normalizeNumber(req.params.jid);
     if (!number) return res.status(400).json({ error: 'Sub-bot no válido' });
     const { name, menuText } = req.body || {};
@@ -566,7 +686,7 @@ function connect(conn, PORT) {
     return res.json({ ok: true, config: { name: cfg.name, menuText: cfg.menuText, hasImage: !!cfg.menuImage } });
   });
 
-  app.post('/api/subbots/:jid/config/image', requireAuth, (req, res) => {
+  app.post('/api/subbots/:jid/config/image', requireSubBotAccess, (req, res) => {
     const number = normalizeNumber(req.params.jid);
     if (!number) return res.status(400).json({ error: 'Sub-bot no válido' });
     const content = req.body?.content;
@@ -581,7 +701,7 @@ function connect(conn, PORT) {
     return res.json({ ok: true, config: { name: cfg.name, menuText: cfg.menuText, hasImage: !!cfg.menuImage } });
   });
 
-  app.delete('/api/subbots/:jid/config/image', requireAuth, (req, res) => {
+  app.delete('/api/subbots/:jid/config/image', requireSubBotAccess, (req, res) => {
     const number = normalizeNumber(req.params.jid);
     if (!number) return res.status(400).json({ error: 'Sub-bot no válido' });
     const cfg = deleteSubBotMenuImage(number);
@@ -590,11 +710,48 @@ function connect(conn, PORT) {
     return res.json({ ok: true, config: { name: cfg.name, menuText: cfg.menuText, hasImage: !!cfg.menuImage } });
   });
 
+  // Regenera la clave del panel de un sub-bot (solo dueño). Se
+  // devuelve UNA sola vez para mostrarla/copiarla en el panel, y se le
+  // manda al dueño del sub-bot por WhatsApp con el bot principal.
+  app.post('/api/subbots/:jid/panel-password', requireOwner, async (req, res) => {
+    const number = normalizeNumber(req.params.jid);
+    if (!number) return res.status(400).json({ error: 'Sub-bot no válido' });
+    if (!fs.existsSync(sessionFolder(number))) return res.status(400).json({ error: 'Sub-bot no encontrado' });
+    const password = regenerateSubBotPanelPassword(number);
+    if (!password) return res.status(500).json({ error: 'No se pudo generar la clave' });
+    try {
+      const mc = getMainConn();
+      if (mc?.user) {
+        const panelLine = global.panelUrl ? `Panel: ${global.panelUrl}\n` : '';
+        await mc.sendMessage(number + '@s.whatsapp.net', {
+          text: `🔐 *Acceso al panel de tu sub-bot*\n${panelLine}Usuario: ${number}\nClave: ${password}\nGuárdala bien, solo se muestra una vez. Puedes cambiarla desde tu panel.`,
+        });
+      }
+    } catch {}
+    logWebAction('regeneración de clave del panel de sub-bot', '+' + number);
+    logActivity(`Clave del panel del sub-bot ${number} regenerada.`);
+    return res.json({ ok: true, password });
+  });
+
+  // El sub-usuario cambia su propia clave del panel. El dueño usa
+  // /api/password (esta ruta le da 403).
+  app.post('/api/subbot/password', requireAuth, (req, res) => {
+    const session = isAuthed(req);
+    if (!session || session.role !== 'subbot') return res.status(403).json({ error: 'No autorizado' });
+    const current = String(req.body?.current || '');
+    const next = String(req.body?.next || '');
+    if (!verifySubBotPanelPassword(session.number, current)) return res.status(400).json({ error: 'La clave actual no es correcta' });
+    if (next.length < 8) return res.status(400).json({ error: 'La clave nueva debe tener al menos 8 caracteres' });
+    if (!setSubBotPanelPassword(session.number, next)) return res.status(500).json({ error: 'No se pudo guardar la clave' });
+    logActivity(`Clave del panel del sub-bot ${session.number} cambiada.`);
+    return res.json({ ok: true });
+  });
+
   // Cookies de YouTube: se suben como texto (el navegador lee el
   // archivo con FileReader y lo manda en JSON, sin dependencias nuevas)
   // y se guardan en src/libraries/ytmusic.txt. ytmusic.js las lee en
   // cada descarga, así que no hace falta reiniciar. Máximo 1 MB.
-  app.post('/api/cookies', requireAuth, (req, res) => {
+  app.post('/api/cookies', requireOwner, (req, res) => {
     const content = req.body?.content;
     if (typeof content !== 'string' || !content.trim()) return res.status(400).json({ error: 'El archivo de cookies está vacío' });
     if (content.length > 1024 * 1024) return res.status(400).json({ error: 'El archivo es demasiado grande (máximo 1 MB)' });
@@ -611,7 +768,7 @@ function connect(conn, PORT) {
     return res.json({ ok: true, cookies: getCookieStatus() });
   });
 
-  app.delete('/api/cookies', requireAuth, (req, res) => {
+  app.delete('/api/cookies', requireOwner, (req, res) => {
     try {
       fs.unlinkSync(YT_COOKIE_PATH);
     } catch {}
@@ -627,24 +784,24 @@ function connect(conn, PORT) {
   // src/libraries/errorReport.js (en memoria + MysticSession/
   // error-reports.json). La lista es el resumen (sin el stack) para
   // que no sea larga; el detalle completo se pide por id.
-  app.get('/api/errors', requireAuth, (req, res) => {
+  app.get('/api/errors', requireOwner, (req, res) => {
     res.json({ errors: listErrors() });
   });
 
-  app.get('/api/errors/:id', requireAuth, (req, res) => {
+  app.get('/api/errors/:id', requireOwner, (req, res) => {
     const err = getError(req.params.id);
     if (!err) return res.status(404).json({ error: 'Error no encontrado' });
     res.json({ error: err });
   });
 
-  app.delete('/api/errors/:id', requireAuth, (req, res) => {
+  app.delete('/api/errors/:id', requireOwner, (req, res) => {
     if (!deleteError(req.params.id)) return res.status(404).json({ error: 'Error no encontrado' });
     logWebAction('eliminación de un error reportado', null);
     broadcastStatus();
     return res.json({ ok: true });
   });
 
-  app.delete('/api/errors', requireAuth, (req, res) => {
+  app.delete('/api/errors', requireOwner, (req, res) => {
     clearErrors();
     logWebAction('limpieza de errores reportados', null);
     broadcastStatus();
@@ -656,12 +813,16 @@ function connect(conn, PORT) {
     const cookie = socket.handshake?.headers?.cookie || '';
     const match = cookie.match(/(?:^|;\s*)mystic_dash=([^;]+)/);
     const token = match ? decodeURIComponent(match[1]) : null;
-    if (token && sessions.has(token)) return next();
+    const session = token ? sessions.get(token) : null;
+    if (session) {
+      socket.session = session;
+      return next();
+    }
     return next(new Error('No autorizado'));
   });
 
   io.on('connection', (socket) => {
-    socket.emit('status', getStatus());
+    socket.emit('status', getStatusFor(socket.session));
   });
 
   subbotEvents.on('status', broadcastStatus);
@@ -669,7 +830,7 @@ function connect(conn, PORT) {
   // Cada error nuevo se avisa en vivo al panel (para que la lista se
   // actualice sin recargar) y se actualiza el contador del estado.
   errorEvents.on('reported', (err) => {
-    io.emit('error-reported', err);
+    emitToOwners('error-reported', err);
     broadcastStatus();
   });
 
