@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mi sub-bot | Panel del bot | The Mystic Bot MD</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1220" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Panel del bot">
+<meta name="description" content="Gestiona tu sub-bot de WhatsApp: estado, menú y clave del panel.">
+<meta name="author" content="Bruno Sobrino">
+<meta name="application-name" content="Panel del bot">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A4%96%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/dashboard.css?v=__ASSET_V__">
+<script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V5"/><circle cx="12" cy="4" r="1"/><circle cx="9" cy="14" r="1.2"/><circle cx="15" cy="14" r="1.2"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></symbol>
+</svg>
+
+<header class="app-header">
+  <div class="brand"><span class="logo"><svg class="ic"><use href="#i-bot"/></svg></span><h1>Mi sub-bot</h1></div>
+  <a class="btn small ghost" href="/logout"><svg class="ic"><use href="#i-logout"/></svg>Cerrar sesión</a>
+</header>
+<div id="net" class="net" role="status" hidden>Sin conexión con el panel. Reconectando...</div>
+
+<main>
+  <div class="page-head"><h2>Mi sub-bot</h2></div>
+
+  <section class="card hero" id="sb-status">
+    <div class="hero-top">
+      <span class="avatar" id="sb-avatar">?</span>
+      <div class="hero-id">
+        <h2 id="sb-name">Cargando…</h2>
+        <p id="sb-num" class="muted"></p>
+      </div>
+      <span class="badge" id="sb-badge"><span class="dot"></span><span id="sb-badge-text">…</span></span>
+    </div>
+    <div class="hero-up">
+      <div><div class="muted small">Tiempo activo</div><span class="uptime" id="sb-uptime" data-uptime="" data-uptime-at="">—</span></div>
+    </div>
+    <p id="sb-reason" class="muted small" hidden></p>
+  </section>
+
+  <section class="card">
+    <h2>Personalización del menú</h2>
+    <label class="field-label" for="cfg-name">Nombre en el menú</label>
+    <input type="text" id="cfg-name" maxlength="60" placeholder="The Mystic - Bot">
+    <label class="field-label" for="cfg-menutext">Texto del menú</label>
+    <textarea id="cfg-menutext" rows="4" maxlength="2000" placeholder="Hola @username, soy @botname"></textarea>
+    <label class="field-label">Foto del menú</label>
+    <img id="cfg-image-preview" alt="" hidden>
+    <input type="file" id="cfg-image" accept="image/jpeg,image/png,image/webp" class="vh">
+    <label for="cfg-image" class="filepick"><svg class="ic"><use href="#i-upload"/></svg><span id="cfg-image-name">Elegir imagen (JPG, PNG o WebP)</span></label>
+    <div class="row">
+      <button id="cfg-save" class="btn primary" type="button">Guardar personalización</button>
+      <button id="cfg-remove-image" class="btn ghost danger" type="button">Quitar foto</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Cambiar mi clave del panel</h2>
+    <label class="field-label" for="pw-current">Clave actual</label>
+    <input type="password" id="pw-current" autocomplete="current-password">
+    <label class="field-label" for="pw-next">Clave nueva (mínimo 8 caracteres)</label>
+    <input type="password" id="pw-next" autocomplete="new-password">
+    <label class="field-label" for="pw-confirm">Repite la clave nueva</label>
+    <input type="password" id="pw-confirm" autocomplete="new-password">
+    <button id="pw-save" class="btn primary" type="button">Cambiar clave</button>
+  </section>
+</main>
+<div id="toasts"></div>
+<script src="/subbot.js?v=__ASSET_V__"></script>
+</body>
+</html>

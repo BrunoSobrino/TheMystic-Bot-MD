@@ -38,7 +38,17 @@ function imagePath(number, ext) {
 }
 
 function emptyConfig() {
-  return { name: null, menuText: null, menuImage: null };
+  return { name: null, menuText: null, menuImage: null, panelPassword: null };
+}
+
+// Clave del panel del sub-usuario: solo vale si es {salt, hash} con
+// el formato que genera subbotPanelAuth.js (salt hex de 16 bytes,
+// hash SHA-256 hex). Si no, se descarta. El hash NUNCA sale por los
+// endpoints del panel (server.js solo devuelve name/menuText/hasImage).
+function isValidPanelPassword(v) {
+  return v && typeof v === 'object'
+    && typeof v.salt === 'string' && /^[0-9a-f]{32}$/.test(v.salt)
+    && typeof v.hash === 'string' && /^[0-9a-f]{64}$/.test(v.hash);
 }
 
 function cleanConfig(raw) {
@@ -47,6 +57,7 @@ function cleanConfig(raw) {
     if (typeof raw.name === 'string' && raw.name.trim()) cfg.name = raw.name.trim().slice(0, MAX_NAME);
     if (typeof raw.menuText === 'string' && raw.menuText.trim()) cfg.menuText = raw.menuText.trim().slice(0, MAX_MENUTEXT);
     if (typeof raw.menuImage === 'string' && raw.menuImage.trim()) cfg.menuImage = raw.menuImage.trim();
+    if (isValidPanelPassword(raw.panelPassword)) cfg.panelPassword = { salt: raw.panelPassword.salt, hash: raw.panelPassword.hash };
   }
   return cfg;
 }
@@ -84,6 +95,10 @@ export function setSubBotConfig(number, patch = {}) {
   if (patch.name !== undefined) cfg.name = patch.name && String(patch.name).trim() ? String(patch.name).trim().slice(0, MAX_NAME) : null;
   if (patch.menuText !== undefined) cfg.menuText = patch.menuText && String(patch.menuText).trim() ? String(patch.menuText).trim().slice(0, MAX_MENUTEXT) : null;
   if (patch.menuImage !== undefined) cfg.menuImage = patch.menuImage && String(patch.menuImage).trim() ? String(patch.menuImage).trim() : null;
+  // La clave del panel solo se toca si el patch la trae explícitamente
+  // (la gestiona subbotPanelAuth.js); un patch de nombre/texto/imagen
+  // nunca la borra.
+  if (patch.panelPassword !== undefined) cfg.panelPassword = isValidPanelPassword(patch.panelPassword) ? { salt: patch.panelPassword.salt, hash: patch.panelPassword.hash } : null;
   return saveConfig(clean, cfg);
 }
 

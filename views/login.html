@@ -41,9 +41,20 @@
   </div>
   <section class="lg-card">
     <h1>Panel del bot</h1>
-    <p class="lg-sub">Escribe tu contraseña para administrar el bot y sus sub-bots.</p>
+    <p class="lg-sub" id="lg-sub">Escribe tu contraseña para administrar el bot y sus sub-bots.</p>
     <!--ERROR-->
+    <div class="seg" role="group" aria-label="Tipo de acceso" id="lg-mode">
+      <label><input type="radio" name="mode" value="owner" checked><span>Dueño</span></label>
+      <label><input type="radio" name="mode" value="subbot"><span>Sub-bot</span></label>
+    </div>
     <form method="post" action="/login" id="lf">
+      <div id="num-wrap" hidden>
+        <label class="lg-label" for="num">Número de tu sub-bot</label>
+        <div class="lg-field">
+          <svg class="lg-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          <input id="num" type="tel" name="number" placeholder="Ej. 5213348548117" autocomplete="username" inputmode="numeric" style="padding-right:14px" disabled>
+        </div>
+      </div>
       <label class="lg-label" for="pw">Contraseña</label>
       <div class="lg-field">
         <svg class="lg-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
@@ -73,6 +84,22 @@
     var go = document.getElementById('go');
     go.disabled = true;
     go.textContent = 'Entrando...';
+  });
+  // Selector Dueño / Sub-bot: en modo Sub-bot se pide el número del
+  // sub-bot además de la clave (el servidor distingue por `number`).
+  // El número va deshabilitado en modo Dueño para que no se envíe.
+  var numWrap = document.getElementById('num-wrap'),
+      num = document.getElementById('num'),
+      sub = document.getElementById('lg-sub');
+  document.getElementById('lg-mode').addEventListener('change', function (e) {
+    var isSub = e.target.value === 'subbot';
+    numWrap.hidden = !isSub;
+    num.disabled = !isSub;
+    num.required = isSub;
+    sub.textContent = isSub
+      ? 'Escribe el número de tu sub-bot y tu clave para gestionarlo.'
+      : 'Escribe tu contraseña para administrar el bot y sus sub-bots.';
+    (isSub ? num : pw).focus();
   });
 })();
 </script>
