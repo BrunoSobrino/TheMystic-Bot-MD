@@ -36,6 +36,18 @@ const I18N = {
     'sub.reconnect': 'Reconectar',
     'sub.disconnect': 'Desconectar',
     'sub.delete': 'Eliminar',
+    // Clave del panel del sub-usuario (v1: solo en español; en otros
+    // idiomas t() cae al texto en español de aquí).
+    'sub.regenKey': 'Regenerar clave del panel',
+    'sub.regenKeyTitle': 'Se genera una clave nueva para entrar al panel de este sub-bot. La clave actual deja de funcionar.',
+    'sub.regenKeyBtn': 'Regenerar clave',
+    'sub.regenKeyNew': 'Clave nueva del panel',
+    'sub.regenKeyOnce': 'Guárdala bien, solo se muestra una vez. También se le manda al dueño del sub-bot por WhatsApp.',
+    'sub.regenKeyCopy': 'Copiar clave',
+    'sub.regenKeyCopied': 'Clave copiada.',
+    'sub.regenKeyCopyFail': 'No se pudo copiar.',
+    'sub.regenKeyDone': 'Clave regenerada.',
+    'sub.regenKeyClose': 'Cerrar',
     'notices.title': 'Avisos de inicio',
     'notices.note': 'Lo que antes salía en la consola al arrancar, como sub-bots y cookies de YouTube.',
     'notices.empty': 'Sin avisos.',
@@ -1117,6 +1129,7 @@ function renderStatus(status) {
           ${b.status === 'online' ? `<button class="btn small ghost" data-settings="${escapeHtml(b.jid)}" data-name="${escapeHtml(b.name)}" aria-label="${t('sub.settings')}" title="${t('sub.settings')}">${ic('sliders')}</button>` : ''}
           ${b.status === 'offline' || b.status === 'error' ? `<button class="btn small ghost" data-reconnect="${escapeHtml(b.jid)}" aria-label="${t('sub.reconnect')}" title="${t('sub.reconnect')}">${ic('refresh')}</button>` : ''}
           ${b.status === 'online' ? `<button class="btn small ghost" data-disconnect="${escapeHtml(b.jid)}" aria-label="${t('sub.disconnect')}" title="${t('sub.disconnect')}">${ic('power')}</button>` : ''}
+          <button class="btn small ghost" data-regen-key="${escapeHtml(b.jid)}" aria-label="${t('sub.regenKey')}" title="${t('sub.regenKey')}">🔑</button>
           <button class="btn small ghost danger" data-delete="${escapeHtml(b.jid)}" aria-label="${t('sub.delete')}" title="${t('sub.delete')}">${ic('trash')}</button>
         </div>
       </div></div>`).join('')
@@ -1255,6 +1268,12 @@ $('sub-list').addEventListener('click', async (e) => {
       if (!(await ask(t('ask.disconnectTitle'), t('ask.disconnectText'), t('ask.disconnectBtn')))) return;
       await api('/api/subbots/' + encodeURIComponent(d.disconnect) + '/disconnect', { method: 'POST' });
       toast(t('toast.disconnected'));
+    } else if (d.regenKey) {
+      if (!(await ask(t('sub.regenKey'), t('sub.regenKeyTitle'), t('sub.regenKeyBtn')))) return;
+      btn.disabled = true;
+      const { password } = await api('/api/subbots/' + encodeURIComponent(d.regenKey) + '/panel-password', { method: 'POST' });
+      showPanelPassword(password);
+      toast(t('sub.regenKeyDone'));
     } else if (d.delete) {
       if (!(await ask(t('ask.deleteTitle'), t('ask.deleteText'), t('ask.deleteBtn'), true))) return;
       await api('/api/subbots/' + encodeURIComponent(d.delete), { method: 'DELETE' });
@@ -1266,6 +1285,32 @@ $('sub-list').addEventListener('click', async (e) => {
     btn.disabled = false;
   }
 });
+
+// Muestra la clave nueva del panel una sola vez (con botón para
+// copiarla). El diálogo se crea en el momento y se borra al cerrarse:
+// la clave no queda guardada en la página.
+function showPanelPassword(password) {
+  const dlg = document.createElement('dialog');
+  dlg.innerHTML = `
+    <div class="sheet-body">
+      <h3>${escapeHtml(t('sub.regenKeyNew'))}</h3>
+      <p class="muted">${escapeHtml(t('sub.regenKeyOnce'))}</p>
+      <div class="code">${escapeHtml(password)}</div>
+      <div class="row">
+        <button class="btn primary" type="button" id="pp-copy">${escapeHtml(t('sub.regenKeyCopy'))}</button>
+        <button class="btn ghost" type="button" id="pp-close">${escapeHtml(t('sub.regenKeyClose'))}</button>
+      </div>
+    </div>`;
+  document.body.appendChild(dlg);
+  dlg.addEventListener('close', () => dlg.remove());
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  dlg.querySelector('#pp-copy').addEventListener('click', () => {
+    navigator.clipboard.writeText(password)
+      .then(() => toast(t('sub.regenKeyCopied')), () => toast(t('sub.regenKeyCopyFail'), true));
+  });
+  dlg.querySelector('#pp-close').addEventListener('click', () => dlg.close());
+  dlg.showModal();
+}
 
 // ---- Ajustes ----
 // El bot principal tiene sus ajustes en su propia página, y cada sub-bot
