@@ -37,6 +37,7 @@ import { EventEmitter } from 'events';
 import { makeWASocket } from './simple.js';
 import { fetchLatestWaVersion } from './wa-version.js';
 import store from './store.js';
+import { reportError } from './errorReport.js';
 
 if (!Array.isArray(global.conns)) global.conns = [];
 if (!Array.isArray(global.dataconst)) global.dataconst = [];
@@ -54,6 +55,38 @@ export const subbotEvents = new EventEmitter();
 const pendingSubBots = new Map();
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Avisa al dueño por WhatsApp y deja el motivo en la sección Errores
+// del panel cuando algo pasa con un sub-bot (se desconecta, se conecta,
+// no auto-conecta al arrancar). La consola del panel no guarda
+// historial, así que sin esto el motivo de una caída se pierde.
+// `logError`: además del aviso, guarda la entrada en Errores (para
+// revisarla después); en una conexión exitosa solo se avisa, no es error.
+// Nunca rompe el flujo del sub-bot: todo va en try/catch y el envío
+// por WhatsApp no se espera (si el bot principal no está conectado, se
+// salta el aviso pero el registro en Errores sigue).
+function notifySubBotEvent({ number, title, detail, kind, statusCode, logError = true }) {
+  const text = `\u{1F916} *Sub-bot ${number}*\n${title}${detail ? `\n${detail}` : ''}`;
+  try {
+    const ownerNumber = global.owner?.[0]?.[0];
+    const mainConn = global.conn;
+    if (ownerNumber && mainConn?.user) {
+      mainConn.sendMessage(ownerNumber + '@s.whatsapp.net', { text }).catch(() => {});
+    }
+  } catch {}
+  if (!logError) return;
+  try {
+    reportError({
+      bot: String(number),
+      plugin: 'subbot.js',
+      command: `sub-bot ${number}`,
+      user: null,
+      chat: null,
+      message: `${title}${detail ? ` ${detail}` : ''}`.trim(),
+      stack: kind ? `kind=${kind} statusCode=${statusCode ?? '?'}` : null,
+    });
+  } catch {}
+}
 
 // Carpeta de sesión de un sub-bot: ./jadibts/<número>
 export function sessionFolder(number) {
@@ -402,6 +435,7 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
         const statusCode = lastDisconnect?.error?.output?.statusCode || lastDisconnect?.error?.output?.payload?.statusCode;
         const retries = number() ? global.dataconst[number()] : undefined;
         if (conn.user && retries == 3) {
+          notifySubBotEvent({ number: uniqid, title: '\u26A0\uFE0F Desconectado', detail: 'Se agotaron los reintentos de conexión.', kind: 'retries-exhausted', statusCode });
           await emit({ type: 'closed', kind: 'retries-exhausted', statusCode, retries });
           finishPending();
           return;
@@ -439,26 +473,31 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
           try {
             fs.unlinkSync(`${sessionFolder(uniqid)}/creds.json`);
           } catch {}
+          notifySubBotEvent({ number: uniqid, title: '\u26A0\uFE0F Desconectado', detail: 'Sesión inválida (405 con versión fresca). Se borró creds.json, hay que volver a vincular con .serbot.', kind: 'bad-405', statusCode });
           // Sin limpiar el token el reintento volvería a escribir el mismo
           // token inválido y caería en un bucle de 405.
           currentToken = null;
           return start();
         }
         if (statusCode === DisconnectReason.badSession) {
+          notifySubBotEvent({ number: uniqid, title: '\u26A0\uFE0F Desconectado', detail: 'Sesión inválida (bad-session). Se borró la carpeta de sesión, hay que volver a vincular con .serbot.', kind: 'bad-session', statusCode });
           await emit({ type: 'closed', kind: 'bad-session', statusCode, retries });
           fs.rmSync(sessionFolder(uniqid), { recursive: true, force: true });
           finishPending();
         } else if (statusCode === DisconnectReason.loggedOut) {
+          notifySubBotEvent({ number: uniqid, title: '\u26A0\uFE0F Desconectado', detail: 'Sesión cerrada desde el teléfono (logged-out). Se borró la carpeta de sesión, hay que volver a vincular con .serbot.', kind: 'logged-out', statusCode });
           await emit({ type: 'closed', kind: 'logged-out', statusCode, retries });
           fs.rmSync(sessionFolder(uniqid), { recursive: true, force: true });
           finishPending();
         } else if (statusCode === DisconnectReason.connectionReplaced) {
+          notifySubBotEvent({ number: uniqid, title: '\u26A0\uFE0F Desconectado', detail: 'Conexión reemplazada por otra sesión.', kind: 'replaced', statusCode });
           await emit({ type: 'closed', kind: 'replaced', statusCode, retries });
           finishPending();
         } else if (statusCode === DisconnectReason.restartRequired) {
           await creloadHandler(true).catch(console.error);
         } else if (statusCode === DisconnectReason.connectionClosed) {
           if (conn.fstop) {
+            notifySubBotEvent({ number: uniqid, title: '\u23F8\uFE0F Detenido', detail: 'Se detuvo con .stop o desde el panel. Usa .serbot para reconectarlo.', kind: 'stopped', statusCode });
             await emit({ type: 'closed', kind: 'stopped', statusCode, retries });
             finishPending();
           } else {
@@ -469,6 +508,7 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
           await emit({ type: 'closed', kind: statusCode === DisconnectReason.timedOut ? 'timeout' : 'lost', statusCode, retries });
           await creloadHandler(true).catch(console.error);
         } else {
+          notifySubBotEvent({ number: uniqid, title: '\u26A0\uFE0F Desconectado', detail: 'Motivo desconocido.', kind: 'unknown', statusCode });
           await emit({ type: 'closed', kind: 'unknown', statusCode, retries, connection });
           finishPending();
         }
@@ -485,6 +525,7 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
         global.conns.push(conn);
         finishPending();
         await emit({ type: 'connected', viaToken: !!currentToken });
+        notifySubBotEvent({ number: uniqid, title: '\u2705 Conectado', detail: '', logError: false });
         if (number()) global.dataconst[number()] = 1;
         subbotEvents.emit('status');
         await creloadHandler(false).catch(console.error);
@@ -541,6 +582,7 @@ export async function initializeSubBots() {
     if (!dir.isDirectory() || !/^[0-9]+$/.test(dir.name)) continue;
     const credsPath = `./jadibts/${dir.name}/creds.json`;
     if (!fs.existsSync(credsPath)) {
+      notifySubBotEvent({ number: dir.name, title: '\u26A0\uFE0F No se auto-conectó', detail: 'No tiene sesión guardada. Hay que vincularlo con .serbot.', kind: 'no-creds' });
       skipped++;
       continue;
     }
@@ -548,11 +590,13 @@ export async function initializeSubBots() {
     try {
       creds = JSON.parse(fs.readFileSync(credsPath, 'utf-8'));
     } catch {
+      notifySubBotEvent({ number: dir.name, title: '\u26A0\uFE0F No se auto-conectó', detail: 'No se pudo leer su sesión.', kind: 'unreadable-creds' });
       notice(`Sub-bot ${dir.name}: no se pudo leer su sesión, no se arranca.`);
       skipped++;
       continue;
     }
     if (creds.fstop === true) {
+      notifySubBotEvent({ number: dir.name, title: '\u23F8\uFE0F No se auto-conectó', detail: 'Está detenido (.stop). Usa .serbot para reconectarlo.', kind: 'stopped' });
       notice(`Sub-bot ${dir.name}: detenido, no se auto-conecta (usa Reconectar).`);
       skipped++;
       continue;
@@ -576,6 +620,7 @@ export async function initializeSubBots() {
       });
       started++;
     } catch (e) {
+      notifySubBotEvent({ number: dir.name, title: '\u26A0\uFE0F No se auto-conectó', detail: `Error al arrancar: ${e?.message || e}`, kind: 'startup-error' });
       notice(`Sub-bot ${dir.name}: error al arrancar (${e?.message || e}).`);
       skipped++;
     }
