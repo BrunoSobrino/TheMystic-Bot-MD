@@ -38,6 +38,7 @@ import { makeWASocket } from './simple.js';
 import { fetchLatestWaVersion } from './wa-version.js';
 import store from './store.js';
 import { reportError } from './errorReport.js';
+import { ensureSubBotPanelPassword } from './subbotPanelAuth.js';
 
 if (!Array.isArray(global.conns)) global.conns = [];
 if (!Array.isArray(global.dataconst)) global.dataconst = [];
@@ -526,6 +527,19 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
         finishPending();
         await emit({ type: 'connected', viaToken: !!currentToken });
         notifySubBotEvent({ number: uniqid, title: '\u2705 Conectado', detail: '', logError: false });
+        // Clave del panel del sub-usuario: se genera sola la primera
+        // vez que el sub-bot se conecta (si ya tiene, no hace nada) y
+        // se le manda a su dueño por WhatsApp con el bot principal.
+        // No se registra la clave en consola ni en logs. Si falla, no
+        // rompe la conexión.
+        try {
+          const { password, isNew } = ensureSubBotPanelPassword(uniqid);
+          if (isNew && password && global.conn?.user) {
+            const panelLine = global.panelUrl ? `Panel: ${global.panelUrl}\n` : '';
+            const text = `🔐 *Acceso al panel de tu sub-bot*\n${panelLine}Usuario: ${uniqid}\nClave: ${password}\nGuárdala bien, solo se muestra una vez. Puedes cambiarla desde tu panel.`;
+            global.conn.sendMessage(uniqid + '@s.whatsapp.net', { text }).catch(() => {});
+          }
+        } catch {}
         if (number()) global.dataconst[number()] = 1;
         subbotEvents.emit('status');
         await creloadHandler(false).catch(console.error);
