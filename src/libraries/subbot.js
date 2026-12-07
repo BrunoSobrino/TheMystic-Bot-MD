@@ -280,7 +280,11 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
         keys: makeCacheableSignalKeyStore(state.keys, P({ level: 'silent' })),
       },
       logger: P({ level: 'silent' }),
-      browser: useCode ? ['Ubuntu', 'Chrome', '20.0.04'] : ['TheMystic-Bot-MD', 'Safari', '2.0.0'],
+      // View-once: igual que el bot principal (PR #565, main.js): presentarse
+      // como Android para que el servidor entregue el medio view-once con sus
+      // claves. Como Web lo quita (view_once_unavailable_fanout) y por eso
+      // .rvo y el antiviewonce no funcionaban tampoco en los sub-bots.
+      browser: useCode ? ['Ubuntu', 'Android', '20.0.04'] : ['TheMystic-Bot-MD', 'Android', '2.0.0'],
       markOnlineOnConnect: true,
       generateHighQualityLinkPreview: true,
       syncFullHistory: false,
