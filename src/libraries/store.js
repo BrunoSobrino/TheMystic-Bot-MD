@@ -20,10 +20,36 @@ const { BufferJSON, proto, isJidBroadcast, WAMessageStubType, updateMessageWithR
 
 const TIME_TO_DATA_STALE = 5 * 60 * 1000;
 
+// Límites anti-fuga de memoria (idea de Elaina commit 227ea0b, "feat(memory):
+// batasi store dan cache", adaptada al store propio del bot: objetos y arrays,
+// no Maps). Sin límites, `messages` y `chats` crecen sin fin mientras el bot
+// corre y la RAM del panel se agota. Se expulsa lo más viejo (FIFO, orden de
+// inserción). Valores iguales a los de Elaina.
+const MAX_MESSAGES_PER_CHAT = 5000;
+const MAX_CHATS = 10000;
+const MAX_PRESENCES_PER_CHAT = 5000;
+
+// Recorta un objeto a `max` claves, borrando las más viejas primero.
+function trimObjectToLimit(obj, max) {
+    const keys = Object.keys(obj);
+    if (keys.length <= max) return;
+    for (const k of keys.slice(0, keys.length - max)) delete obj[k];
+}
+
 function makeInMemoryStore() {
     let chats = {};
     let messages = {};
     let state = { connection: 'close' };
+
+    // Crea el chat si no existe (expulsando el más viejo si se llegó al límite)
+    // y mezcla `data` en él. Va dentro de makeInMemoryStore porque usa `chats`.
+    function setChat(jid, data) {
+        if (!(jid in chats)) {
+            trimObjectToLimit(chats, MAX_CHATS - 1);
+            chats[jid] = { id: jid };
+        }
+        Object.assign(chats[jid], data);
+    }
 
     function loadMessage(jid, id = null) {
         let message = null;
@@ -43,7 +69,7 @@ function makeInMemoryStore() {
     async function fetchGroupMetadata(jid, groupMetadata) {
         jid = jid?.decodeJid?.();
         if (!isJidGroup(jid)) return;
-        if (!(jid in chats)) return (chats[jid] = { id: jid });
+        if (!(jid in chats)) { setChat(jid, {}); return chats[jid]; }
         const isRequiredToUpdate = !chats[jid].metadata || Date.now() - (chats[jid].lastfetch || 0) > TIME_TO_DATA_STALE;
         if (isRequiredToUpdate) {
             const metadata = await groupMetadata?.(jid);
@@ -59,7 +85,15 @@ function makeInMemoryStore() {
         delete message.message?.senderKeyDistributionMessage;
         const msg = loadMessage(jid, message.key.id);
         if (msg) Object.assign(msg, message);
-        else type === 'append' ? messages[jid].push(message) : messages[jid].unshift(message);
+        else if (type === 'append') {
+            messages[jid].push(message);
+            // Los más viejos están al inicio: recortar por ahí.
+            if (messages[jid].length > MAX_MESSAGES_PER_CHAT) messages[jid].splice(0, messages[jid].length - MAX_MESSAGES_PER_CHAT);
+        } else {
+            messages[jid].unshift(message);
+            // Los más viejos están al final: recortar por ahí.
+            if (messages[jid].length > MAX_MESSAGES_PER_CHAT) messages[jid].length = MAX_MESSAGES_PER_CHAT;
+        }
     }
 
     function bind(conn) {
@@ -102,39 +136,37 @@ function makeInMemoryStore() {
         conn.ev.on('chats.set', ({ chats: newChats }) => {
             for (const chat of newChats) {
                 const jid = chat.id.decodeJid();
-                if (!(jid in chats)) chats[jid] = { id: jid };
-                Object.assign(chats[jid], chat);
+                setChat(jid, chat);
             }
         });
 
         conn.ev.on('contacts.set', ({ contacts: newContacts }) => {
             for (const contact of newContacts) {
                 const jid = contact.id.decodeJid();
-                if (!(jid in chats)) chats[jid] = { id: jid };
-                Object.assign(chats[jid], contact);
+                setChat(jid, contact);
             }
         });
 
         conn.ev.on('chats.upsert', newChats => {
             for (const chat of newChats) {
                 const jid = chat.id.decodeJid();
-                if (!(jid in chats)) chats[jid] = { id: jid };
-                Object.assign(chats[jid], chat);
+                setChat(jid, chat);
             }
         });
 
         conn.ev.on('chats.update', updates => {
             for (const update of updates) {
                 const jid = update.id.decodeJid();
-                if (!(jid in chats)) chats[jid] = { id: jid };
-                Object.assign(chats[jid], update);
+                setChat(jid, update);
             }
         });
 
         conn.ev.on('presence.update', ({ id, presences: updates }) => {
             const jid = id.decodeJid();
-            if (!(jid in chats)) chats[jid] = { id: jid };
-            Object.assign(chats[jid], { presences: { ...chats[jid].presences, ...updates } });
+            setChat(jid, {});
+            const merged = { ...chats[jid].presences, ...updates };
+            trimObjectToLimit(merged, MAX_PRESENCES_PER_CHAT);
+            Object.assign(chats[jid], { presences: merged });
         });
 
         conn.ev.on('message-reaction.update', updates => {
@@ -154,8 +186,11 @@ function makeInMemoryStore() {
 
     function fromJSON(json) {
         Object.assign(chats, json.chats);
+        trimObjectToLimit(chats, MAX_CHATS);
         for (const jid in json.messages) {
-            messages[jid] = json.messages[jid].map(m => m && proto.WebMessageInfo.fromObject(m));
+            const arr = json.messages[jid].map(m => m && proto.WebMessageInfo.fromObject(m));
+            // Conservar solo los más recientes (orden cronológico, append).
+            messages[jid] = arr.length > MAX_MESSAGES_PER_CHAT ? arr.slice(-MAX_MESSAGES_PER_CHAT) : arr;
         }
     }
 
