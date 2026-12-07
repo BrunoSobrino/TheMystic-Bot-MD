@@ -18,14 +18,20 @@ import { fileTypeFromBuffer } from 'file-type';
 export default async (buffer) => {
   const { ext, mime } = await fileTypeFromBuffer(buffer);
   const form = new FormData();
-  const blob = new Blob([buffer.toArrayBuffer()], { type: mime });
+  // FIX: `buffer.toArrayBuffer()` NO existe en Node.js (se eliminó antes de
+  // v0.12; tampoco existe en Node 22 del panel ni en Node 24). El Blob de
+  // formdata-node acepta el Buffer directo como parte. Sin este cambio,
+  // uploadImage siempre tira `TypeError: buffer.toArrayBuffer is not a
+  // function` y `.nanobanana` (y `.tourl`, `.toanime`, `.upscale`, etc.)
+  // fallan al subir la imagen.
+  const blob = new Blob([buffer], { type: mime });
   form.append('fileToUpload', blob, 'tmp.' + ext);
   form.append('reqtype', 'fileupload');
   const res = await fetch('https://catbox.moe/user/api.php', {
     method: 'POST',
     body: form,
   });
-  const result = await res.text(); 
+  const result = await res.text();
   if (result.startsWith('https://files.catbox.moe/')) {
     return result;
   } else {
@@ -48,6 +54,6 @@ export default async (buffer) => {
  const fileId = '/' + r.url.split("/").pop()
  const result = origin + '/file' + fileId;
  return result;
-}*/
 
+}*/
 
