@@ -1,4 +1,4 @@
-import { jidNormalizedUser } from "baileys";
+import { jidNormalizedUser, areJidsSameUser } from "baileys";
 import { smsg } from './src/libraries/simple.js';
 import { format } from 'util';
 import { fileURLToPath } from 'url';
@@ -46,6 +46,13 @@ const botIdentities = (conn) => [conn?.user?.id, conn?.user?.lid, conn?.user?.ji
 const botIs = (conn, jid) => {
   const target = jidNormalizedUser(jid || '');
   if (botIdentities(conn).includes(target)) return true;
+  // Comparar también por número: el primario se guarda con el JID LID de
+  // la mención (5219833079450:5@lid) y el user.jid del bot puede ser el de
+  // teléfono; jidNormalizedUser no los iguala porque el dominio difiere
+  // (@lid vs @s.whatsapp.net). Si además conn.user.lid no está puesto y
+  // resolveUser no tiene el mapeo, botIs devolvía false y el chequeo de
+  // primario fallaba en abierto: ambos bots respondían tras reiniciar.
+  if (botIdentities(conn).some((x) => areJidsSameUser(x, jid))) return true;
   const resolved = conn?.resolveUser?.(target) || {};
   return [resolved.jid, resolved.lid].filter(Boolean)
     .some((x) => botIdentities(conn).includes(jidNormalizedUser(x)));

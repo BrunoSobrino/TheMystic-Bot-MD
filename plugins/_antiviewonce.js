@@ -17,7 +17,7 @@
 // activo y este bot no es el primario, no revela; si el primario no está
 // activo, revela este bot).
 import fs from 'fs';
-import { downloadContentFromMessage, jidNormalizedUser } from 'baileys';
+import { downloadContentFromMessage, jidNormalizedUser, areJidsSameUser } from 'baileys';
 
 const VIEW_ONCE_WRAPPERS = ['viewOnceMessage', 'viewOnceMessageV2', 'viewOnceMessageV2Extension'];
 const MEDIA_TYPES = ['imageMessage', 'videoMessage', 'audioMessage', 'documentMessage', 'stickerMessage'];
@@ -47,6 +47,11 @@ function botIs(conn, jid) {
   const me = [conn?.user?.id, conn?.user?.lid, conn?.user?.jid]
     .filter(Boolean).map((j) => jidNormalizedUser(j));
   if (me.includes(target)) return true;
+  // Comparar también por número (igual que en handler.js): el primario se
+  // guarda con el JID LID de la mención y el user.jid del bot puede ser el
+  // de teléfono; sin esto, botIs devolvía false y el chequeo fallaba en
+  // abierto (ambos bots revelaban).
+  if (me.some((x) => areJidsSameUser(x, jid))) return true;
   try {
     const resolved = conn?.resolveUser?.(target) || {};
     return [resolved.jid, resolved.lid].filter(Boolean)
