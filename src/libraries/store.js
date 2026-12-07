@@ -16,7 +16,7 @@
  * Ciphertext error fix and additional improvements by @BrunoSobrino
  * See: https://github.com/BrunoSobrino
  */
-const { BufferJSON, proto, isJidBroadcast, WAMessageStubType, updateMessageWithReceipt, updateMessageWithReaction, jidNormalizedUser } = await import('baileys');
+const { BufferJSON, proto, isJidBroadcast, isJidGroup, WAMessageStubType, updateMessageWithReceipt, updateMessageWithReaction, jidNormalizedUser } = await import('baileys');
 
 const TIME_TO_DATA_STALE = 5 * 60 * 1000;
 
@@ -41,9 +41,57 @@ function makeInMemoryStore() {
     let messages = {};
     let state = { connection: 'close' };
 
+    // Conns vinculadas (principal + sub-bots). Sus cachés LID→PN sirven para
+    // canonizar las claves del store (M19, auditoría LID): `decodeJid` solo
+    // quita el `:N` y conserva `@lid`, así que el mismo chat privado quedaba
+    // en dos cubetas (`...@lid` y `...@s.whatsapp.net`) y `loadMessage` no
+    // encontraba el mensaje en la otra. Se guarda la lista porque `bind` se
+    // llama una vez por conn (principal y cada sub-bot) sobre este mismo
+    // store singleton.
+    const boundConns = [];
+
+    // Clave canónica de un chat en el store: el teléfono si alguna conn
+    // conoce el mapeo LID→PN, si no el JID decodificado (sin `:N`). Los
+    // grupos (@g.us) y `status@broadcast` no se tocan.
+    function canonicalStoreJid(jid) {
+        if (!jid || typeof jid !== 'string') return jid;
+        const decoded = jidNormalizedUser(jid) || jid;
+        if (!decoded.endsWith('@lid')) return decoded;
+        for (const c of boundConns) {
+            try {
+                const resolved = c?.resolveUser?.(decoded)?.jid;
+                if (resolved) return resolved;
+            } catch {}
+        }
+        return decoded;
+    }
+
+    // Formas bajo las que puede estar guardado un chat: canónica y
+    // decodificada. Se buscan ambas al leer para no perder mensajes
+    // guardados antes de que se aprendiera el mapeo. Si la entrada es PN,
+    // se añade también su LID: el chat puede estar guardado bajo el LID
+    // (mensaje de antes de aprender el mapeo) y el PN solo no lo encontraría.
+    function storeJidCandidates(jid) {
+        if (!jid || typeof jid !== 'string') return [];
+        const decoded = jidNormalizedUser(jid) || jid;
+        const canonical = canonicalStoreJid(jid);
+        const candidates = [canonical, decoded];
+        if (decoded.endsWith('@s.whatsapp.net')) {
+            for (const c of boundConns) {
+                try {
+                    const lid = c?.resolveUser?.(decoded)?.lid;
+                    if (lid) candidates.push(lid);
+                } catch {}
+            }
+        }
+        return [...new Set(candidates.filter(Boolean))];
+    }
+
     // Crea el chat si no existe (expulsando el más viejo si se llegó al límite)
     // y mezcla `data` en él. Va dentro de makeInMemoryStore porque usa `chats`.
     function setChat(jid, data) {
+        jid = canonicalStoreJid(jid);
+        if (!jid) return;
         if (!(jid in chats)) {
             trimObjectToLimit(chats, MAX_CHATS - 1);
             chats[jid] = { id: jid };
@@ -59,15 +107,18 @@ function makeInMemoryStore() {
             const messageFind = Object.entries(messages).find(([, msgs]) => msgs.find(filter));
             message = messageFind?.[1]?.find(filter);
         } else {
-            jid = jid?.decodeJid?.();
-            if (!(jid in messages)) return null;
-            message = messages[jid]?.find(m => m.key.id == id);
+            // M19: buscar en ambas formas (canónica y decodificada) por si el
+            // mensaje se guardó antes de que se aprendiera el mapeo LID→PN.
+            for (const key of storeJidCandidates(jid)) {
+                message = messages[key]?.find(m => m.key.id == id);
+                if (message) break;
+            }
         }
         return message || null;
     }
 
     async function fetchGroupMetadata(jid, groupMetadata) {
-        jid = jid?.decodeJid?.();
+        jid = canonicalStoreJid(jid);
         if (!isJidGroup(jid)) return;
         if (!(jid in chats)) { setChat(jid, {}); return chats[jid]; }
         const isRequiredToUpdate = !chats[jid].metadata || Date.now() - (chats[jid].lastfetch || 0) > TIME_TO_DATA_STALE;
@@ -79,7 +130,12 @@ function makeInMemoryStore() {
     }
 
     function upsertMessage(jid, message, type = 'append') {
-        jid = jid?.decodeJid?.();
+        // M19: escribir en la cubeta canónica; si ya existe una cubeta bajo
+        // la otra forma (mensaje guardado antes de aprender el mapeo), seguir
+        // ahí para no partir el historial en dos.
+        const candidates = storeJidCandidates(jid);
+        jid = candidates.find(k => k in messages) || candidates[0];
+        if (!jid) return;
         if (!(jid in messages)) messages[jid] = [];
         delete message.message?.messageContextInfo;
         delete message.message?.senderKeyDistributionMessage;
@@ -97,6 +153,8 @@ function makeInMemoryStore() {
     }
 
     function bind(conn) {
+        // M19: registrar la conn para canonizar claves con su caché LID→PN.
+        if (conn && !boundConns.includes(conn)) boundConns.push(conn);
         if (!conn.chats) conn.chats = {};
 
         conn.ev.on('messages.upsert', ({ messages: newMessages, type }) => {
@@ -162,7 +220,9 @@ function makeInMemoryStore() {
         });
 
         conn.ev.on('presence.update', ({ id, presences: updates }) => {
-            const jid = id.decodeJid();
+            // M19: usar la clave canónica también aquí, porque setChat
+            // remapa el jid y `chats[jid]` debe leerse con la misma clave.
+            const jid = canonicalStoreJid(id.decodeJid());
             setChat(jid, {});
             const merged = { ...chats[jid].presences, ...updates };
             trimObjectToLimit(merged, MAX_PRESENCES_PER_CHAT);
@@ -189,8 +249,12 @@ function makeInMemoryStore() {
         trimObjectToLimit(chats, MAX_CHATS);
         for (const jid in json.messages) {
             const arr = json.messages[jid].map(m => m && proto.WebMessageInfo.fromObject(m));
+            // M19: fusionar en la clave canónica las cubetas del mismo chat
+            // guardadas en las dos formas (LID / teléfono).
+            const key = canonicalStoreJid(jid);
+            const merged = (messages[key] || []).concat(arr);
             // Conservar solo los más recientes (orden cronológico, append).
-            messages[jid] = arr.length > MAX_MESSAGES_PER_CHAT ? arr.slice(-MAX_MESSAGES_PER_CHAT) : arr;
+            messages[key] = merged.length > MAX_MESSAGES_PER_CHAT ? merged.slice(-MAX_MESSAGES_PER_CHAT) : merged;
         }
     }
 

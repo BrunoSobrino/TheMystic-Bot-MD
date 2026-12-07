@@ -2,6 +2,7 @@
       (https://github.com/BrunoSobrino/TheMystic-Bot-MD)
 */
 
+import {numOf, phoneOf} from '../src/libraries/lid.js';
 
 const handler = async (m, {conn, args, groupMetadata, participants, usedPrefix, command, isBotAdmin, isSuperAdmin}) => {
   const datas = global
@@ -21,7 +22,7 @@ const handler = async (m, {conn, args, groupMetadata, participants, usedPrefix, 
   // ambas claves (gana la cruda), si no restrict siempre se leía apagado.
   const bot = { ...(global.db.data.settings[conn.user.jid] || {}), ...(global.db.data.settings[conn.user.id] || {}) };
   if (ps.length === 0) return m.reply(`${tradutor.texto3} +${lol}*`);
-  const numeros = ps.map((v)=> '⭔ @' + v.replace(/@.+/, ''));
+  const numeros = ps.map((v)=> '⭔ @' + numOf(v));
   const delay = (time) => new Promise((res)=>setTimeout(res, time));
   switch (command) {
     case 'listanum': case 'listnum':
@@ -34,10 +35,19 @@ const handler = async (m, {conn, args, groupMetadata, participants, usedPrefix, 
       const ownerGroup = m.chat.split`-`[0] + '@s.whatsapp.net';
       const users = participants.map((u) => u.id).filter((v) => !isBotId(v) && v.startsWith(lol || lol));
       const superAdmin = participants.find((u) => u.admin === 'superadmin')?.id;
-      const isOwnerId = (jid) => global.owner.some(([id]) => jid === id + '@s.whatsapp.net');
+      // A2 (LID): en grupo LID el owner llega como '5219996125657:5@lid'
+      // (o '@lid'), así que la igualdad exacta contra 'id@s.whatsapp.net'
+      // nunca lo reconocía y .kicknum podía expulsarlo. Comparar por
+      // número (phoneOf quita ':N' y el dominio en ambos lados).
+      const isOwnerId = (jid) => global.owner.some(([id]) => phoneOf(jid) === String(id).replace(/[^0-9]/g, ''));
       for (const user of users) {
-        const error = `@${user.split('@')[0]} ${tradutor.texto8}`;
-        if (user !== ownerGroup + '@s.whatsapp.net' && !isBotId(user) && !isOwnerId(user) && user.startsWith(lol || lol) && user !== superAdmin && isBotAdmin && bot.restrict) {
+        const error = `@${numOf(user)} ${tradutor.texto8}`;
+        // A2: ownerGroup YA termina en '@s.whatsapp.net'; antes se le
+        // concatenaba otra vez ('...@s.whatsapp.net@s.whatsapp.net',
+        // código muerto) y la protección del creador nunca disparaba.
+        // Se compara por número porque en grupo LID el creador llega
+        // como '521...:5@lid' y ownerGroup es '@s.whatsapp.net'.
+        if (phoneOf(user) !== phoneOf(ownerGroup) && !isBotId(user) && !isOwnerId(user) && user.startsWith(lol || lol) && user !== superAdmin && isBotAdmin && bot.restrict) {
           await delay(2000);
           const responseb = await conn.groupParticipantsUpdate(m.chat, [user], 'remove');
           if (responseb?.[0]?.status === '404') m.reply(error, m.chat, {mentions: conn.parseMention(error)});

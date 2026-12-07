@@ -29,7 +29,7 @@
  * para que el panel web actualice la lista de sub-bots en vivo.
  */
 
-import { DisconnectReason, jidNormalizedUser, makeCacheableSignalKeyStore, useMultiFileAuthState } from 'baileys';
+import { areJidsSameUser, DisconnectReason, jidNormalizedUser, makeCacheableSignalKeyStore, useMultiFileAuthState } from 'baileys';
 import NodeCache from 'node-cache';
 import P from 'pino';
 import fs from 'fs';
@@ -128,7 +128,10 @@ export function findSubBot(jidOrNumber) {
 
 export function listSubBots() {
   return global.conns
-    .filter((c) => c?.user?.id && c.user.id !== global.conn?.user?.id)
+    // B3: comparar identidades de bot con areJidsSameUser, no con !==:
+    // el user.id del principal puede venir en otra forma (LID con :N)
+    // entre reconexiones y el principal se colaría en la lista.
+    .filter((c) => c?.user?.id && !areJidsSameUser(c.user.id, global.conn?.user?.id || ''))
     .map((c) => ({
       jid: c.user.id,
       number: normalizeNumber(c.user.id),
@@ -319,7 +322,9 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
     let isInit = true;
     let handlerModule = global.handler;
 
-    const number = () => conn.user?.id?.split('@')[0];
+    // B3: sin el :N, para que la clave en global.dataconst no se parta
+    // si user.id cambia de forma (PN <-> LID) entre reconexiones.
+    const number = () => normalizeNumber(conn.user?.id);
 
     async function creloadHandler(restartConn) {
       try {
@@ -584,8 +589,14 @@ export async function initializeSubBots() {
     if (!Array.isArray(global.startupNotices)) global.startupNotices = [];
     global.startupNotices.push({ time: Date.now(), text });
   };
-  const mainJid = global.conn?.user?.jid || global.conn?.user?.id;
-  const modejadibot = global.db?.data?.settings?.[mainJid]?.modejadibot ?? true;
+  // M21: los ajustes se escriben bajo user.id (config-funciones.js),
+  // pero user.jid puede traer otra forma (:N): se leen ambas claves,
+  // con id ganando, como hacen group-warn.js y group-listanum_kicknum.js.
+  const mainSettings = {
+    ...(global.db?.data?.settings?.[global.conn?.user?.jid] || {}),
+    ...(global.db?.data?.settings?.[global.conn?.user?.id] || {}),
+  };
+  const modejadibot = mainSettings.modejadibot ?? true;
   if (!modejadibot) {
     notice('El modo sub-bot está desactivado en la configuración del bot principal.');
     return { started: 0, skipped: 0 };

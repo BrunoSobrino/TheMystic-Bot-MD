@@ -192,7 +192,11 @@ export function makeWASocket(connectionOptions, options = {}) {
         resolveUser: {
     /**
      * resolveUser by https://github.com/ReyEndymion/ani_mx_scans-md
-     * @param {String} id 
+     * Solo consulta la caché SÍNCRONA de Baileys (lidMapping.mappingCache):
+     * con la caché fría `jid`/`lid` quedan en `null` y el llamador debe
+     * tolerarlo (la resolución async es `getPNForLID`/`getLIDForPN`).
+     * El `id` que se devuelve nunca trae el sufijo de dispositivo `:N`.
+     * @param {String} id
      * @returns {{jid: String|null, lid: String|null, id: String, pn: String|null, type: 'jid'|'lid'|'unknown'}}
     */
    value(id) {
@@ -200,21 +204,26 @@ export function makeWASocket(connectionOptions, options = {}) {
       return { jid: null, lid: null, id: null, pn: null, type: 'unknown' };
     }
     const [value, domain] = id.split('@');
+    // B6 (auditoría LID): el usuario puede traer sufijo de dispositivo
+    // (`521...:5@lid`); se quita ANTES de buscar en la caché, porque las
+    // claves son `lid:<dígitos>` / `pn:<dígitos>` sin `:N`, y el `id` que se
+    // devuelve también va sin sufijo.
+    const user = value.split(':')[0];
     const mapping = conn.signalRepository?.lidMapping;
     const fromCache = (key) => mapping?.mappingCache?.get?.(key) ?? null;
     if (domain === 's.whatsapp.net') {
       // getLIDForPN es ASYNC en Baileys 7 (devuelve una Promesa): usarla aquí
       // convertía el resultado en "[object Promise]@lid". Solo la caché síncrona.
-      const lid = fromCache(`pn:${value}`);
-      return { jid: id, lid: lid ? `${lid}@lid` : null, id: value, pn: value, type: 'jid' };
+      const lid = fromCache(`pn:${user}`);
+      return { jid: id, lid: lid ? `${lid}@lid` : null, id: user, pn: user, type: 'jid' };
     }
     if (domain === 'lid') {
       // getPNForLID es ASYNC en Baileys 7 (devuelve una Promesa): usarla aquí
       // convertía el resultado en "[object Promise]@s.whatsapp.net". Solo la caché síncrona.
-      const pn = fromCache(`lid:${value}`);
-      return { jid: pn ? `${pn}@s.whatsapp.net` : null, lid: id, id: value, pn: pn || null, type: 'lid' };
+      const pn = fromCache(`lid:${user}`);
+      return { jid: pn ? `${pn}@s.whatsapp.net` : null, lid: id, id: user, pn: pn || null, type: 'lid' };
     }
-    return { jid: id, lid: null, id: value, pn: null, type: 'unknown' };
+    return { jid: id, lid: null, id: user, pn: null, type: 'unknown' };
         },
     },
         decodeJid: {
@@ -531,7 +540,10 @@ export function makeWASocket(connectionOptions, options = {}) {
                     data = [data];
                 const contacts = [];
                 for (let [number, name] of data) {
-                    number = number.replace(/[^0-9]/g, "");
+                    // B1 (auditoría LID): si llega un JID en vez de un número
+                    // pelado (`521...:5@lid`), quitar dominio y sufijo antes
+                    // de dejar solo dígitos, o el `:5` se pegaba al número.
+                    number = String(number).split('@')[0].split(':')[0].replace(/[^0-9]/g, "");
                     const njid = number + "@s.whatsapp.net";
                     const biz =
                         (await conn.getBusinessProfile(njid).catch((_) => null)) || {};
@@ -1861,6 +1873,10 @@ END:VCARD
                             }
                         });
                     } else {
+                        // B4 (auditoría LID): el chat puede estar guardado bajo
+                        // la otra forma (LID vs teléfono); probar también la
+                        // forma resuelta por la caché antes de darlo por perdido.
+                        const resolvedChatJid = conn.resolveUser?.(jid)?.jid || conn.resolveUser?.(jid)?.lid;
                         v =
                             jid === "0@s.whatsapp.net" ?
                             {
@@ -1869,7 +1885,7 @@ END:VCARD
                             } :
                             areJidsSameUser(jid, conn.user.id) ?
                             conn.user :
-                            conn.chats[jid] || {};
+                            conn.chats[jid] || (resolvedChatJid && conn.chats[resolvedChatJid]) || {};
                         return (
                             (withoutContact ? "" : v.name) ||
                             v.subject ||
@@ -2301,11 +2317,16 @@ export function smsg(conn, m, hasParent) {
                 }
                 const decodedParticipant =
                     conn?.decodeJid?.(protocolMessageKey.participant) || "";
+                // M18 (auditoría LID): decodeJid quita el `:N` pero conserva
+                // el dominio, así que un participante LID nunca era `===` al
+                // `user.id` en forma teléfono; comparar por usuario.
                 protocolMessageKey.fromMe =
-                    decodedParticipant === (conn?.user?.id || "");
+                    Boolean(decodedParticipant) &&
+                    areJidsSameUser(decodedParticipant, conn?.user?.id || "");
                 if (
                     !protocolMessageKey.fromMe &&
-                    protocolMessageKey.remoteJid === (conn?.user?.id || "")
+                    protocolMessageKey.remoteJid &&
+                    areJidsSameUser(protocolMessageKey.remoteJid, conn?.user?.id || "")
                 ) {
                     protocolMessageKey.remoteJid =
                         typeof m.sender === "string" ? m.sender : "";
@@ -2836,15 +2857,21 @@ export function serialize() {
                                                 this.chat;
                                         }
                                         const parsedJid = safeDecodeJid(rawParticipant, self.conn);
+                                        // A10 (auditoría LID): este getter DEBE
+                                        // devolver un string, nunca una Promise.
+                                        // La resolución async (resolveLidToRealJid)
+                                        // se deja solo para `mentionedJid`, que sí
+                                        // devuelve Promise. Aquí se resuelve de
+                                        // forma síncrona con la caché de
+                                        // `conn.resolveUser` (igual que el getter
+                                        // `sender` del mensaje principal); si la
+                                        // caché no conoce el mapeo, se devuelve el
+                                        // LID decodificado tal cual. Los llamadores
+                                        // hacen `await m.quoted.sender` y `await`
+                                        // de un string sigue devolviendo el string.
                                         if (parsedJid && parsedJid.includes("@lid")) {
-                                            const groupChatId = this.chat?.endsWith("@g.us") ? this.chat : null;
-                                            if (groupChatId) {
-                                                return String.prototype.resolveLidToRealJid.call(
-                                                    parsedJid,
-                                                    groupChatId,
-                                                    self.conn
-                                                );
-                                            }
+                                            const resolved = self.conn?.resolveUser?.(parsedJid)?.jid;
+                                            if (resolved) return resolved;
                                         }
 
                                         return parsedJid;
@@ -3100,7 +3127,10 @@ export function serialize() {
                 if (lidCache.has(inputJid)) {
                     return lidCache.get(inputJid);
                 }
-                const lidToFind = inputJid.split("@")[0];
+                // M3 (auditoría LID): `split('@')[0]` conserva el `:N`, pero
+                // `participant.lid` y el `lid` de `onWhatsApp()` vienen sin
+                // sufijo; quitarlo en ambos lados antes de comparar.
+                const lidToFind = inputJid.split("@")[0].split(":")[0];
                 let attempts = 0;
                 while (attempts < maxRetries) {
                     try {
@@ -3112,7 +3142,7 @@ export function serialize() {
                                 // Baileys 7: los participantes son { id, phoneNumber, lid, admin };
                                 // NO existe `.jid`. Se usa phoneNumber (o id si ya es @s.whatsapp.net).
                                 const participantJid = participant?.phoneNumber || (participant?.id?.endsWith('@s.whatsapp.net') ? participant.id : null);
-                                const participantLid = (participant?.lid || participant?.id || '').split('@')[0];
+                                const participantLid = (participant?.lid || participant?.id || '').split('@')[0].split(':')[0];
                                 if (participantLid === lidToFind && participantJid) {
                                     lidCache.set(inputJid, participantJid);
                                     return participantJid;
@@ -3120,7 +3150,7 @@ export function serialize() {
                                 if (!participantJid) continue;
                                 const contactDetails = await conn?.onWhatsApp(participantJid);
                                 if (!contactDetails?.[0]?.lid) continue;
-                                const possibleLid = contactDetails[0].lid.split("@")[0];
+                                const possibleLid = contactDetails[0].lid.split("@")[0].split(":")[0];
                                 if (possibleLid === lidToFind) {
                                     lidCache.set(inputJid, participantJid);
                                     return participantJid;

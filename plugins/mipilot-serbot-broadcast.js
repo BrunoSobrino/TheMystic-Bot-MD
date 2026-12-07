@@ -18,7 +18,11 @@ const handler = async (m, {conn, usedPrefix, text}) => {
   }
   conn.reply(m.chat, `${tradutor.texto2[0]} ${users.length} ${tradutor.texto2[1]}
     
-  ${users.map((v) => '👉🏻 wa.me/' + v.replace(/[^0-9]/g, '') + `?text=${encodeURIComponent(usedPrefix)}estado`).join('\n')}
+  // B12: quitar el :N antes de sacar dígitos: con un JID crudo
+  // (521...:5@lid) el replace pegaba el 5 al número y el wa.me/
+  // salía inválido. Hoy user.jid viene decodificado, pero se deja
+  // a prueba de un cambio en Baileys.
+  ${users.map((v) => '👉🏻 wa.me/' + String(v || '').split('@')[0].split(':')[0].replace(/[^0-9]/g, '') + `?text=${encodeURIComponent(usedPrefix)}estado`).join('\n')}
   \n${tradutor.texto3[0]} ${users.length * 1.5} ${tradutor.texto3[1]}`.trim(), m);
 };
 handler.command = /^bcbot$/i;

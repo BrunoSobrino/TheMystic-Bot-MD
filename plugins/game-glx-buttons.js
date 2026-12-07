@@ -54,12 +54,42 @@ function sanearNombreArchivo(id) {
   return String(id ?? '').replace(/[^A-Za-z0-9]/g, '_');
 }
 
+// Dígitos canónicos del jugador (igual que num() en game-glx.js).
+const num = (j) => String(j ?? '').split('@')[0].split(':')[0];
+
+// JID canónico del jugador: el teléfono si se conoce el mapeo LID→PN,
+// si no el JID decodificado (sin :N).
+const canonJid = (conn, jid) => {
+  try { return conn?.resolveUser?.(jid)?.jid || conn?.decodeJid?.(jid) || jid; } catch { return jid; }
+};
+
+// El archivo del jugador se llama con los dígitos canónicos: la misma
+// persona es un solo archivo juegue como LID o como teléfono (M16).
+function rutaJugador(sender) {
+  return `${GLX_JUGADORES_DIR}/${sanearNombreArchivo(num(sender))}.json`;
+}
+// Rutas viejas (archivo llamado con el JID completo, PN o LID) que se
+// siguen leyendo para no perder el progreso existente.
+function rutasJugadorCandidatas(id) {
+  const rutas = [rutaJugador(id)];
+  const formas = [id];
+  if (String(id ?? '').endsWith('@s.whatsapp.net')) formas.push(String(id).replace('@s.whatsapp.net', '@lid'));
+  if (String(id ?? '').endsWith('@lid')) formas.push(String(id).replace('@lid', '@s.whatsapp.net'));
+  for (const f of formas) {
+    const legacy = `${GLX_JUGADORES_DIR}/${sanearNombreArchivo(f)}.json`;
+    if (!rutas.includes(legacy)) rutas.push(legacy);
+  }
+  return rutas;
+}
+
 // Lee el JSON del jugador; si no existe, devuelve la plantilla.
 function cargarJugador(sender) {
-  try {
-    const data = JSON.parse(fs.readFileSync(`${GLX_JUGADORES_DIR}/${sanearNombreArchivo(sender)}.json`, 'utf8'));
-    if (data && typeof data === 'object' && data.perfil) return data;
-  } catch {}
+  for (const path of rutasJugadorCandidatas(sender)) {
+    try {
+      const data = JSON.parse(fs.readFileSync(path, 'utf8'));
+      if (data && typeof data === 'object' && data.perfil) return data;
+    } catch {}
+  }
   return JSON.parse(JSON.stringify(JUGADOR_TEMPLATE));
 }
 
@@ -86,7 +116,10 @@ export async function before(m, { conn }) {
 
 
 
-    let data = cargarJugador(m.sender)
+    // El perfil se lee por la clave canónica del jugador (dígitos del JID
+    // resuelto): con m.sender crudo, el mismo jugador tenía un JSON por
+    // forma de JID y el progreso se partía (M16).
+    let data = cargarJugador(canonJid(conn, m.sender))
 
 
 

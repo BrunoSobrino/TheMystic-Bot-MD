@@ -1,4 +1,5 @@
 
+import { canonicalUserJid } from '../src/libraries/lid.js';
 
 const ro = 3000;
 const handler = async (m, {conn, usedPrefix, command}) => {
@@ -14,6 +15,10 @@ const handler = async (m, {conn, usedPrefix, command}) => {
   if (m.isGroup) who = (await m.mentionedJid)[0] || (m.quoted ? await m?.quoted?.sender : false);
   else who = m.chat;
   if (!who) throw tradutor.texto2;
+  // Canonizar a la víctima antes de tocar la DB: si llega como LID sin
+  // resolver pero su registro está bajo el teléfono, el `in` fallaría y
+  // el robo iría al registro equivocado (o a uno fantasma).
+  who = canonicalUserJid(conn, who);
   if (!(who in global.db.data.users)) throw tradutor.texto3;
   const users = global.db.data.users[who];
   const rob = Math.floor(Math.random() * ro);

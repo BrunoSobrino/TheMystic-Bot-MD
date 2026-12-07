@@ -33,9 +33,25 @@ import fs from 'fs';
 import path from 'path';
 import { JDownloaderClient } from '../src/libraries/jdownloader.js';
 import { normalizeVariants, variantsText } from '../src/libraries/jd-formats.js';
+import { canonicalUserJid } from '../src/libraries/lid.js';
 
 const jd = new JDownloaderClient();
-const pendingChoices = new Map(); // sender -> { variants, chatId }
+const pendingChoices = new Map(); // sender canónico -> { variants, chatId }
+// B8: la clave es el JID canónico (canonicalUserJid resuelve LID->PN con
+// la caché de Baileys). Si el mapeo LID se aprende entre el .jd y la
+// respuesta, la clave guardada (LID) canoniza al mismo PN que el
+// remitente actual, así que la elección pendiente no se pierde. La
+// búsqueda recorre además las claves guardadas canonizándolas, por si
+// la sesión se guardó antes de que el mapeo existiera.
+const pendingKey = (conn, sender) => canonicalUserJid(conn, sender);
+const findPending = (conn, sender) => {
+  const key = pendingKey(conn, sender);
+  if (pendingChoices.has(key)) return { key, pending: pendingChoices.get(key) };
+  for (const [storedKey, stored] of pendingChoices) {
+    if (pendingKey(conn, storedKey) === key) return { key: storedKey, pending: stored };
+  }
+  return { key, pending: undefined };
+};
 
 const handler = async (m, { conn, text, usedPrefix, command }) => {
   const datas = global;
@@ -73,16 +89,16 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
     return downloadAndSend(conn, m, variants[0], tradutor);
   }
 
-  pendingChoices.set(m.sender, { variants, chatId: m.chat });
+  pendingChoices.set(pendingKey(conn, m.sender), { variants, chatId: m.chat });
   return conn.reply(m.chat, `${tradutor.texto6[0]}\n\n${variantsText(variants)}`, m);
 };
 
 handler.before = async (m, { conn }) => {
-  const pending = pendingChoices.get(m.sender);
+  const { key, pending } = findPending(conn, m.sender);
   if (!pending || !m.text) return false;
   const choice = Number((m.text || '').trim());
   if (!Number.isInteger(choice) || choice < 1 || choice > pending.variants.length) return false;
-  pendingChoices.delete(m.sender);
+  pendingChoices.delete(key);
   const variant = pending.variants[choice - 1];
   const datas = global;
   const idioma = datas.db.data.users[m.sender]?.language || global.defaultLenguaje;

@@ -1,4 +1,5 @@
 import {createHash} from 'crypto';
+import { canonicalUserJid, phoneOf } from '../src/libraries/lid.js';
 
 
 const handler = async function(m, {conn, text, usedPrefix}) {
@@ -7,7 +8,9 @@ const handler = async function(m, {conn, text, usedPrefix}) {
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.plugins.rpg_myns
 
-  const sn = createHash('md5').update(m.sender).digest('hex');
+  // Mismo SN canónico que en .verificar: dígitos del teléfono resuelto,
+  // no el JID tal cual (md5(PN) != md5(LID)).
+  const sn = createHash('md5').update(phoneOf(canonicalUserJid(conn, m.sender))).digest('hex');
   m.reply(`┏┅ ━━━━━━━━━━━━ ┅ ━
 ┃${tradutor.texto1} 
 ┃ ${sn}

@@ -11,6 +11,7 @@ import path, { join, basename } from "path";
 import { execFile } from "child_process";
 import { promisify } from "util";
 import os from "os";
+import { areJidsSameUser } from 'baileys';
 
 const execFilePromise = promisify(execFile);
 const __dirname = path.resolve();
@@ -54,9 +55,11 @@ const commonFlags = [
 ];
 
 // Solo el propietario real puede subir cookies (antes cualquier usuario).
+// Comparar por usuario (areJidsSameUser): con === contra
+// '@s.whatsapp.net' el owner quedaba fuera cuando m.sender llegaba como LID.
 const isOwner = (m) => {
   const sender = m?.sender || '';
-  return (global.owner || []).some(([number]) => String(number).replace(/[^0-9]/g, '') + '@s.whatsapp.net' === sender);
+  return (global.owner || []).some(([number]) => areJidsSameUser(sender, String(number).replace(/[^0-9]/g, '') + '@s.whatsapp.net'));
 };
 
 const isSafeUrl = (string) => {

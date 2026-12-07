@@ -1,4 +1,5 @@
 import {createHash} from 'crypto';
+import { canonicalUserJid, phoneOf } from '../src/libraries/lid.js';
 const Reg = /\|?(.*)([.|] *?)([0-9]*)$/i;
 
 const handler = async function(m, {conn, text, usedPrefix, command}) {
@@ -23,7 +24,10 @@ const handler = async function(m, {conn, text, usedPrefix, command}) {
   user.age = age;
   user.regTime = + new Date;
   user.registered = true;
-  const sn = createHash('md5').update(m.sender).digest('hex');
+  // El SN se calcula sobre los dígitos canónicos (teléfono resuelto si se
+  // conoce el mapeo), no sobre m.sender tal cual: md5(PN) != md5(LID) y
+  // el mismo usuario veía otro SN al cambiar de forma (M13).
+  const sn = createHash('md5').update(phoneOf(canonicalUserJid(conn, m.sender))).digest('hex');
   const caption = `${tradutor.texto8[0]}
 ${tradutor.texto8[1]}」
 ${tradutor.texto8[2]}

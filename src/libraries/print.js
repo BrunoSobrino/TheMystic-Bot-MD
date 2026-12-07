@@ -1,4 +1,4 @@
-import { WAMessageStubType, isPnUser, isLidUser } from "baileys";
+import { WAMessageStubType, isPnUser, isLidUser, areJidsSameUser } from "baileys";
 import PhoneNumber from 'awesome-phonenumber';
 import chalk from 'chalk';
 import { watchFile } from 'fs';
@@ -33,11 +33,15 @@ export default async function(m, conn = { user: {} }) {
     0 :
     m.text ? m.text.length : 0) || 0;
   const user = global.db.data.users[m.sender];
-  const me = PhoneNumber('+' + (conn.user?.jid).replace('@s.whatsapp.net', '')).getNumber('international');
+  // B2: conn.user.jid puede ser un LID (tras decodeJid): el replace de
+  // '@s.whatsapp.net' no haría nada y PhoneNumber('+521...@lid') es
+  // inválido. Solo se formatea como teléfono si es PN; si no, se
+  // muestra el JID tal cual. El ?. evita el TypeError si jid es undefined.
+  const me = isPnUser(conn.user?.jid) ? PhoneNumber('+' + String(conn.user.jid).replace('@s.whatsapp.net', '')).getNumber('international') : (conn.user?.jid || '');
 
   console.log(
     `▣────────────···\n│ ${chalk.redBright('%s')}\n│⏰ㅤ${chalk.black(chalk.bgYellow('%s'))}\n│📑ㅤ${chalk.black(chalk.bgGreen('%s'))}\n│📊ㅤ${chalk.magenta('%s [%s %sB]')}\n│📤ㅤ${chalk.green('%s')}\n│📃ㅤ${chalk.yellow('%s%s')}\n│📥ㅤ${chalk.green('%s')}\n│💬ㅤ${chalk.black(chalk.bgYellow('%s'))}\n▣────────────···`.trim(),
-    me + ' ~' + conn.user.name + `${conn.user.jid == global.conn.user.jid ? '' : ' (Sub Bot)'}`,
+    me + ' ~' + conn.user.name + `${areJidsSameUser(conn.user?.jid, global.conn?.user?.jid) ? '' : ' (Sub Bot)'}`,
     (m.messageTimestamp ? new Date(1000 * (m.messageTimestamp.low || m.messageTimestamp)) : new Date).toTimeString(),
     m.messageStubType ? WAMessageStubType[m.messageStubType] : '',
     filesize,

@@ -2,6 +2,7 @@
 
 import { readdirSync, unlinkSync, existsSync, promises as fs, rmSync, readFileSync } from 'fs';
 import path from 'path';
+import { sameUserJid } from '../src/libraries/lid.js';
 
 const handler = async (m, { conn, usedPrefix }) => {
   const datas = global
@@ -9,7 +10,9 @@ const handler = async (m, { conn, usedPrefix }) => {
   const _translate = JSON.parse(readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.plugins.fix_esperando_mensage
 
-  if (global.conn.user.jid !== conn.user.jid) {
+  // B14: los JIDs de conexión pueden venir en formas distintas (LID con
+  // `:N` vs PN); comparar por usuario, no por igualdad cruda.
+  if (!sameUserJid(global.conn.user.jid, conn.user.jid)) {
     return conn.sendMessage(m.chat, {text: tradutor.texto1}, {quoted: m});
   }
   const chatId = m.isGroup ? [m.chat, m.sender] : [m.sender];
@@ -19,7 +22,9 @@ const handler = async (m, { conn, usedPrefix }) => {
     let filesDeleted = 0;
     for (const file of files) {
       for (const id of chatId) {
-        if (file.includes(id.split('@')[0])) {
+        // B14: el nombre de sesión es el número sin `:N`; quitar el
+        // sufijo de dispositivo antes de buscar el archivo.
+        if (file.includes(id.split('@')[0].split(':')[0])) {
           await fs.unlink(path.join(sessionPath, file));
           filesDeleted++;
           break;

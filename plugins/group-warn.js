@@ -1,11 +1,17 @@
+import {canonicalUserJid, numOf, sameUserJid} from '../src/libraries/lid.js';
+
 const handler = async (m, {conn, args, text, command, usedPrefix}) => {
   const datas = global
   const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.plugins.gc_warn
 
-  const testi = await m?.mentionedJid
-  if (testi.includes(conn.user.jid)) return;
+  const testi = await m?.mentionedJid || [];
+  // M4 (LID): la guarda anti-autowarn usaba .includes() con igualdad
+  // exacta; con mención LID el bot no se reconocía y un admin podía
+  // advertirlo. Comparar por usuario en todas las formas del bot.
+  const botIds = [conn.user.jid, conn.user.lid, conn.user.id].filter(Boolean);
+  if (testi.some((j) => botIds.some((b) => sameUserJid(b, j)))) return;
   const pp = './src/assets/images/menu/main/warn.png';
   let who;
   if (m.isGroup) {
@@ -17,7 +23,24 @@ const handler = async (m, {conn, args, text, command, usedPrefix}) => {
       await m?.quoted?.sender :
       text;
   } else who = m.chat;
-  const user = global.db.data.users[who];
+  const warntext = `${tradutor.texto1}\n*${
+    usedPrefix + command
+  } @${global.suittag}*`;
+  if (!who) {
+    throw m.reply(warntext, m.chat, {mentions: conn.parseMention(warntext)});
+  }
+  // A5 (LID): canonizar who UNA sola vez al inicio. Sin esto, el mismo
+  // usuario acumulaba warns bajo claves distintas según el camino
+  // (mención resuelta a teléfono, parseMention, citado LID) y el kick
+  // a los 3 nunca disparaba. canonicalUserJid resuelve LID->teléfono
+  // con la caché de Baileys, reutiliza la clave que ya existe en la DB
+  // para ese usuario, y si no devuelve el JID decodificado (sin ':N').
+  // Un texto pelado (número sin dominio) se completa a '@s.whatsapp.net'.
+  if (!String(who).includes('@')) who = String(who).replace(/[^0-9]/g, '') + '@s.whatsapp.net';
+  who = canonicalUserJid(conn, who);
+  let user = global.db.data.users[who];
+  // A5: sin entrada en la DB, `user.warn += 1` reventaba con TypeError.
+  if (!user) user = global.db.data.users[who] = {warn: 0};
   // Los ajustes del bot viven bajo conn.user.id (así los crean handler.js y
   // #enable restrict); conn.user.jid es ese id decodificado y difiere
   // cuando trae sufijo de dispositivo (:N@). Combinar ambas claves
@@ -27,16 +50,10 @@ const handler = async (m, {conn, args, text, command, usedPrefix}) => {
   const dReason = 'Sin motivo';
   const msgtext = text || dReason;
   const sdms = msgtext.replace(/@\d+-?\d* /g, '');
-  const warntext = `${tradutor.texto1}\n*${
-    usedPrefix + command
-  } @${global.suittag}*`;
-  if (!who) {
-    throw m.reply(warntext, m.chat, {mentions: conn.parseMention(warntext)});
-  }
-  user.warn += 1;
+  user.warn = (user.warn || 0) + 1;
   await m.reply(
       `${
-      user.warn == 1 ? `*@${who.split`@`[0]}*` : `*@${who.split`@`[0]}*`
+      user.warn == 1 ? `*@${numOf(who)}*` : `*@${numOf(who)}*`
       } ${tradutor.texto2[0]} ${sdms}\n${tradutor.texto2[1]} ${
         user.warn
       }/3*`,
@@ -52,7 +69,7 @@ const handler = async (m, {conn, args, text, command, usedPrefix}) => {
     user.warn = 0;
     await m.reply(
         `${tradutor.texto4[0]}\n*@${
-          who.split`@`[0]
+          numOf(who)
         }* ${tradutor.texto4[1]}`,
         null,
         {mentions: [who]},

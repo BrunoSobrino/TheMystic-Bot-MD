@@ -11,15 +11,18 @@ import fs from 'fs/promises';
 import fsSync from 'fs';
 import util from 'util';
 import path from 'path';
+import { areJidsSameUser } from 'baileys';
 
 const execFileAsync = util.promisify(execFile);
 
 // Solo el propietario real puede instalar o descargar binarios en el
 // servidor. Antes cualquier usuario que corría .sysinfo/.host disparaba
 // la instalación de paquetes (apt/pkg) y la descarga de binarios.
+// Comparar por usuario (areJidsSameUser): con === contra
+// '@s.whatsapp.net' el owner quedaba fuera cuando m.sender llegaba como LID.
 const isOwner = (m) => {
   const sender = m?.sender || '';
-  return (global.owner || []).some(([number]) => String(number).replace(/[^0-9]/g, '') + '@s.whatsapp.net' === sender);
+  return (global.owner || []).some(([number]) => areJidsSameUser(sender, String(number).replace(/[^0-9]/g, '') + '@s.whatsapp.net'));
 };
 
 class FastFetchDownloader {

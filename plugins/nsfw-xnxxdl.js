@@ -1,5 +1,6 @@
 import fetch from 'node-fetch';
 import cheerio from 'cheerio';
+import { canonicalUserJid } from '../src/libraries/lid.js';
 
 const handler = async (m, {conn, args, command, usedPrefix}) => {
   const datas = global
@@ -18,7 +19,10 @@ const handler = async (m, {conn, args, command, usedPrefix}) => {
       const index = parseInt(args[0]) - 1;
       if (index >= 0) {
         if (Array.isArray(global.videoListXXX) && global.videoListXXX.length > 0) {
-          const matchingItem = global.videoListXXX.find((item) => item.from === m.sender);
+          // B15: la búsqueda se guarda con `from` en .xnxxsearch; si el
+          // mapeo LID se aprende entre medias, el remitente cambia de
+          // forma. Comparar por JID canónico en ambos lados.
+          const matchingItem = global.videoListXXX.find((item) => canonicalUserJid(conn, item.from) === canonicalUserJid(conn, m.sender));
           if (matchingItem) {
             if (index < matchingItem.urls.length) {
               xnxxLink = matchingItem.urls[index];

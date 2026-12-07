@@ -1,5 +1,7 @@
 
 
+import { phoneOf } from '../src/libraries/lid.js';
+
 const linkRegex = /chat.whatsapp.com\/([0-9A-Za-z]{20,24})/i;
 let enviando;
 const handler = async (m, {conn, text, isMods, isOwner, isPrems}) => {
@@ -21,7 +23,20 @@ const handler = async (m, {conn, text, isMods, isOwner, isPrems}) => {
     } else {
       conn.sendMessage(m.chat, {text: tradutor.texto3}, {quoted: m});
       const ownerIds = global.owner.map(([id]) => id).filter(Boolean);
-      for (const entry of ownerIds) await conn.sendMessage(entry + '@s.whatsapp.net', {text: tradutor.texto4 + '@' + m.sender.split('@')[0] + '\n*—◉ Link del grupo:* ' + link, mentions: [m.sender], contextInfo: {forwardingScore: 9999999, isForwarded: true, mentionedJid: [m.sender], "externalAdReply": {"showAdAttribution": true, "containsAutoReply": true, "renderLargerThumbnail": true, "title": global.titulowm2, "containsAutoReply": true, "mediaType": 1, "thumbnail": global.imagen1, "mediaUrl": `${link}`, "sourceUrl": `${link}`}}}, {quoted: m});
+      for (const entry of ownerIds) {
+        // Normalizar la entrada a número pelado antes de construir el JID:
+        // una entrada guardada como JID completo (bug A3) daría
+        // '...@lid@s.whatsapp.net' y el aviso nunca llegaría.
+        const entryNumber = phoneOf(entry);
+        if (!entryNumber) continue;
+        // Mostrar el remitente como teléfono si se puede resolver; si es
+        // un LID sin resolver, solo los últimos dígitos.
+        const senderPn = conn.resolveUser?.(m.sender)?.jid || m.sender;
+        const senderDisplay = String(senderPn).endsWith('@s.whatsapp.net')
+          ? '@' + phoneOf(senderPn)
+          : 'LID ••••' + phoneOf(m.sender).slice(-6);
+        await conn.sendMessage(entryNumber + '@s.whatsapp.net', {text: tradutor.texto4 + senderDisplay + '\n*—◉ Link del grupo:* ' + link, mentions: [m.sender], contextInfo: {forwardingScore: 9999999, isForwarded: true, mentionedJid: [m.sender], "externalAdReply": {"showAdAttribution": true, "containsAutoReply": true, "renderLargerThumbnail": true, "title": global.titulowm2, "containsAutoReply": true, "mediaType": 1, "thumbnail": global.imagen1, "mediaUrl": `${link}`, "sourceUrl": `${link}`}}}, {quoted: m});
+      }
       enviando = false 
     }
   } catch {

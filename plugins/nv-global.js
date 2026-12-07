@@ -1,4 +1,5 @@
 import {sticker} from '../src/libraries/sticker.js';
+import {sameUserJid} from '../src/libraries/lid.js';
 const handler = (m) => m;
 
 handler.all = async function(m, {conn} = {}) {
@@ -12,8 +13,13 @@ handler.all = async function(m, {conn} = {}) {
 
   const checkPrimaryBot = () => {
     if (!chat.setPrimaryBot) return true;
-    const normalizeJid = (jid) => jid?.replace(/[^0-9]/g, '') + '@s.whatsapp.net';
-    const primaryJid = normalizeJid(chat.setPrimaryBot);
+    // A1 (LID): NO normalizar el JID a dígitos + '@s.whatsapp.net'
+    // (eso convertía '5219833079450:5@lid' en el número inexistente
+    // '52198330794505@s.whatsapp.net' y luego se borraba setPrimaryBot,
+    // deshaciendo el fix del PR #567). Comparar por usuario con
+    // areJidsSameUser (vía sameUserJid: iguala LID y teléfono por los
+    // dígitos del usuario, con o sin sufijo ':N').
+    const primary = chat.setPrimaryBot;
     // handler.js llama a plugin.all con (m, {chatUpdate, __dirname,
     // __filename}) y NO pasa `conn`, así que el `conn` desestructurado
     // es undefined y `conn.user` rompía con TypeError. La conexión
@@ -23,14 +29,16 @@ handler.all = async function(m, {conn} = {}) {
     // (o sonaban en todos).
     const currentJid = conn?.user?.id || this?.user?.id || m.conn?.user?.id || '';
     const isPrimaryActive = () => {
-      if (primaryJid === currentJid) return true;
-      return global.conns?.some(bot => bot.user?.id === primaryJid) || false;
+      if (sameUserJid(primary, currentJid)) return true;
+      return global.conns?.some(bot => sameUserJid(primary, bot.user?.id)) || false;
     };
     if (isPrimaryActive()) {
-      return primaryJid === currentJid;
+      return sameUserJid(primary, currentJid);
     }
-    delete chat.setPrimaryBot;
-    return true; 
+    // Fail-open como handler.js: si el primario no está activo, NO se
+    // borra setPrimaryBot (podría ser un sub-bot que aún no reconectó);
+    // se deja que este bot suene y el primario retoma al volver.
+    return true;
   };
 
   if ((m.mtype === 'groupInviteMessage' || m.text.startsWith('https://chat') || m.text.startsWith('Abre este enlace')) && !m.isBaileys && !m.isGroup && !chat.isBanned && !m.fromMe && checkPrimaryBot()) {

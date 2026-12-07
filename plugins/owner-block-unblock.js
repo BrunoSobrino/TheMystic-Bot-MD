@@ -1,4 +1,6 @@
 
+import { phoneOf } from '../src/libraries/lid.js';
+
 const handler = async (m, {text, conn, usedPrefix, command}) => {
   const datas = global
   const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
@@ -25,7 +27,16 @@ const handler = async (m, {text, conn, usedPrefix, command}) => {
       } else conn.reply(m.chat, why, m, {mentions: [m.sender]});
       break;
   }
-  if (res[0]) conn.reply(m.chat, `${tradutor.texto2[0]} ${command} ${tradutor.texto2[1]} ${res ? `${res.map((v) => '@' + v.split('@')[0])}` : ''}*`, m, {mentions: res});
+  if (res[0]) {
+    // Mostrar como @teléfono si se resuelve a PN; si queda un LID sin
+    // resolver, solo los últimos dígitos. Las menciones reales (mentions)
+    // siguen usando el JID tal cual, que sí es válido.
+    const display = res.map((v) => {
+      const resolved = conn.resolveUser?.(v)?.jid || conn.decodeJid?.(v) || v;
+      return String(resolved).endsWith('@s.whatsapp.net') ? '@' + phoneOf(resolved) : 'LID ••••' + phoneOf(v).slice(-6);
+    });
+    conn.reply(m.chat, `${tradutor.texto2[0]} ${command} ${tradutor.texto2[1]} ${display}*`, m, {mentions: res});
+  }
 };
 handler.command = /^(block|unblock)$/i;
 handler.rowner = true;

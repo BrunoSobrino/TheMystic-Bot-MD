@@ -1,6 +1,7 @@
 import fetch from 'node-fetch';
+import { canonicalUserJid } from '../src/libraries/lid.js';
 
-const handler = async (m, {text, usedPrefix, command}) => {
+const handler = async (m, {conn, text, usedPrefix, command}) => {
   const datas = global
   const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
@@ -11,13 +12,14 @@ if (!db.data.chats[m.chat].modohorny && m.isGroup) throw `${tradutor.texto1} ${u
   if (!text) throw `${tradutor.texto2} ${usedPrefix + command} Con mi prima*`;
   try {
     const vids_ = {
-      from: m.sender,
+      // B15: se guarda el JID canónico; .xnxxdl busca por JID canónico.
+      from: canonicalUserJid(conn, m.sender),
       urls: [],
     };
     if (!global.videoListXXX) {
       global.videoListXXX = [];
     }
-    if (global.videoListXXX[0]?.from == m.sender) {
+    if (global.videoListXXX[0] && canonicalUserJid(conn, global.videoListXXX[0].from) === canonicalUserJid(conn, m.sender)) {
       global.videoListXXX.splice(0, global.videoListXXX.length);
     }
     const res = await xnxxsearch(text);

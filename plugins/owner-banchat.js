@@ -1,17 +1,21 @@
+import { areJidsSameUser } from 'baileys';
+
 const handler = async (m, { conn }) => {
   const datas = global;
   const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje;
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`));
   const tradutor = _translate.plugins.owner_banchat;
 
-  const normalizeJid = (jid) => jid.split('@')[0];
-  const thisBot = conn.user.id;
-
   const testi = await m.mentionedJid;
   if (testi && testi.length > 0) {
     const mentionedBot = testi[0];
-    
-    if (normalizeJid(mentionedBot) !== normalizeJid(thisBot)) return;
+
+    // conn.user.id trae sufijo de dispositivo (:N) y el mencionado puede
+    // venir como LID: comparar por usuario, no por string.
+    const isThisBot = [conn.user.id, conn.user.jid, conn.user.lid]
+      .filter(Boolean)
+      .some((botJid) => areJidsSameUser(conn.decodeJid?.(mentionedBot) || mentionedBot, botJid));
+    if (!isThisBot) return;
 
     if (global.db.data.chats[m.chat].isBanned) {
       m.reply(tradutor.texto2);

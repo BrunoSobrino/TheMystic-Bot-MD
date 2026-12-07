@@ -1,22 +1,38 @@
+import { sameUserJid, phoneOf } from '../src/libraries/lid.js';
+
 const handler = async (m, { conn, args, participants }) => {
  const idioma = global.db.data.users[m.sender]?.language || global.defaultLenguaje;
  const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`));
  const tradutor = _translate.plugins.rpg_leaderboard;
 
- const users = Object.entries(global.db.data.users)
-   .map(([key, value]) => ({
+ // Fusionar registros duplicados del mismo usuario (PN + LID): antes el
+ // mismo usuario aparecía dos veces con el XP partido y distorsionaba el
+ // ranking. La clave de fusión son los dígitos del JID canónico (el
+ // teléfono resuelto cuando se conoce el mapeo).
+ const merged = new Map();
+ for (const [key, value] of Object.entries(global.db.data.users)) {
+   if (!key || !(key.endsWith('@s.whatsapp.net') || key.endsWith('@lid'))) continue;
+   const canonJid = conn.resolveUser?.(key)?.jid || key;
+   const groupKey = phoneOf(canonJid);
+   const row = {
      ...value,
-     jid: key,
+     jid: canonJid,
      exp: Number(value.exp) || 0,
      limit: Number(value.limit) || 0,
      level: Number(value.level) || 0
-   }))
-   // Se incluyen los registros @lid: antes se excluían y los usuarios de
-   // grupos con LID no aparecían en el ranking.
-   .filter(user =>
-     user.jid &&
-     (user.jid.endsWith("@s.whatsapp.net") || user.jid.endsWith("@lid"))
-   );
+   };
+   const prev = merged.get(groupKey);
+   if (prev) {
+     prev.exp += row.exp;
+     prev.limit += row.limit;
+     prev.level += row.level;
+     // Preferir la forma teléfono para mostrar/mencionar.
+     if (prev.jid.endsWith('@lid') && row.jid.endsWith('@s.whatsapp.net')) prev.jid = row.jid;
+   } else {
+     merged.set(groupKey, row);
+   }
+ }
+ const users = [...merged.values()];
 
  const sortedExp = [...users].sort((a, b) => b.exp - a.exp); // Usar copia para no mutar 'users'
  const sortedLim = [...users].sort((a, b) => b.limit - a.limit);
@@ -28,8 +44,9 @@ const handler = async (m, { conn, args, participants }) => {
  const randomPhrase = adventurePhrases[Math.floor(Math.random() * adventurePhrases.length)];
 
  // Para la posición del propio usuario: un registro @lid y m.sender (PN)
- // son el mismo usuario aunque la clave difiera.
- const isMe = (u) => u.jid === m.sender || (u.jid?.endsWith('@lid') && conn.resolveUser?.(u.jid)?.jid === m.sender);
+ // son el mismo usuario aunque la clave difiera (areJidsSameUser iguala
+ // por número, sin importar dominio ni sufijo :N).
+ const isMe = (u) => sameUserJid(u.jid, m.sender);
 
  const getText = (list, prop, unit) =>
    list.slice(0, len)
