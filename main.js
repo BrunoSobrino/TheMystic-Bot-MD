@@ -183,7 +183,15 @@ process.on('uncaughtException', (err) => {
 
 const connectionOptions = {
   logger: pino({ level: 'silent' }),
-  browser: opcion === '1' ? ['TheMystic-Bot-MD', 'Safari', '2.0.0'] : methodCodeQR ? ['TheMystic-Bot-MD', 'Safari', '2.0.0'] : ['Ubuntu', 'Chrome', '20.0.04'],
+  // View-once: presentarse como Android (no Web). Baileys2027 pone
+  // userAgent.platform = ANDROID y omite webInfo cuando browser[1] incluye
+  // 'android' (validate-connection.ts: getUserAgent/getClientPayload). Así el
+  // servidor sí entrega el medio view-once con sus claves; como Web lo quita
+  // (view_once_unavailable_fanout) y por eso _viewonce-save.js no guardaba
+  // nada y .rvo no encontraba nada. Solo afecta al bot principal (los
+  // sub-bots usan su propio browser en subbot.js). Si no conecta o no
+  // funciona, revertir esta línea y reiniciar.
+  browser: opcion === '1' ? ['TheMystic-Bot-MD', 'Android', '2.0.0'] : methodCodeQR ? ['TheMystic-Bot-MD', 'Android', '2.0.0'] : ['Ubuntu', 'Android', '20.0.04'],
   auth: {
     creds: state.creds,
     keys: makeCacheableSignalKeyStore(state.keys, Pino({ level: "fatal" }).child({ level: "fatal" })),
