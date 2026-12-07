@@ -518,8 +518,15 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
           await emit({ type: 'closed', kind: statusCode === DisconnectReason.timedOut ? 'timeout' : 'lost', statusCode, retries });
           await creloadHandler(true).catch(console.error);
         } else {
+          // Códigos no contemplados (p. ej. 503 del servidor): son transitorios
+          // como connectionLost/timedOut, así que se reintenta la conexión en
+          // vez de darlo por muerto. El límite de 3 reintentos (arriba) evita
+          // el bucle si no se recupera: ahí sí se notifica "retries-exhausted".
+          // Antes solo notificaba "Motivo desconocido" y no reconectaba, por
+          // eso un 503 dejaba al sub-bot caído hasta reiniciar el servidor.
           notifySubBotEvent({ number: uniqid, title: '\u26A0\uFE0F Desconectado', detail: 'Motivo desconocido.', kind: 'unknown', statusCode });
           await emit({ type: 'closed', kind: 'unknown', statusCode, retries, connection });
+          await creloadHandler(true).catch(console.error);
           finishPending();
         }
         removeFromConns(conn);
