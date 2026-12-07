@@ -420,19 +420,20 @@ async function sendOnce(prompt, opts) {
 
   try {
     if (!res.body) throw makeErr('Empty response body');
-    const reader = res.body.getReader();
     const dec = new TextDecoder();
-    while (!sse.state.done && !streamErr) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      sse.push(dec.decode(value, { stream: true }));
+    // res.body puede ser un ReadableStream web (fetch nativo de Node) o un
+    // stream de Node (node-fetch, que api.js pone como global.fetch): ambos
+    // son async iterables, asi que se leen igual. getReader() solo existe
+    // en el web stream, por eso fallaba en el panel.
+    for await (const chunk of res.body) {
+      if (sse.state.done || streamErr) break;
+      sse.push(dec.decode(chunk, { stream: true }));
     }
     if (!streamErr) {
       sse.push(dec.decode());
       sse.end();
       flush(true);
     }
-    try { await reader.cancel(); } catch { /* ya cerrado */ }
   } catch (err) {
     if (err.name === 'AbortError') throw makeErr(`Request timeout (${timeout}ms)`);
     throw err;
