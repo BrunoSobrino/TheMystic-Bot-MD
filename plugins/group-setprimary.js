@@ -30,6 +30,9 @@ const handler = async (m, { conn, command }) => {
 
     try {
       chat.setPrimaryBot = who;
+      // Guardar en disco de inmediato: la escritura periódica es cada 30 s
+      // y si el servidor reinicia antes, el primario se pierde.
+      await global.db.write?.();
       conn.reply(m.chat, `${tradutor.texto4}${who.split`@`[0]}${tradutor.texto4_1}`, m, { mentions: [who] });
     } catch (e) {
       import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, e)).catch(() => {});
@@ -43,6 +46,7 @@ const handler = async (m, { conn, command }) => {
     try {
       const previousBot = chat.setPrimaryBot;
       delete chat.setPrimaryBot
+      await global.db.write?.();
       conn.reply(m.chat, `${tradutor.texto7}${previousBot.split`@`[0]}${tradutor.texto7_1}`, m, { mentions: [previousBot] });
     } catch (e) {
       import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, e)).catch(() => {});

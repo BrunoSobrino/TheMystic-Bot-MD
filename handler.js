@@ -490,9 +490,12 @@ ${tradutor.texto1[1]} ${messageNumber}/3
           (global.conns || []).some((bot) => botIs(bot, jid));
         if (chatPrim.setPrimaryBot) {
             if (!isActiveBot(chatPrim.setPrimaryBot)) {
-              console.log(`⚠ Bot primario ${chatPrim.setPrimaryBot} no está activo - Liberando chat`);
-              delete chatPrim.setPrimaryBot;
-              global.db.data.chats[m.chat] = chatPrim
+              // No borrar el primario si no está activo: puede estar
+              // reconectando tras un reinicio del servidor. Borrarlo aquí
+              // hacía que el grupo perdiera su primario en el primer
+              // mensaje tras reiniciar, antes de que el sub-bot volviera.
+              // El mensaje lo atiende el bot que lo recibió.
+              console.log(`⚠ Bot primario ${chatPrim.setPrimaryBot} no está activo - el mensaje lo atiende este bot (primario conservado)`);
             }
             else if (!botIs(this, chatPrim.setPrimaryBot)) {
             return;
@@ -810,8 +813,9 @@ global.dfail = (type, m, conn) => {
     (global.conns || []).some((bot) => botIs(bot, jid));
   if (chatPrim2.setPrimaryBot) {
     if (!isActiveBot2(chatPrim2.setPrimaryBot)) {
-      delete chatPrim2.setPrimaryBot;
-      global.db.data.chats[m.chat] = chatPrim2
+      // No borrar: el primario puede estar reconectando tras un reinicio.
+      // (Mismo caso que en el handler principal: borrarlo perdía el
+      // primario en el primer mensaje tras reiniciar.)
     }
     else if (!botIs(conn, chatPrim2.setPrimaryBot)) {
       return;
