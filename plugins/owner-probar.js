@@ -22,6 +22,9 @@
 //   .probar copy|call|url|webview -> botones CTA
 //   .probar fakedoc|fakecontacto|fakeubicacion|fakeimagen|fakevideo|fakeaudio|fakesticker|fakepedido|fakeproducto
 //   .probar airich|html|htmldoc|htmlart|metaai|botones|lista|encuesta|carrusel
+//   .probar reenvio          -> reenvía una respuesta rica REAL de Meta AI
+//     (responde a ese mensaje): usa forwardRichResponse, con la firma de Meta
+//     intacta. Si el citado no trae richResponseMessage, avisa en vez de romper.
 //
 // Cada prueba comprueba que la función exista en el Baileys instalado antes
 // de llamarla: si el panel aún no actualizó Baileys, responde que no está
@@ -134,6 +137,30 @@ const handler = async (m, { conn, text }) => {
       });
       await baileys.sendAIRichMessage(conn, m.chat, { sections: [quiz] });
       return ok('quiz estilo Meta AI (quizSection)');
+    }
+
+    // ── Reenvío de respuesta rica REAL de Meta AI (prueba) ─────────────────
+    // Responde a un mensaje de Meta AI con .probar reenvio: el bot lo reenvía
+    // tal cual con forwardRichResponse (firma de Meta intacta, sin re-firmar).
+    // El citado puede venir procesado (m.quoted) o crudo (contextInfo); se
+    // prueban los dos. Si ninguno trae richResponseMessage, avisa el error.
+    if (sub === 'reenvio' || sub === 'reenviar') {
+      if (typeof baileys.forwardRichResponse !== 'function') return notAvailable('forwardRichResponse');
+      const quoted = m.quoted;
+      if (!quoted) return m.reply('❌ Responde a un mensaje de Meta AI con *.probar reenvio*.');
+      const candidates = [quoted];
+      const rawQuoted = m.message?.extendedTextMessage?.contextInfo?.quotedMessage;
+      if (rawQuoted) candidates.push({ message: rawQuoted });
+      let lastErr = null;
+      for (const cand of candidates) {
+        try {
+          await baileys.forwardRichResponse(conn, m.chat, cand);
+          return ok('reenvío de respuesta rica de Meta AI');
+        } catch (e) {
+          lastErr = e;
+        }
+      }
+      throw lastErr;
     }
 
     // ── NUEVO LOTE 2 (Baileys2027 PR #6/#7/#8) ─────────────────────────────
