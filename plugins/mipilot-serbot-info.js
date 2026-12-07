@@ -34,7 +34,14 @@ async function handler(m, { conn: _envio, usedPrefix }) {
   return resultado;
 }
 
-  const message = users.map((v, index) => `*${index + 1}.-* @${v.user.jid.replace(/[^0-9]/g, '')}\n${tradutor.texto4[0]} wa.me/${v.user.jid.replace(/[^0-9]/g, '')}?text=${usedPrefix}estado\n${tradutor.texto4[1]} ${v.user.name || '-'}\n${tradutor.texto4[2]} ${ v.uptime ? convertirMsADiasHorasMinutosSegundos(Date.now() - v.uptime) : "Desconocido"}`).join('\n\n');
+  // B12: quitar el :N antes de sacar dígitos: con un JID crudo
+  // (521...:5@lid) el replace pegaba el 5 al número y el wa.me/ y la
+  // @mención salían inválidos. Hoy user.jid viene decodificado, pero
+  // se deja a prueba de un cambio en Baileys.
+  const message = users.map((v, index) => {
+    const num = String(v.user.jid || '').split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
+    return `*${index + 1}.-* @${num}\n${tradutor.texto4[0]} wa.me/${num}?text=${usedPrefix}estado\n${tradutor.texto4[1]} ${v.user.name || '-'}\n${tradutor.texto4[2]} ${ v.uptime ? convertirMsADiasHorasMinutosSegundos(Date.now() - v.uptime) : "Desconocido"}`;
+  }).join('\n\n');
   const replyMessage = message.length === 0 ? tradutor.texto1 : message;
   const totalUsers = users.length;
   const responseMessage = `

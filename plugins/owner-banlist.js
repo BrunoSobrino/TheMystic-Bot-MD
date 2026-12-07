@@ -1,5 +1,7 @@
 
 
+import { phoneOf } from '../src/libraries/lid.js';
+
 const handler = async (m, {conn, isOwner}) => {
   const datas = global
   const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
@@ -9,15 +11,23 @@ const handler = async (m, {conn, isOwner}) => {
 
   const chats = Object.entries(global.db.data.chats).filter((chat) => chat[1].isBanned);
   const users = Object.entries(global.db.data.users).filter((user) => user[1].banned);
+  // Mostrar cada JID como @teléfono si se resuelve a PN; si queda un LID
+  // sin resolver, solo los últimos dígitos (sin '@', para que parseMention
+  // no fabrique una mención a un teléfono fantasma).
+  const displayJid = (jid) => {
+    const resolved = conn.resolveUser?.(jid)?.jid || conn.decodeJid?.(jid) || jid;
+    if (String(resolved).endsWith('@s.whatsapp.net')) return '@' + phoneOf(resolved);
+    return 'LID ••••' + phoneOf(jid).slice(-6);
+  };
   const caption = `
 ┌${tradutor.texto1}
 ├ Total : ${users.length} ${users ? '\n' + users.map(([jid], i) => `
-├ ${isOwner ? '@' + jid.split`@`[0] : jid}`.trim()).join('\n') : '├'}
+├ ${isOwner ? displayJid(jid) : jid}`.trim()).join('\n') : '├'}
 └────
 
 ┌${tradutor.texto2}
 ├ Total : ${chats.length} ${chats ? '\n' + chats.map(([jid], i) => `
-├ ${isOwner ? '@' + jid.split`@`[0] : jid}`.trim()).join('\n') : '├'}
+├ ${isOwner ? displayJid(jid) : jid}`.trim()).join('\n') : '├'}
 └────
 `.trim();
   m.reply(caption, null, {mentions: conn.parseMention(caption)});

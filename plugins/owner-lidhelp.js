@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { sameUserJid, phoneOf } from '../src/libraries/lid.js';
 
 let handler = async (m, { conn, text, command, usedPrefix }) => {    
   const idioma = global.db.data.users[m.sender]?.language || global.defaultLenguaje;
@@ -93,8 +94,8 @@ let handler = async (m, { conn, text, command, usedPrefix }) => {
         response += tradutor.texto30;
         const users = conn.lid.getAllUsers().slice(0, 5);
         users.forEach((user, index) => {
-          const lidShort = user.lid.split('@')[0].slice(-4);
-          const jidShort = user.jid.split('@')[0].slice(-4);
+          const lidShort = phoneOf(user.lid).slice(-4);
+          const jidShort = phoneOf(user.jid).slice(-4);
           const nameShort = user.name.length > 15 ? user.name.substring(0, 15) + '...' : user.name;
           response += `${index + 1}${tradutor.texto31}${lidShort}${tradutor.texto31_1}${jidShort}${tradutor.texto31_2}${nameShort})\n`;
         });
@@ -255,21 +256,26 @@ let handler = async (m, { conn, text, command, usedPrefix }) => {
       for (let i = 0; i < testCount; i++) {
         const participant = participants[i];
         try {
-          const contactInfo = await conn.onWhatsApp(participant.jid || participant.id);
+          // Baileys 7: los participantes no tienen `.jid` (son
+          // {id, phoneNumber, lid}); onWhatsApp recibe el teléfono si lo
+          // hay, si no el id tal cual.
+          const contactInfo = await conn.onWhatsApp(participant.phoneNumber || participant.id);
           const lid = contactInfo[0]?.lid;
-          
+
           response += `${tradutor.texto60}${i + 1}${tradutor.texto60_1}\n`;
-          response += `${tradutor.texto61}${(participant.jid || participant.id).split('@')[0].slice(-6)}\n`;
-          
+          response += `${tradutor.texto61}${phoneOf(participant.phoneNumber || participant.id).slice(-6)}\n`;
+
           if (lid) {
-            response += `${tradutor.texto62}${lid.split('@')[0].slice(-6)}\n`;
-            
+            response += `${tradutor.texto62}${phoneOf(lid).slice(-6)}\n`;
+
             // Test resolver usando conn.lid
             const startTime = Date.now();
             const resolved = await conn.lid.resolveLid(lid, m.chat);
             const resolveTime = Date.now() - startTime;
-            
-            const success = resolved === (participant.jid || participant.id);
+
+            // `resolved` es el teléfono y `participant.id` el LID: comparar
+            // por usuario, no con === (antes daba ❌ aunque resolviera bien).
+            const success = sameUserJid(resolved, participant.id) || sameUserJid(resolved, participant.phoneNumber);
             response += `${tradutor.texto63}${success ? '✅' : '❌'}${tradutor.texto63_1}${resolveTime}${tradutor.texto63_2}\n`;
             
             if (success) resolvedCount++;
@@ -316,16 +322,29 @@ let handler = async (m, { conn, text, command, usedPrefix }) => {
       if (!numberToSearch) {
         return await conn.reply(m.chat, tradutor.texto73, m);
       }
-      
-      const lidJid = `${numberToSearch}@lid`;
-      
+
+      // El texto puede ser el id LID o un teléfono. Si es un teléfono,
+      // resolverlo a su LID real vía onWhatsApp: construir `<teléfono>@lid`
+      // daría un LID que no existe (el LID de Bruno, por ejemplo, no es su
+      // teléfono). Si no se puede resolver, se usa lo tecleado tal cual.
+      let lidJid = `${numberToSearch}@lid`;
+      let searchId = numberToSearch;
+      try {
+        const wa = await conn.onWhatsApp(`${numberToSearch}@s.whatsapp.net`);
+        const realLid = wa?.[0]?.lid;
+        if (realLid) {
+          lidJid = conn.decodeJid?.(realLid) || realLid;
+          searchId = phoneOf(lidJid);
+        }
+      } catch {}
+
       let response = tradutor.texto74;
       response += `${tradutor.texto75}${numberToSearch}\n`;
       response += `${tradutor.texto76}${lidJid}\n`;
       response += `${tradutor.texto77}${m.chat}\n\n`;
-      
+
       // Verificar en caché usando conn.lid
-      const userInfo = conn.lid.getUserInfo(numberToSearch);
+      const userInfo = conn.lid.getUserInfo(searchId);
       if (userInfo) {
         response += tradutor.texto78;
         response += `${tradutor.texto79}${userInfo.jid}\n`;
@@ -354,7 +373,7 @@ let handler = async (m, { conn, text, command, usedPrefix }) => {
         response += `${tradutor.texto89}${resolved !== lidJid ? tradutor.texto89_1 : tradutor.texto89_2}\n`;
         
         // Mostrar información actualizada del caché
-        const updatedInfo = conn.lid.getUserInfo(numberToSearch);
+        const updatedInfo = conn.lid.getUserInfo(searchId);
         if (updatedInfo) {
           response += `${tradutor.texto90}${updatedInfo.name}\n`;
         }
@@ -390,8 +409,8 @@ let handler = async (m, { conn, text, command, usedPrefix }) => {
       const usersToShow = users.slice(0, maxShow);
       
       usersToShow.forEach((user, index) => {
-        const lidShort = user.lid.split('@')[0].slice(-6);
-        const jidShort = user.jid.split('@')[0].slice(-6);
+        const lidShort = phoneOf(user.lid).slice(-6);
+        const jidShort = phoneOf(user.jid).slice(-6);
         const nameShort = user.name.length > 20 ? user.name.substring(0, 20) + '...' : user.name;
         response += `${index + 1}${tradutor.texto94}${nameShort}${tradutor.texto94_1}\n`;
         response += `${tradutor.texto95}${lidShort}${tradutor.texto95_1}${jidShort}\n`;
@@ -444,8 +463,8 @@ let handler = async (m, { conn, text, command, usedPrefix }) => {
       const matchesToShow = matches.slice(0, maxShow);
       
       matchesToShow.forEach((user, index) => {
-        const lidShort = user.lid.split('@')[0].slice(-6);
-        const jidShort = user.jid.split('@')[0].slice(-6);
+        const lidShort = phoneOf(user.lid).slice(-6);
+        const jidShort = phoneOf(user.jid).slice(-6);
         response += `${index + 1}${tradutor.texto94}${user.name}${tradutor.texto94_1}\n`;
         response += `${tradutor.texto95}${lidShort}${tradutor.texto95_1}${jidShort}\n`;
         response += `${tradutor.texto96}${user.timestamp}\n\n`;

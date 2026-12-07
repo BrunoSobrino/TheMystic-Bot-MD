@@ -1,5 +1,6 @@
 import { jidNormalizedUser, areJidsSameUser } from "baileys";
 import { smsg } from './src/libraries/simple.js';
+import { canonicalUserJid, phoneOf, sameUserJid } from './src/libraries/lid.js';
 import { format } from 'util';
 import { fileURLToPath } from 'url';
 import path, { join } from 'path';
@@ -28,6 +29,12 @@ const delay = (ms) => isNumber(ms) && new Promise((resolve) => setTimeout(functi
 // Baileys 7 / LID: un mismo usuario puede llegar como PN (...@s.whatsapp.net)
 // o como LID (...@lid). Estas ayudas comparan ambas formas normalizadas.
 const participantMatches = (u, jid, conn) => {
+  // LID: comparar por número primero (areJidsSameUser iguala @lid con
+  // @s.whatsapp.net por los dígitos, jidNormalizedUser no). Sin esto, un
+  // admin que solo trae LID en el metadata (sin phoneNumber, caché fría)
+  // no era reconocido como admin cuando el remitente llegaba como PN.
+  if ([u?.id, u?.phoneNumber, u?.lid].filter(Boolean)
+    .some((x) => areJidsSameUser(x, jid))) return true;
   const target = jidNormalizedUser(jid || '');
   if (!target) return false;
   const ids = [u?.id, u?.phoneNumber, u?.lid].filter(Boolean)
@@ -92,13 +99,48 @@ export async function handler(chatUpdate) {
     m.money = false;
     m.limit = false;
     try {
-      // LID (Baileys 7): si el usuario ya tenía registro con su LID
-      // (de antes de que el remitente se normalizara a su número
-      // real), moverlo a su número para no perder XP/límites/idioma.
-      const rawSender = m.key?.participant || m.key?.remoteJid || '';
-      if (rawSender.endsWith('@lid') && global.db.data.users[rawSender] && !global.db.data.users[m.sender]) {
-        global.db.data.users[m.sender] = global.db.data.users[rawSender];
-        delete global.db.data.users[rawSender];
+      // LID (Baileys 7): el mismo usuario llega como LID (...@lid) o como
+      // teléfono (...@s.whatsapp.net) según el mapeo LID<->PN esté o no en
+      // caché, y la DB se partía en dos registros por persona (XP, nivel,
+      // idioma, premium y cooldowns partidos; .daily/.cofre/.work y el bono
+      // de .verificar se podían cobrar dos veces).
+      // La migración vieja nunca disparaba: buscaba users[rawSender] con
+      // el JID CRUDO (521...:5@lid, con sufijo de dispositivo), pero las
+      // claves se crean desde m.sender, que ya viene decodificado
+      // (521...@lid, sin :N). Y cuando ya existían ambas entradas no las
+      // fusionaba. Ahora se canoniza con decodeJid/canonicalUserJid y se
+      // FUSIONAN todas las entradas del mismo usuario en la clave de
+      // m.sender (la que usa el resto del handler; m.sender es un getter
+      // sin setter en simple.js, así que no se puede reasignar).
+      // Se benefician todos los plugins que leen users[m.sender] o
+      // users[who] por clave exacta: banuser, warn/unwarn, transfer,
+      // rob/crime, afk, balance, verificar/myns/unreg, antitoxic, etc.
+      const usersDb = global.db.data.users;
+      const rawSender = this.decodeJid?.(m.key?.participant || m.key?.remoteJid || '') || '';
+      const senderForms = [rawSender, m.sender, canonicalUserJid(this, m.sender)].filter(Boolean);
+      // Cualquier otra clave de la DB que sea el mismo usuario (otra forma
+      // del JID) se fusiona en la entrada de m.sender y se borra.
+      const dupKeys = Object.keys(usersDb).filter((k) =>
+        k !== m.sender && senderForms.some((s) => sameUserJid(k, s)));
+      if (dupKeys.length) {
+        if (typeof usersDb[m.sender] !== 'object' || usersDb[m.sender] === null) usersDb[m.sender] = {};
+        const target = usersDb[m.sender];
+        for (const k of dupKeys) {
+          const src = usersDb[k] || {};
+          for (const f of ['exp', 'money', 'limit']) {
+            if (typeof src[f] === 'number') target[f] = (typeof target[f] === 'number' ? target[f] : 0) + src[f];
+          }
+          // registered/premiumTime: conservar si alguno de los dos lo tiene.
+          if (src.registered && !target.registered) target.registered = src.registered;
+          if (src.premiumTime && !target.premiumTime) target.premiumTime = src.premiumTime;
+          // Resto de campos: conservar los no vacíos del registro viejo.
+          for (const key of Object.keys(src)) {
+            const tv = target[key];
+            const sv = src[key];
+            if ((tv === undefined || tv === null || tv === '' || tv === false) && sv !== undefined && sv !== null && sv !== '' && sv !== false) target[key] = sv;
+          }
+          delete usersDb[k];
+        }
       }
       // TODO: use loop to insert data instead of this
       // El registro se lee DESPUÉS de crearlo: antes `user` quedaba
@@ -220,11 +262,22 @@ export async function handler(chatUpdate) {
       .some((num) => {
         const resolved = resolvedIdentity(num);
         return [num + '@s.whatsapp.net', resolved.jid, resolved.lid]
-          .filter(Boolean).some((x) => senderIds.has(jidNormalizedUser(x)));
+          .filter(Boolean).some((x) => senderIds.has(jidNormalizedUser(x)))
+          // Fallback por número: con la caché LID fría y sin *Alt, el
+          // remitente llega como LID (521...:5@lid) y ninguna de las
+          // formas de arriba casa con el PN del owner. areJidsSameUser
+          // iguala por los dígitos; phoneOf cubre el mismo caso aunque
+          // el LID traiga sufijo. Con un LID opaco (p. ej. el de Bruno,
+          // 1192804525580827@lid) los dígitos no son su teléfono, así
+          // que no hay falso positivo.
+          || areJidsSameUser(m.sender, num + '@s.whatsapp.net')
+          || phoneOf(m.sender) === String(num).replace(/[^0-9]/g, '');
       }) || m.fromMe;
     const isOwner = isROwner || m.fromMe;
     const isMods = isOwner || global.mods
-      .some((num) => identityMatches(resolvedIdentity(num)));
+      .some((num) => identityMatches(resolvedIdentity(num))
+        || areJidsSameUser(m.sender, num + '@s.whatsapp.net')
+        || phoneOf(m.sender) === String(num).replace(/[^0-9]/g, ''));
     const isPrems = isROwner || isOwner || isMods || global.db.data.users[m.sender].premiumTime > 0; // || global.db.data.users[m.sender].premium = 'true'.replace(/[^0-9]/g, '').replace(/[^0-9]/g, '')
 
     if (opts['queque'] && m.text && !(isMods || isPrems)) {
@@ -237,7 +290,10 @@ export async function handler(chatUpdate) {
       }, time);
     }
 
-    if (m.isBaileys || isBaileysFail && m?.sender === jidNormalizedUser(this.user?.lid)) {
+    // LID: m.sender puede llegar como PN (...@s.whatsapp.net) mientras
+    // this.user.lid es ...@lid; la igualdad con jidNormalizedUser nunca
+    // casaba y un mensaje propio del bot se procesaba como ajeno.
+    if (m.isBaileys || isBaileysFail && m?.sender && areJidsSameUser(m.sender, this.user?.lid || '')) {
       return;
     }
 
@@ -648,8 +704,10 @@ export async function participantsUpdate({ id, participants, action }) {
   const conn = this || mconn?.conn || global.conn;
   // Baileys 7: en grupos con LID los participantes llegan como
   // objetos { id, phoneNumber, admin } y no como JIDs. Normalizar
-  // a JID (se prefiere el número real para menciones y perfil).
-  const who = (participants || []).map((p) => (typeof p === 'string' ? p : (p?.phoneNumber || p?.id || ''))).filter(Boolean);
+  // a JID (se prefiere el número real para menciones y perfil). El id
+  // crudo puede traer sufijo de dispositivo (521...:5@lid): se decodifica
+  // aquí para que nada de lo que sigue vea el `:N`.
+  const who = (participants || []).map((p) => (typeof p === 'string' ? conn?.decodeJid?.(p) || p : (p?.phoneNumber || conn?.decodeJid?.(p?.id) || p?.id || ''))).filter(Boolean);
   if (botSetting(conn, 'self')) return;
   if (global.db.data == null) await loadDatabase();
   const chat = global.db.data.chats[id] || {};
@@ -663,22 +721,30 @@ export async function participantsUpdate({ id, participants, action }) {
         const groupMetadata = await conn?.groupMetadata(id) || (conn?.chats[id] || {}).metadata;
         for (const user of who) {
           try {
-          let pp = await conn?.profilePictureUrl(user, 'image').catch(_ => 'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_960_720.png?q=60');
+          // LID: user ya viene decodificado (sin :N) desde `who`, pero se
+          // vuelve a normalizar por seguridad. userNum es solo dígitos
+          // (phoneOf quita dominio y sufijo): antes `split('@')[0]` daba
+          // "521...:5" y eso salía en el texto de bienvenida/despedida,
+          // en el waid de la vCard y en la mención (que no resolvía).
+          // A mentions va el JID decodificado, no el crudo.
+          const userJid = conn?.decodeJid?.(user) || user;
+          const userNum = phoneOf(userJid);
+          let pp = await conn?.profilePictureUrl(userJid, 'image').catch(_ => 'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_960_720.png?q=60');
            const apii = await conn?.getFile(pp);
            const antiArab = JSON.parse(fs.readFileSync('./src/antiArab.json'));
-           const userPrefix = antiArab.some((prefix) => user.startsWith(prefix));
+           const userPrefix = antiArab.some((prefix) => userNum.startsWith(prefix));
            const botTt2 = groupMetadata?.participants?.find((u) => participantMatches(u, conn?.user?.id || conn?.user?.lid || '', conn)) || {};
            const isBotAdminNn = botTt2?.admin === 'admin' || false;
-           text = (action === 'add' ? (chat.sWelcome || tradutor.texto1 || conn.welcome || 'Welcome, @user!').replace('@subject', await conn?.getName(id)).replace('@desc', groupMetadata?.desc?.toString() || tradutor.texto10).replace('@user', '@' + user.split('@')[0]) :
-            (chat.sBye || tradutor.texto2 || conn.bye || 'Bye, @user!')).replace('@user', '@' + user.split('@')[0]);
+           text = (action === 'add' ? (chat.sWelcome || tradutor.texto1 || conn.welcome || 'Welcome, @user!').replace('@subject', await conn?.getName(id)).replace('@desc', groupMetadata?.desc?.toString() || tradutor.texto10).replace('@user', '@' + userNum) :
+            (chat.sBye || tradutor.texto2 || conn.bye || 'Bye, @user!')).replace('@user', '@' + userNum);
             if (userPrefix && chat.antiArab && botTt.restrict && isBotAdminNn && action === 'add') {
-           const responseb = await conn.groupParticipantsUpdate(id, [user], 'remove');
+           const responseb = await conn.groupParticipantsUpdate(id, [userJid], 'remove');
             if (responseb[0].status === '404') return;
-           const fkontak2 = { 'key': { 'participants': '0@s.whatsapp.net', 'remoteJid': 'status@broadcast', 'fromMe': false, 'id': 'Halo' }, 'message': { 'contactMessage': { 'vcard': `BEGIN:VCARD\nVERSION:3.0\nN:Sy;Bot;;;\nFN:y\nitem1.TEL;waid=${user.split('@')[0]}:${user.split('@')[0]}\nitem1.X-ABLabel:Ponsel\nEND:VCARD` } }, 'participant': '0@s.whatsapp.net' };
-           await conn?.sendMessage(id, { text: `${tradutor.texto9[0]}${user.split('@')[0]}${tradutor.texto9[1]}`, mentions: [user] }, { quoted: fkontak2 });
+           const fkontak2 = { 'key': { 'participants': '0@s.whatsapp.net', 'remoteJid': 'status@broadcast', 'fromMe': false, 'id': 'Halo' }, 'message': { 'contactMessage': { 'vcard': `BEGIN:VCARD\nVERSION:3.0\nN:Sy;Bot;;;\nFN:y\nitem1.TEL;waid=${userNum}:${userNum}\nitem1.X-ABLabel:Ponsel\nEND:VCARD` } }, 'participant': '0@s.whatsapp.net' };
+           await conn?.sendMessage(id, { text: `${tradutor.texto9[0]}${userNum}${tradutor.texto9[1]}`, mentions: [userJid] }, { quoted: fkontak2 });
            return;
             }
-            await conn?.sendFile(id, apii.data, 'pp.jpg', text, null, false, { mentions: [user] });
+            await conn?.sendFile(id, apii.data, 'pp.jpg', text, null, false, { mentions: [userJid] });
           } catch (e) {
           console.log(e);
           }
@@ -695,7 +761,10 @@ export async function participantsUpdate({ id, participants, action }) {
       if (!text) {
         text = (chat?.sDemote || tradutor.texto4 || conn?.sdemote || '@user ```is no longer Admin```');
       }
-      text = text.replace('@user', '@' + (who[0] || '').split('@')[0]);
+      // LID: who[0] ya viene decodificado, pero phoneOf quita también el
+      // sufijo por si llega crudo; parseMention(text) resuelve la mención
+      // desde el número limpio.
+      text = text.replace('@user', '@' + phoneOf(who[0] || ''));
       if (chat.detect && !chat?.isBanned) {
         conn?.sendMessage(id, { text, mentions: conn?.parseMention(text) });
       }
@@ -743,15 +812,20 @@ export async function callUpdate(callUpdate) {
   for (const nk of callUpdate) {
     if (nk.isGroup == false) {
       if (nk.status == 'offer') {
-        const idiomaCall = global?.db?.data?.users[nk.from]?.language || global.defaultLenguaje;
+        // LID: nk.from puede ser el LID crudo (521...:5@lid). Se decodifica
+        // para el texto y las menciones, y el idioma se busca por la clave
+        // canónica (si el registro está bajo el PN, el lookup crudo fallaba).
+        const callerJid = conn?.decodeJid?.(nk.from) || nk.from;
+        const callerNum = phoneOf(callerJid);
+        const idiomaCall = global?.db?.data?.users[canonicalUserJid(conn, nk.from)]?.language || global.db?.data?.users[callerJid]?.language || global.defaultLenguaje;
         const _translateCall = JSON.parse(fs.readFileSync(`./src/languages/${idiomaCall}.json`));
         const tradutorCall = _translateCall.handler.callUpdate;
-        const callmsg = await conn?.reply(nk.from, `${tradutorCall.texto1[0]}${nk.from.split('@')[0]}${tradutorCall.texto1[1]}${nk.isVideo ? tradutorCall.texto2 : tradutorCall.texto3}${tradutorCall.texto1[2]}`, false, { mentions: [nk.from] });
+        const callmsg = await conn?.reply(callerJid, `${tradutorCall.texto1[0]}${callerNum}${tradutorCall.texto1[1]}${nk.isVideo ? tradutorCall.texto2 : tradutorCall.texto3}${tradutorCall.texto1[2]}`, false, { mentions: [callerJid] });
         // let data = global.owner.filter(([id, isCreator]) => id && isCreator)
         // await this.sendContact(nk.from, data.map(([id, name]) => [id, name]), false, { quoted: callmsg })
         const vcard = `BEGIN:VCARD\nVERSION:3.0\nN:;𝐁𝐫𝐮𝐧𝐨 𝐒𝐨𝐛𝐫𝐢𝐧𝐨 👑;;;\nFN:𝐁𝐫𝐮𝐧𝐨 𝐒𝐨𝐛𝐫𝐢𝐧𝐨 👑\nORG:𝐁𝐫𝐮𝐧𝐨 𝐒𝐨𝐛𝐫𝐢𝐧𝐨 👑\nTITLE:\nitem1.TEL;waid=5219996125657:+521 999 612 5657\nitem1.X-ABLabel:𝐁𝐫𝐮𝐧𝐨 𝐒𝐨𝐛𝐫𝐢𝐧𝐨 👑\nX-WA-BIZ-DESCRIPTION:${tradutorCall.texto4}\nX-WA-BIZ-NAME:𝐁𝐫𝐮𝐧𝐨 𝐒𝐨𝐛𝐫𝐢𝐧𝐨 👑\nEND:VCARD`;
-        await conn.sendMessage(nk.from, { contacts: { displayName: '𝐁𝐫𝐮𝐧𝐨 𝐒𝐨𝐛𝐫𝐢𝐧𝐨 👑', contacts: [{ vcard }] } }, { quoted: callmsg });
-        await conn.updateBlockStatus(nk.from, 'block');
+        await conn.sendMessage(callerJid, { contacts: { displayName: '𝐁𝐫𝐮𝐧𝐨 𝐒𝐨𝐛𝐫𝐢𝐧𝐨 👑', contacts: [{ vcard }] } }, { quoted: callmsg });
+        await conn.updateBlockStatus(callerJid, 'block');
       }
     }
   }
@@ -762,7 +836,10 @@ export async function deleteUpdate(message) {
   const conn = this || mconn?.conn || global.conn;
   if (!conn) return;
   const datas = global
-  const id = message?.participant 
+  // LID: message.participant puede ser el LID crudo (521...:5@lid) y las
+  // claves de users son m.sender (decodificado/resuelto). Se busca el
+  // idioma por la clave canónica para no caer siempre al default.
+  const id = canonicalUserJid(conn, message?.participant) || message?.participant
   const idioma = datas.db.data.users[id]?.language || global.defaultLenguaje;
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.handler.deleteUpdate
@@ -778,13 +855,17 @@ export async function deleteUpdate(message) {
     if (!chat?.antidelete) return
     if (!msg) return
     if (!msg?.isGroup) return
+    // LID: participant puede traer `:N`; se decodifica para el texto y
+    // las menciones (antes `@521...:5` no resolvía como mención).
+    const participantJid = conn?.decodeJid?.(participant) || participant;
+    const participantNum = phoneOf(participantJid);
     const antideleteMessage = `${tradutor.texto1[0]}
-${tradutor.texto1[1]} @${participant.split`@`[0]}
+${tradutor.texto1[1]} @${participantNum}
 ${tradutor.texto1[2]} ${time}
 ${tradutor.texto1[3]} ${date}\n
 ${tradutor.texto1[4]}
 ${tradutor.texto1[5]}`.trim();
-    await conn.sendMessage(msg.chat, { text: antideleteMessage, mentions: [participant] }, { quoted: msg })
+    await conn.sendMessage(msg.chat, { text: antideleteMessage, mentions: [participantJid] }, { quoted: msg })
     conn.copyNForward(msg.chat, msg).catch(e => console.log(e, msg))
   } catch (e) {
     console.error(e)

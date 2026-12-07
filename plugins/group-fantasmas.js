@@ -1,3 +1,5 @@
+import {canonicalUserJid, numOf} from '../src/libraries/lid.js';
+
 const handler = async (m, {conn, text, participants}) => {
   const datas = global
   const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
@@ -13,12 +15,19 @@ const handler = async (m, {conn, text, participants}) => {
   const sider = [];
   for (let i = 0; i < sum; i++) {
     const users = m.isGroup ? participants.find((u) => u.id == member[i]) || {} : {};
+    // M6 (LID): participants[].id en grupo LID es el LID ('521...:5@lid'),
+    // mientras la DB está claveada por el teléfono resuelto; buscar por el
+    // id crudo daba 'undefined' y contaba como fantasma a quien habla a
+    // diario. Resolver a la clave canónica (teléfono si hay mapeo, o la
+    // clave que ya existe en la DB para ese usuario) antes de la lookup.
+    const dbKey = canonicalUserJid(conn, member[i]);
+    const entry = global.db.data.users[dbKey];
     // En Baileys 7 el participante trae `admin` ('admin' /
     // 'superadmin' / null), no .isAdmin/.isSuperAdmin (siempre
     // undefined, así que hasta el creador salía como fantasma).
-    if ((typeof global.db.data.users[member[i]] == 'undefined' || global.db.data.users[member[i]].chat == 0) && !users.admin) {
-      if (typeof global.db.data.users[member[i]] !== 'undefined') {
-        if (global.db.data.users[member[i]].whitelist == false) {
+    if ((typeof entry == 'undefined' || entry.chat == 0) && !users.admin) {
+      if (typeof entry !== 'undefined') {
+        if (entry.whitelist == false) {
           total++;
           sider.push(member[i]);
         }
@@ -29,7 +38,7 @@ const handler = async (m, {conn, text, participants}) => {
     }
   }
   if (total == 0) return conn.reply(m.chat, tradutor.texto1, m);
-  m.reply(`${tradutor.texto2[0]} ${await conn.getName(m.chat)}\n${tradutor.texto2[1]} ${sum}\n\n${tradutor.texto2[2]}\n${sider.map((v) => '  👉🏻 @' + v.replace(/@.+/, '')).join('\n')}\n\n${tradutor.texto2[3]}`, null, {mentions: sider});
+  m.reply(`${tradutor.texto2[0]} ${await conn.getName(m.chat)}\n${tradutor.texto2[1]} ${sum}\n\n${tradutor.texto2[2]}\n${sider.map((v) => '  👉🏻 @' + numOf(v)).join('\n')}\n\n${tradutor.texto2[3]}`, null, {mentions: sider});
 };
 handler.help = ['fantasmas'];
 handler.tags = ['group'];

@@ -1,5 +1,7 @@
 /* Creado por https://github.com/FG98F */
 
+import { phoneOf } from '../src/libraries/lid.js';
+
 const handler = async (m, {conn}) => {
  await conn.fetchBlocklist().then(async (data) => {
  const datas = global
@@ -9,7 +11,13 @@ const handler = async (m, {conn}) => {
 
  let txt = `${tradutor.texto1} ${data.length}\n\n┌─⊷\n`;
  for (const i of data) {
-   txt += `▢ @${i.split('@')[0]}\n`;
+   // Resolver a teléfono antes de mostrar: un LID sin resolver no es un
+   // teléfono; mostrar solo los últimos dígitos (sin '@', para que
+   // parseMention no fabrique una mención a un teléfono fantasma).
+   const resolved = conn.resolveUser?.(i)?.jid || conn.decodeJid?.(i) || i;
+   txt += String(resolved).endsWith('@s.whatsapp.net')
+     ? `▢ @${phoneOf(resolved)}\n`
+     : `▢ LID ••••${phoneOf(i).slice(-6)}\n`;
  }
    txt += '└───────────';
  return conn.reply(m.chat, txt, m, {mentions: await conn.parseMention(txt)});

@@ -7,7 +7,8 @@ const handler = async (m, {conn, text, participants, isAdmin, isOwner, usedPrefi
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.plugins.owner_bcgc2
 
-  const users = participants.map((u) => u.id).filter((v) => v !== conn.user.id);
+  // (Antes aquí se filtraba al bot de `participants` en `users`, pero esa
+  // variable no se usaba nunca: el envío usa el metadata de cada grupo.)
   const groups = Object.entries(conn.chats).filter(([jid, chat]) => jid.endsWith('@g.us') && chat.isChats && !chat.metadata?.read_only && !chat.metadata?.announce).map((v) => v[0]);
   if (!m.quoted) throw `${tradutor.texto1[0]} *${usedPrefix + command}* ${tradutor.texto1[1]}`;
   for (const id of groups) {

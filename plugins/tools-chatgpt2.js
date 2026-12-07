@@ -1,5 +1,6 @@
 import fs from 'fs';
 import { chatObscurify } from '../src/libraries/obscurify.js';
+import { canonicalUserJid } from '../src/libraries/lid.js';
 
 let handler = async (m, { conn, text, command }) => {
 
@@ -8,12 +9,17 @@ let handler = async (m, { conn, text, command }) => {
     const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`));
     const tradutor = _translate.plugins.herramientas_chatgpt;
 
+  // B19: el historial vive en users[<clave>].chatHistory; la clave es el
+  // JID canónico para no partir el historial en dos (LID y PN) cuando el
+  // mapeo LID se aprende entre mensajes.
+  const senderKey = canonicalUserJid(conn, m.sender);
+
   try {
 
     if (command === 'delmemoryia' || command === 'borrarmemoriaai') {
       if (!global.db.data.users) global.db.data.users = {};
-      if (!global.db.data.users[m.sender]) global.db.data.users[m.sender] = {};
-      global.db.data.users[m.sender].chatHistory = [];
+      if (!global.db.data.users[senderKey]) global.db.data.users[senderKey] = {};
+      global.db.data.users[senderKey].chatHistory = [];
       if (typeof global.db.write === 'function') global.db.write();
       return m.reply(tradutor.texto5);
     }
@@ -27,7 +33,7 @@ let handler = async (m, { conn, text, command }) => {
     // contexto en el propio prompt. Se eliminó el "system prompt"
     // jailbreak que se descargaba de GitHub (era parte del backend
     // muerto) y la clave `key-manaxu-free`.
-    const result = await obscurifySession(text, m.sender, tradutor.texto6);
+    const result = await obscurifySession(text, senderKey, tradutor.texto6);
     m.reply(result);
   } catch (error) {
     import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});

@@ -1,3 +1,5 @@
+import {numOf, sameUserJid} from '../src/libraries/lid.js';
+
 // Busca al participante en los metadatos del grupo aceptando JID, LID o número.
 const findParticipant = (participants, jid, conn) => {
   const resolved = conn?.resolveUser?.(jid) || {};
@@ -69,16 +71,21 @@ const handler = async (m, {conn, participants, command, usedPrefix, text}) => {
   
   const { user: mentionedUser, reason: kickReason } = await getMentionedUserAndReason();
   if (!mentionedUser) return m.reply(kicktext, m.chat, {mentions: conn.parseMention(kicktext)});
-  if (conn.user.jid.includes(mentionedUser)) return m.reply(tradutor.texto4);
+  // M4 (LID): la guarda anti-autokick usaba .includes() entre JIDs de
+  // dominios distintos ('521...@s.whatsapp.net'.includes('521...:5@lid')
+  // es falso) y un admin podía expulsar al propio bot mencionándolo
+  // por LID. Comparar por usuario (areJidsSameUser) en todas las
+  // formas conocidas del id del bot.
+  if (sameUserJid(conn.user.jid, mentionedUser) || sameUserJid(conn.user.lid, mentionedUser) || sameUserJid(conn.user.id, mentionedUser)) return m.reply(tradutor.texto4);
   // Si la persona ya no está en el grupo, avisar y no intentar expulsarla de nuevo.
   if (!findParticipant(participants, mentionedUser, conn)) {
-    const userTag = mentionedUser.split('@')[0];
+    const userTag = numOf(mentionedUser);
     const error2 = `${tradutor.texto7[0]} @${userTag} ${tradutor.texto7[1]}`;
     return m.reply(error2, m.chat, {mentions: conn.parseMention(error2)});
   }
   
   if (kickReason) {
-    const userTag = mentionedUser.split('@')[0];
+    const userTag = numOf(mentionedUser);
     const reasonMessage = `╭─⬣「 🚫 *ADVERTENCIA* 🚫 」⬣\n│\n├❯ *Usuario:* @${userTag}\n├❯ *Acción:* Expulsión del grupo\n├❯ *Motivo:* ${kickReason}\n├❯ *Admin:* @${m.sender.split('@')[0]}\n│\n╰─⬣ *¡Hasta luego!* ⬣`;
     
     await conn.sendMessage(m.chat, {
@@ -91,7 +98,7 @@ const handler = async (m, {conn, participants, command, usedPrefix, text}) => {
   
   try {
     const response = await conn.groupParticipantsUpdate(m.chat, [mentionedUser], 'remove');
-    const userTag = mentionedUser.split('@')[0];
+    const userTag = numOf(mentionedUser);
     const exitoso1 = `${tradutor.texto5[0]} @${userTag} ${tradutor.texto5[1]}`;
     const error1 = `${tradutor.texto6[0]} @${userTag} ${tradutor.texto6[1]}`;
     const error2 = `${tradutor.texto7[0]} @${userTag} ${tradutor.texto7[1]}`;
@@ -126,7 +133,12 @@ async function resolveLidToRealJid(lid, conn, groupChatId, maxRetries = 3, retry
     
     if (lidCache.has(inputJid)) return lidCache.get(inputJid);
     
-    const lidToFind = inputJid.split("@")[0];
+    // M3 (LID): split('@')[0] conservaba el sufijo ':N'
+    // ('5219833079450:5'), pero participant.lid y el lid que devuelve
+    // onWhatsApp() vienen SIN sufijo ('5219833079450'), así que la
+    // comparación nunca casaba y el LID se devolvía sin resolver.
+    // Quitar ':N' en ambos lados antes de comparar.
+    const lidToFind = inputJid.split('@')[0].split(':')[0];
     let attempts = 0;
     
     while (attempts < maxRetries) {
@@ -149,7 +161,7 @@ async function resolveLidToRealJid(lid, conn, groupChatId, maxRetries = 3, retry
                     // Baileys 7: los participantes son { id, phoneNumber, lid, admin };
                     // NO existe `.jid`. Se usa phoneNumber (o id si ya es @s.whatsapp.net).
                     const participantJid = participant?.phoneNumber || (participant?.id?.endsWith('@s.whatsapp.net') ? participant.id : null);
-                    const participantLid = (participant?.lid || participant?.id || '').split('@')[0];
+                    const participantLid = (participant?.lid || participant?.id || '').split('@')[0].split(':')[0];
                     if (participantLid === lidToFind && participantJid) {
                         lidCache.set(inputJid, participantJid);
                         return participantJid;
@@ -157,7 +169,7 @@ async function resolveLidToRealJid(lid, conn, groupChatId, maxRetries = 3, retry
                     if (!participantJid) continue;
                     const contactDetails = await conn?.onWhatsApp(participantJid);
                     if (!contactDetails?.[0]?.lid) continue;
-                    const possibleLid = contactDetails[0].lid.split("@")[0];
+                    const possibleLid = contactDetails[0].lid.split('@')[0].split(':')[0];
                     if (possibleLid === lidToFind) {
                         lidCache.set(inputJid, participantJid);
                         return participantJid;

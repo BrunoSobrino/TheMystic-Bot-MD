@@ -406,7 +406,7 @@ const handler = async (m, { conn, usedPrefix, __dirname, isPrems }) => {
         let replace = {
             '%': '%',
             p: usedPrefix,
-            taguser: '@' + m.sender.split("@s.whatsapp.net")[0],
+            taguser: '@' + m.sender.split('@')[0].split(':')[0],
             me: await conn.getName(conn.user.jid),
             name: await conn.getName(m.sender)
         };

@@ -19,6 +19,13 @@ import { supportsButtons } from '../src/libraries/device-detect.js'
 const num = (j) => String(j ?? '').split('@')[0].split(':')[0];
 const sameUser = (a, b) => { const n = num(a); return n !== '' && n === num(b); };
 
+// JID canónico del jugador: el teléfono si se conoce el mapeo LID→PN,
+// si no el JID decodificado (sin :N). Con esto el mismo jugador no se
+// parte en dos archivos/registros al cambiar de forma de JID (M16).
+const canonJid = (conn, jid) => {
+  try { return conn?.resolveUser?.(jid)?.jid || conn?.decodeJid?.(jid) || jid; } catch { return jid; }
+};
+
 // ---------------------------------------------------------------------------
 // Capa de almacenamiento GLX (sin grupos, sin global.db)
 // ---------------------------------------------------------------------------
@@ -282,8 +289,35 @@ const JUGADOR_TEMPLATE = {
 function sanearNombreArchivo(id) {
   return String(id ?? '').replace(/[^A-Za-z0-9]/g, '_');
 }
-function rutaJugador(sender) {
-  return `${GLX_JUGADORES_DIR}/${sanearNombreArchivo(sender)}.json`;
+// El archivo del jugador se llama con los dígitos canónicos (num del JID
+// resuelto): la misma persona es un solo archivo juegue como LID o como
+// teléfono. Antes se usaba el JID completo y cada forma era un archivo
+// distinto (521..._5_lid.json vs 521..._s_whatsapp_net.json).
+function rutaJugador(id) {
+  return `${GLX_JUGADORES_DIR}/${sanearNombreArchivo(num(id))}.json`;
+}
+// Rutas viejas que se siguen leyendo para no perder el progreso existente:
+// el archivo se llamaba con el JID completo (PN o LID). Los guardados
+// nuevos ya van a rutaJugador (dígitos).
+function rutasJugadorCandidatas(id) {
+  const rutas = [rutaJugador(id)];
+  const formas = [id];
+  if (String(id ?? '').endsWith('@s.whatsapp.net')) formas.push(String(id).replace('@s.whatsapp.net', '@lid'));
+  if (String(id ?? '').endsWith('@lid')) formas.push(String(id).replace('@lid', '@s.whatsapp.net'));
+  for (const f of formas) {
+    const legacy = `${GLX_JUGADORES_DIR}/${sanearNombreArchivo(f)}.json`;
+    if (!rutas.includes(legacy)) rutas.push(legacy);
+  }
+  return rutas;
+}
+function leerJugadorArchivo(id) {
+  for (const path of rutasJugadorCandidatas(id)) {
+    try {
+      const data = JSON.parse(fs.readFileSync(path, 'utf8'));
+      if (data && typeof data === 'object' && data.perfil) return data;
+    } catch {}
+  }
+  return null;
 }
 
 // Candado simple en memoria: las escrituras al mismo archivo se
@@ -339,16 +373,15 @@ function guardarMundo(db) {
 }
 
 // Lee el JSON del jugador; si no existe, lo crea con la plantilla.
+// Busca primero por la ruta canónica (dígitos) y luego por las rutas
+// viejas (JID completo), para no perder el progreso existente.
 function cargarJugador(sender) {
   asegurarDatos();
-  const path = rutaJugador(sender);
-  try {
-    const data = JSON.parse(fs.readFileSync(path, 'utf8'));
-    if (data && typeof data === 'object' && data.perfil) return data;
-  } catch {}
-  const data = JSON.parse(JSON.stringify(JUGADOR_TEMPLATE));
-  try { fs.writeFileSync(path, JSON.stringify(data, null, 2)); } catch {}
-  return data;
+  const data = leerJugadorArchivo(sender);
+  if (data) return data;
+  const nuevo = JSON.parse(JSON.stringify(JUGADOR_TEMPLATE));
+  try { fs.writeFileSync(rutaJugador(sender), JSON.stringify(nuevo, null, 2)); } catch {}
+  return nuevo;
 }
 function guardarJugador(sender, data) {
   return escribirAtomico(rutaJugador(sender), data);
@@ -356,11 +389,7 @@ function guardarJugador(sender, data) {
 
 // Carga el JSON de OTRO jugador (para .glx atacar). null si no existe.
 function jugadorPorId(id) {
-  try {
-    const data = JSON.parse(fs.readFileSync(rutaJugador(id), 'utf8'));
-    if (data && typeof data === 'object' && data.perfil) return data;
-  } catch {}
-  return null;
+  return leerJugadorArchivo(id);
 }
 
 const handler = async (m, { conn, args, usedPrefix, command }) => {
@@ -385,8 +414,15 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
     let argumento2 = args[2]
     if (argumento2 != null && argumento2 != undefined) { argumento2 = argumento2.toLowerCase() }
 
+    // Clave canónica del jugador (M16): el JID resuelto a teléfono cuando
+    // se conoce el mapeo LID→PN, si no el decodificado. myJid sigue siendo
+    // un JID válido (se usa como destino de mensajes); myNum (dígitos) es
+    // la clave estable para el archivo, la lista y las posiciones.
+    const myJid = canonJid(conn, m.sender);
+    const myNum = num(myJid);
+
     // Lectura del juego: el jugador desde su JSON y el mundo desde planetas.json
-    let data = cargarJugador(m.sender)
+    let data = cargarJugador(myJid)
     let db = cargarMundo()
 
     // ¿Está este username en uso? Se comprueba contra la lista del mundo
@@ -439,7 +475,7 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                         // Dados essenciais para o jogo rodar corretamente.
                         data.status = true; // Ativa o cadastro dos jogadores
                         data.perfil.nome = m.pushName // Salva o nome padrão do whatsapp no game
-                        data.perfil.id = m.sender // salva o id do whatsapp do gamer
+                        data.perfil.id = myJid // salva o id canónico do whatsapp do gamer (teléfono si se conoce el mapeo)
 
                         // Defindo a casa como padrão (terra). casa.id es el
                         // nombre clave del planeta, ya no un id de grupo.
@@ -448,7 +484,7 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                         data.perfil.casa.colonia.nome = db.planetas.terra.colonias.colonia1.nome // Colonia Padrão para novos Jogadores
                         data.perfil.casa.colonia.id = db.planetas.terra.colonias.colonia1.id //  Definir o id do grupo padrão
                         data.perfil.casa.idpelonome = db.planetas.terra.idpelonome // Defini o id pelo nome padrao do sistema
-                        db.planetas.terra.habitantes.push(m.sender) // Adiciona o usuario como habitante do planeta terra
+                        db.planetas.terra.habitantes.push(myJid) // Adiciona o usuario como habitante do planeta terra
 
                         // Alterando a Localização do usuario ndentro de Global
                         data.perfil.localizacao.status = true;
@@ -470,9 +506,12 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
 
                         // Adiciona o usuario na lista de cadastrado no jogo, e como habitante da colonia na terra
                         // Somente se o usuario não estiver na lista. ele retorna false
-                        if (!db.user_cadastrado.lista.includes(m.sender)) {
-                            db.planetas.terra.colonias.colonia1.habitantes.push(m.sender)
-                            db.user_cadastrado.lista.push(m.sender)
+                        // La lista guarda los dígitos canónicos y se compara con
+                        // sameUser: con includes(m.sender) el mismo jugador se
+                        // registraba dos veces (una como LID y otra como PN).
+                        if (!db.user_cadastrado.lista.some((x) => sameUser(x, myJid))) {
+                            db.planetas.terra.colonias.colonia1.habitantes.push(myJid)
+                            db.user_cadastrado.lista.push(myNum)
 
                             await guardarMundo(db) // Escreve os dados no arquivo
                         }
@@ -925,7 +964,7 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
             if (data.perfil.casa.idpelonome === nomeplaneta) {
                 m.reply(`${tradutor.texto61[0]}${nomeplaneta}${tradutor.texto61[1]}`)
             } else {
-                db.planetas[nomeplaneta].colonias.colonia1.visitantes.push(m.sender)
+                db.planetas[nomeplaneta].colonias.colonia1.visitantes.push(myJid)
                 await guardarMundo(db)
             }
 
@@ -963,8 +1002,9 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                     //  Remove o status Viajando para Falso
                     data.perfil.localizacao.viajando = false;
 
-                    // Removendo da lista de visitante
-                    let index = db.planetas[nomeplaneta].colonias.colonia1.visitantes.indexOf(m.sender)
+                    // Removendo da lista de visitante (con sameUser: con
+                    // indexOf(m.sender) no se encontraba si la forma del JID cambió).
+                    let index = db.planetas[nomeplaneta].colonias.colonia1.visitantes.findIndex((v) => sameUser(v, myJid))
                     if (index >= 0) db.planetas[nomeplaneta].colonias.colonia1.visitantes.splice(index, 1)
                     await guardarMundo(db)
 
@@ -977,7 +1017,7 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                     data.perfil.localizacao.nomeplaneta = data.perfil.casa.planeta;
                     data.perfil.localizacao.id = data.perfil.casa.id;
                     data.perfil.localizacao.idpelonome = data.perfil.casa.idpelonome;
-                    await guardarJugador(m.sender, data);
+                    await guardarJugador(myJid, data);
                 }, temponacidade)// tempo que a nave vai ficar na cidade
 
 
@@ -1080,7 +1120,7 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                     text: `${tradutor.texto75[0]}${tempoedit}${tradutor.texto75[1]}${db.itens.mineracao[item].quantidadeMinerado}${tradutor.texto75[2]}${item}${tradutor.texto75[3]}${numeroAleatorio}${tradutor.texto75[4]}${data.perfil.poder}${tradutor.texto75[5]}${db.itens.mineracao[item].poder}${tradutor.texto75[6]}${item}${tradutor.texto75[7]}${data.perfil.bolsa.itens[item]}${tradutor.texto75[8]}${usedPrefix}${tradutor.texto75[9]}`, edit: messageId.key
                 })
 
-                await guardarJugador(m.sender, data)
+                await guardarJugador(myJid, data)
 
 
             }, db.itens.mineracao[item].tempoMineracao)
@@ -1234,8 +1274,10 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
             /** Para usar essa função você precisa passar todos os dados corretos que pedem */
 
             // Corpo do Object que vai para a lista de posição no db da colonia
+            // El id es la clave canónica en dígitos (myNum): con el JID
+            // completo cada forma era una posición distinta (M16).
             let dados = {
-                id: data.perfil.id,
+                id: myNum,
                 x: 0,
                 y: 0
             }
@@ -1293,7 +1335,7 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                     result = false
                 }
 
-                if (data.perfil.id === db.planetas[planeta].colonias[colonia].posicaoOcupadas[i].id) {
+                if (sameUser(data.perfil.id, db.planetas[planeta].colonias[colonia].posicaoOcupadas[i].id)) {
                     isCadastrado = true
                 }
             }
@@ -1361,7 +1403,7 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                             conn.sendMessage(id, { text: str, mentions: [db.user_cadastrado.username[i].id, db.user_cadastrado.username[i].id] })
 
                             await guardarJugador(idAtacado, db1)
-                            await guardarJugador(m.sender, data)
+                            await guardarJugador(myJid, data)
                         }, 5000)
                         break;
                     }
@@ -1398,7 +1440,7 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                         conn.sendMessage(db.user_cadastrado.username[i].id, { text: `${tradutor.texto91[0]}${number}${tradutor.texto91[1]}`, mentions: [db.user_cadastrado.username[i].id] })
 
                         await guardarJugador(idAtacado, db1)
-                        await guardarJugador(m.sender, data)
+                        await guardarJugador(myJid, data)
                     }, 10000)
 
 
@@ -1434,7 +1476,7 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
         console.log(err)
     } finally {
         // Guardar el JSON del jugador al final, siempre (también si algo falló a medias).
-        try { await guardarJugador(m.sender, data); } catch {}
+        try { await guardarJugador(myJid, data); } catch {}
     }
 
     async function notificacao() {
@@ -1461,7 +1503,7 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
 
             // Configuração de mensagem ja vista para este usuario
             data.notificacao.recebidas.push(api.notificacao.id)
-            await guardarJugador(m.sender, data)
+            await guardarJugador(myJid, data)
         }
     }
 

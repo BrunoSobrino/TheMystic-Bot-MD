@@ -20,7 +20,11 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`));
   const tradutor = _translate.plugins.mipilot_serbot;
 
-  const settings = global.db.data.settings[conn.user.jid] || {};
+  // M21: los ajustes se escriben bajo user.id (config-funciones.js),
+  // pero user.jid puede traer otra forma (:N): se leen ambas claves,
+  // con id ganando, como group-warn.js y group-listanum_kicknum.js.
+  // (botSetting de handler.js no se exporta, así que no se puede usar.)
+  const settings = { ...(global.db.data.settings[conn.user.jid] || {}), ...(global.db.data.settings[conn.user.id] || {}) };
   if (settings.modejadibot === false) throw tradutor.texto1;
 
   const parentw = conn;
@@ -30,7 +34,10 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
   }
 
   const who = m.mentionedJid?.[0] || (m.fromMe ? parentw.user.jid : m.sender);
-  const uniqid = who.split('@')[0];
+  // B11: quitar el :N antes de sacar dígitos: una mención LID cruda
+  // (521...:5@lid) daba '521...:5' y connectSubBot pedía código/QR
+  // para un número inválido. Patrón de mipilot-subbotconfig.js:34.
+  const uniqid = String(who || '').split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
 
   // `.code` sin --code equivale a `.serbot --code`.
   if (command === 'code' && !args.some((a) => a?.includes('--code'))) args.unshift('--code');

@@ -1,6 +1,12 @@
 import fs from 'fs'
 import yts from 'yt-search'
 import { searchMusic, getVideoBuffer } from '../src/libraries/ytmusic.js'
+import { canonicalUserJid } from '../src/libraries/lid.js'
+
+// B8: igual que en downloader-yta.js — la lista de .playlist se busca
+// por JID canónico, no por `from === m.sender`, para que no se pierda
+// si el mapeo LID se aprende entre la búsqueda y el `.ytv N`.
+const findMyList = (conn, sender) => (global.videoList || []).find((item) => canonicalUserJid(conn, item.from) === canonicalUserJid(conn, sender))
 
 let limit = 100
 
@@ -25,7 +31,7 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
     const index = parseInt(args[0]) - 1
     if (!isNaN(index) && index >= 0) {
       if (Array.isArray(global.videoList) && global.videoList.length > 0) {
-        const matchingItem = global.videoList.find((item) => item.from === m.sender)
+        const matchingItem = findMyList(conn, m.sender)
         if (matchingItem) {
           if (index < matchingItem.urls.length) {
             videoId = extractVideoId(matchingItem.urls[index])

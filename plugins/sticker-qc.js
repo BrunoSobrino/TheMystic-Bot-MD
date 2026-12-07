@@ -1,6 +1,7 @@
 /* Codigo copiado de GataBot-MD */
 
 import { sticker } from '../src/libraries/sticker.js';
+import { canonicalUserJid } from '../src/libraries/lid.js';
 import axios from 'axios';
 
 
@@ -18,8 +19,11 @@ let text
     } else throw tradutor.texto1;
    if (!text) return m.reply(tradutor.texto2);
     const _mentioned = await m.mentionedJid;
-    const who = _mentioned[0] || (m.fromMe ? conn.user.id : m.sender);
-    const mentionRegex = new RegExp(`@${who.split('@')[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*`, 'g');
+    // B18: el mencionado (o conn.user.id / m.sender) puede traer `:N`
+    // (`521...:5@lid`); se canoniza antes del split para que el regex
+    // `@numero` elimine la mención escrita y no quede `@521...:5`.
+    const who = canonicalUserJid(conn, _mentioned[0] || (m.fromMe ? conn.user.id : m.sender));
+    const mentionRegex = new RegExp(`@${who.split('@')[0].split(':')[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*`, 'g');
     const mishi = text.replace(mentionRegex, '');
    if (mishi.length > 30) return m.reply(tradutor.texto3);
     const pp = await conn.profilePictureUrl(who).catch((_) => 'https://telegra.ph/file/24fa902ead26340f3df2c.png')

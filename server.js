@@ -449,8 +449,14 @@ function connect(conn, PORT) {
     // botJid === mainJid era undefined === undefined -> true y el
     // acceso a .user.name sin ?. lanzaba el error).
     if (!botJid) return res.status(503).json({ error: 'Bot no conectado' });
-    const bot = botJid === mainJid
-      ? { jid: botJid, number: normalizeNumber(botJid), name: mc?.user?.name || normalizeNumber(botJid), isMain: true }
+    // B7: la igualdad cruda fallaba si el panel mandaba el JID del
+    // principal en otra forma (LID con :N): se compara por número.
+    // Y el jid devuelto es el canónico (mainJid), no el crudo, para
+    // que la lectura de settings de abajo use la misma clave que el
+    // POST y que el handler (que lee settings[this.user.id]).
+    const isMain = !!mainJid && normalizeNumber(botJid) === normalizeNumber(mainJid);
+    const bot = isMain
+      ? { jid: mainJid, number: normalizeNumber(mainJid), name: mc?.user?.name || normalizeNumber(mainJid), isMain: true }
       : (() => {
         const sub = findSubBot(botJid);
         return sub ? { jid: sub.user.id, number: normalizeNumber(sub.user.id), name: sub.user.name || normalizeNumber(sub.user.id), isMain: false } : null;
@@ -472,8 +478,17 @@ function connect(conn, PORT) {
     const on = value === true || value === 'true' || value === 1 || value === '1';
     const botDef = BOT_SETTINGS.find((s) => s.key === key);
     if (botDef) {
-      const botJid = botParam === 'main' || !botParam ? getMainConn()?.user?.id : botParam;
-      if (!botJid) return res.status(400).json({ error: 'Bot no conectado' });
+      const rawJid = botParam === 'main' || !botParam ? getMainConn()?.user?.id : botParam;
+      if (!rawJid) return res.status(400).json({ error: 'Bot no conectado' });
+      // M17: canonizar como el GET antes de escribir. Si el panel
+      // manda el JID crudo (LID con :N), escribir bajo esa forma
+      // dejaba el ajuste en una clave que nadie lee: el handler lee
+      // settings[this.user.id] y el GET settings[sub.user.id].
+      const mainJid = getMainConn()?.user?.id;
+      const botJid = mainJid && normalizeNumber(rawJid) === normalizeNumber(mainJid)
+        ? mainJid
+        : findSubBot(rawJid)?.user?.id;
+      if (!botJid) return res.status(404).json({ error: 'Bot no encontrado' });
       if (!global.db?.data?.settings) return res.status(500).json({ error: 'Base de datos no lista' });
       if (typeof global.db.data.settings[botJid] !== 'object' || !global.db.data.settings[botJid]) global.db.data.settings[botJid] = {};
       global.db.data.settings[botJid][botDef.dbKey] = on;

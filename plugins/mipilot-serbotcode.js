@@ -7,7 +7,10 @@ async function handler(m, {usedPrefix}) {
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.plugins.mipilot_serbotcode
 
-    const user = m.sender.split("@")[0]
+    // B11: quitar el :N antes de sacar dígitos, como en
+    // mipilot-serbot.js (patrón de mipilot-subbotconfig.js:34): si el
+    // sub-bot se creó con el uniqid con :5, el token no se encontraba.
+    const user = String(m.sender || '').split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
     if (fs.existsSync("./jadibts/" + user + "/creds.json")) {
         let token = Buffer.from(fs.readFileSync("./jadibts/" + user + "/creds.json"), "utf-8").toString("base64")
         await m.reply(tradutor.texto1)

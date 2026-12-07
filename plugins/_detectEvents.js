@@ -2,7 +2,8 @@
 /* GitHub: https://github.com/Gatito-kw */
 /* Bot: https://github.com/Gatito-kw/nekobot-md */
 
-import { WAMessageStubType } from "baileys";
+import { WAMessageStubType, areJidsSameUser } from "baileys";
+import { canonicalUserJid } from '../src/libraries/lid.js';
 import fetch from 'node-fetch';
 import fs from 'fs';
 
@@ -36,7 +37,10 @@ export async function before(m, { conn, participants }) {
     // Resolver el sender usando el sistema LID mejorado
     const realSender = await resolveLidFromCache(m?.sender, conn);
     
-    const idioma = global.db?.data?.users[realSender]?.language || global.defaultLenguaje;
+    // B9: resolver realSender antes del lookup: si quedó como LID
+    // sin resolver, la clave de la DB es el PN y el idioma no se
+    // encontraba. canonicalUserJid reusa la clave que ya existe.
+    const idioma = global.db?.data?.users[canonicalUserJid(conn, realSender)]?.language || global.defaultLenguaje;
     let _translate;
     try {
         _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}/_detectEvents.js.json`));
@@ -75,9 +79,19 @@ export async function before(m, { conn, participants }) {
       })
     );
     
-    const mentionsString = [realSender, ...resolvedStubParameters, ...groupAdmins.map((v) => v.id)];
+    // B9: resolver también los v.id de los admins con el mismo
+    // mecanismo: venían crudos del metadata (LID con :N) mientras el
+    // resto ya estaba resuelto a PN, y la misma persona aparecía dos
+    // veces (PN + LID) o la mención LID no resaltaba. El Set quita
+    // los duplicados que quedan tras resolver.
+    const resolvedAdmins = await Promise.all(groupAdmins.map((v) => resolveLidFromCache(v.id, conn)));
+    const mentionsString = [...new Set([realSender, ...resolvedStubParameters, ...resolvedAdmins])];
     const mentionsContentM = [realSender, ...resolvedStubParameters];
-    const fkontak2 = {'key': {'participants': '0@s.whatsapp.net','remoteJid': 'status@broadcast','fromMe': false,'id': 'Halo'},'message': {'contactMessage': {'vcard': `BEGIN:VCARD\nVERSION:3.0\nN:Sy;Bot;;;\nFN:y\nitem1.TEL;waid=${realSender.split('@')[0]}:${realSender.split('@')[0]}\nitem1.X-ABLabel:Ponsel\nEND:VCARD`}},'participant': '0@s.whatsapp.net'};
+    // B9: quitar el :N del waid de la vCard (realSender no debería
+    // traerlo porque m.sender ya viene decodificado, pero se deja
+    // a prueba de un cambio en el getter).
+    const senderNum = String(realSender || '').split('@')[0].split(':')[0];
+    const fkontak2 = {'key': {'participants': '0@s.whatsapp.net','remoteJid': 'status@broadcast','fromMe': false,'id': 'Halo'},'message': {'contactMessage': {'vcard': `BEGIN:VCARD\nVERSION:3.0\nN:Sy;Bot;;;\nFN:y\nitem1.TEL;waid=${senderNum}:${senderNum}\nitem1.X-ABLabel:Ponsel\nEND:VCARD`}},'participant': '0@s.whatsapp.net'};
 
     if (chat?.detect2) {
       switch (m.messageStubType) {
@@ -114,7 +128,10 @@ export async function before(m, { conn, participants }) {
           await safeOperation(async () => {
             const userDisplay = getUserDisplayName(resolvedStubParameters[0]);
             let txt = `${tradutor.member_remove.header}\n\n${tradutor.member_remove.group.replace('@group', groupName)}\n`;
-            const isSelfRemoval = resolvedStubParameters[0] === realSender;
+            // B9: comparar con areJidsSameUser: ambas formas pasan por
+            // resolveLidFromCache, pero si una resuelve y la otra no,
+            // una salida voluntaria se anunciaba como "expulsado por X".
+            const isSelfRemoval = areJidsSameUser(resolvedStubParameters[0], realSender);
             if (!realSender.endsWith('@g.us')) {
               if (isSelfRemoval) {
                 txt += `${tradutor.member_remove.self_removed.replace('@user', userDisplay)}`;
@@ -193,8 +210,10 @@ async function resolveLidFromCache(jid, conn) {
     console.error('[DETECT-EVENTS] Error resolviendo LID:', error);
   }
 
-  // Sin mapeo conocido se devuelve el LID tal cual (no se inventa un número).
-  return jid;
+  // Sin mapeo conocido se devuelve el LID decodificado (sin :N, para
+  // que no se cuele el sufijo en menciones ni en los displays) y no
+  // se inventa un número.
+  return conn?.decodeJid?.(jid) || jid;
 }
 
 // ===============================
@@ -204,5 +223,7 @@ function getUserDisplayName(jid) {
   if (!jid) {
     return '@undefined';
   }
-  return `@${String(jid).split('@')[0]}`;
+  // B9: quitar el :N: un stub parameter crudo (521...:5@lid) se
+  // mostraba como @521...:5.
+  return `@${String(jid).split('@')[0].split(':')[0]}`;
 }

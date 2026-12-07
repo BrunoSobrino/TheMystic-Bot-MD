@@ -1,4 +1,5 @@
 import { searchMusicList } from '../src/libraries/ytmusic.js';
+import { canonicalUserJid } from '../src/libraries/lid.js';
 import fs from 'fs';
 
 
@@ -13,13 +14,15 @@ const handler = async (m, {conn, text, usedPrefix, command}) => {
   if (!text) throw `${tradutor.texto1} \n*${usedPrefix + command} Begin you*`;
   try {
     const vids_ = {
-      from: m.sender,
+      // B8: se guarda el JID canónico; .yta/.ytv buscan por JID canónico,
+      // así la lista no se pierde si el remitente cambia de LID a PN.
+      from: canonicalUserJid(conn, m.sender),
       urls: [],
     };
     if (!global.videoList) {
       global.videoList = [];
     }
-    if (global.videoList[0]?.from == m.sender) {
+    if (global.videoList[0] && canonicalUserJid(conn, global.videoList[0].from) === canonicalUserJid(conn, m.sender)) {
       global.videoList.splice(0, global.videoList.length);
     }
     const results = { all: await searchMusicList(text, 'videos', 20) };

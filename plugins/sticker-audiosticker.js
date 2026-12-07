@@ -31,6 +31,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { addExif } from '../src/libraries/sticker.js';
 import { sendSoundSticker } from '../src/libraries/sound-sticker.js';
+import { canonicalUserJid } from '../src/libraries/lid.js';
 
 const execFileAsync = promisify(execFile);
 const MAX_SECONDS = 10; // límite oficial del formato de sticker con sonido
@@ -41,7 +42,19 @@ const MAX_INPUT_BYTES = 16 * 1024 * 1024;
 const SESSION_SECONDS = 60;
 const SILENCE_DB = -50;
 
-const sessions = new Map(); // sender -> { stickerBuffer, isAnimated, audioBuffer, audioMs, kind, expiresAt, processing, timer }
+const sessions = new Map(); // sender canónico -> { stickerBuffer, isAnimated, audioBuffer, audioMs, kind, expiresAt, processing, timer }
+// B19: la clave de sesión es el JID canónico (canonicalUserJid resuelve
+// LID->PN con la caché de Baileys). Si el mapeo se aprende entre la foto
+// y el audio, el remitente cambia de forma; al buscar se canonizan
+// también las claves ya guardadas, así la sesión guardada bajo LID se
+// encuentra cuando el usuario vuelve como PN (y viceversa).
+function resolveSessionKey(conn, sender) {
+  const key = canonicalUserJid(conn, sender);
+  for (const stored of sessions.keys()) {
+    if (canonicalUserJid(conn, stored) === key) return stored;
+  }
+  return key;
+}
 // kind: 'image' (se guardó primero la foto, se espera el audio) o 'audio'
 // (se guardó primero el audio, se espera la foto).
 
@@ -265,7 +278,7 @@ function clearSession(key) {
 }
 
 function startSession(m, conn, data, tradutor) {
-  const key = m.sender;
+  const key = resolveSessionKey(conn, m.sender);
   clearSession(key);
   const kind = data.kind || (data.stickerBuffer ? 'image' : 'audio');
   const timer = setTimeout(() => {
@@ -307,7 +320,7 @@ async function extractAudioBuffer(audioNode) {
 
 // Sesión con FOTO guardada + llega el AUDIO: se combina y se manda.
 async function consumeSession(m, conn, audioNode, tradutor) {
-  const key = m.sender;
+  const key = resolveSessionKey(conn, m.sender);
   const session = sessions.get(key);
   if (!session || !session.stickerBuffer) return false;
   if (session.processing) return true;
@@ -347,7 +360,7 @@ async function saveAudioSession(m, conn, audioNode, tradutor) {
 
 // Sesión con AUDIO guardado + llega la FOTO: se combina y se manda.
 async function consumeAudioSession(m, conn, visualNode, tradutor) {
-  const key = m.sender;
+  const key = resolveSessionKey(conn, m.sender);
   const session = sessions.get(key);
   if (!session || !session.audioBuffer) return false;
   if (session.processing) return true;
@@ -414,7 +427,7 @@ async function sendPhotoAudioOneShot(m, conn, visualNode, audioNode, tradutor) {
 const handler = async (m, { conn, text, usedPrefix, command }) => {
   const tradutor = getTradutor(m);
   const rawText = String(text || '').trim();
-  const key = m.sender;
+  const key = resolveSessionKey(conn, m.sender);
 
   if (/^(batal|cancelar|cancel)$/i.test(rawText)) {
     if (!sessions.has(key)) return conn.reply(m.chat, tradutor.texto6, m);
@@ -511,7 +524,7 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
 };
 
 handler.before = async (m, { conn }) => {
-  const session = sessions.get(m.sender);
+  const session = sessions.get(resolveSessionKey(conn, m.sender));
   // Solo las sesiones con FOTO guardada se completan con un audio suelto
   // (sin comando). Una sesión con AUDIO guardado se completa con la foto
   // usando el comando, para no combinarla con cualquier foto que se mande.

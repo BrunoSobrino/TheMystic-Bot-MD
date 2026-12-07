@@ -4,6 +4,7 @@ import fs from 'fs';
 import ytSearch from 'yt-search'; 
 import path from 'path';
 import CryptoJS from 'crypto-js';
+import { canonicalUserJid, phoneOf } from '../src/libraries/lid.js';
 
 const shazam = new Shazam();
 
@@ -17,7 +18,10 @@ const handler = async (m, { conn }) => {
   if (/audio|video/.test(mime)) {
     const media = await q.download();
     const ext = mime.split('/')[1];
-    const baseFilePath = `./src/tmp/${m.sender}`; 
+    // B19: el temporal se clavea por los dígitos del JID canónico (sin
+    // `:N`, resuelto a PN cuando se conoce el mapeo) para no crear dos
+    // prefijos por persona según la forma de m.sender en cada mensaje.
+    const baseFilePath = `./src/tmp/${phoneOf(canonicalUserJid(conn, m.sender))}`; 
     const tempPath = await getUniqueFileName(baseFilePath, ext); 
     fs.writeFileSync(tempPath, media);
 

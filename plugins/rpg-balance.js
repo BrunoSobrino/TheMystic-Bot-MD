@@ -1,4 +1,5 @@
 
+import { canonicalUserJid } from '../src/libraries/lid.js';
 
 const handler = async (m, {conn, usedPrefix}) => {
   const datas = global
@@ -9,7 +10,11 @@ const handler = async (m, {conn, usedPrefix}) => {
   let who;
   if (m.isGroup) who = (await m.mentionedJid)[0] || m.sender;
   else who = m.sender;
-  const user = global.db.data.users[who] || {};
+  // Canonizar antes del lookup: con LID sin resolver el registro (bajo el
+  // teléfono) no se encontraba y el `|| {}` tragaba el fallo mostrando 0.
+  who = canonicalUserJid(conn, who);
+  const user = global.db.data.users[who];
+  if (!user) return m.reply('Este usuario no está registrado.');
   const name = await conn.getName(who);
   m.reply(`
 ${tradutor.texto1[0]}

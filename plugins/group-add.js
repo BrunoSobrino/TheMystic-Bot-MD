@@ -1,5 +1,6 @@
 const {generateWAMessageFromContent, prepareWAMessageMedia, proto} = await import("baileys");
 import fetch from 'node-fetch';
+import {phoneOf} from '../src/libraries/lid.js';
 const {getBinaryNodeChild, getBinaryNodeChildren} = await import("baileys");
 const handler = async (m, {conn, text, participants, args}) => {
   const idioma = global.db.data.users[m.sender].language || global.defaultLenguaje 
@@ -16,12 +17,20 @@ const handler = async (m, {conn, text, participants, args}) => {
   try {
     // Identificadores conocidos de los miembros (JID, número y LID): en grupos
     // con LID el id del participante puede ser el LID y no el número.
-    const _participantIds = new Set((participants || []).flatMap((p) => [p.id, p.phoneNumber, p.lid].filter(Boolean)));
+    // M22 (LID): un participante solo-LID (sin phoneNumber) no se veía en
+    // el set y se intentaba añadirlo de nuevo (403 / invitación duplicada).
+    // Comparar por NÚMERO: se resuelve cada id con conn.resolveUser
+    // (LID->teléfono) y se guardan los dígitos de todas las formas.
+    const _participantNumbers = new Set((participants || []).flatMap((p) => {
+      const ids = [p.id, p.phoneNumber, p.lid].filter(Boolean);
+      const resolved = ids.map((id) => conn.resolveUser?.(id)?.jid).filter(Boolean);
+      return [...ids, ...resolved].map((j) => phoneOf(j));
+    }));
     const numbers = text.split(',').map((v) => v.replace(/[^0-9]/g, '')).filter((v) => v.length > 4 && v.length < 20);
-    const alreadyInGroup = numbers.filter((v) => _participantIds.has(v + '@s.whatsapp.net'));
+    const alreadyInGroup = numbers.filter((v) => _participantNumbers.has(v));
     const users = (await Promise.all(
         numbers
-            .filter((v) => !_participantIds.has(v + '@s.whatsapp.net'))
+            .filter((v) => !_participantNumbers.has(v))
             .map(async (v) => [v, await conn.onWhatsApp(v + '@s.whatsapp.net')]))).filter((v) => v[1][0]?.exists).map((v) => v[0] + '@c.us');
     // Si todos los números ya están en el grupo, avisar en vez de intentar añadirlos.
     if (users.length === 0 && alreadyInGroup.length > 0) {

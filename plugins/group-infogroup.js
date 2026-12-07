@@ -7,7 +7,7 @@ const handler = async (m, {conn, participants, groupMetadata}) => {
   const pp = await conn.profilePictureUrl(m.chat, 'image') || imagen1 ||'./src/avatar_contact.png';
   const {antiToxic, antiTraba, antidelete, antiviewonce, isBanned, welcome, detect, detect2, sWelcome, sBye, sPromote, sDemote, antiLink, antiLink2, modohorny, autosticker, modoadmin, audios, delete: del} = global.db.data.chats[m.chat];
   const groupAdmins = participants.filter((p) => p.admin);
-  const listAdmin = groupAdmins.map((v, i) => `${i + 1}. @${v.id.split('@')[0]}`).join('\n');
+  const listAdmin = groupAdmins.map((v, i) => `${i + 1}. @${v.id.split('@')[0].split(':')[0]}`).join('\n');
   const owner = groupMetadata.ownerJid || groupMetadata.owner
   const text = `${tradutor.texto1[0]}\n
   ${tradutor.texto1[1]}* 
@@ -24,7 +24,7 @@ ${tradutor.texto1[4]}
 ${participants.length} ${tradutor.texto1[5]} 
 
 ${tradutor.texto1[6]}  
-@${owner.split('@')[0]}
+@${owner.split('@')[0].split(':')[0]}
 
 ${tradutor.texto1[7]}  
 ${listAdmin}

@@ -1,6 +1,12 @@
 import fs from 'fs'
 import yts from 'yt-search'
 import { searchMusic, getAudioBuffer, tagAudioMp3 } from '../src/libraries/ytmusic.js'
+import { canonicalUserJid } from '../src/libraries/lid.js'
+
+// B8: la lista se guarda con `from: m.sender` en .playlist; si el mapeo
+// LID se aprende entre la búsqueda y el `.yta N`, el remitente cambia
+// de forma (LID -> PN). Comparar por JID canónico en ambos lados.
+const findMyList = (conn, sender) => (global.videoList || []).find((item) => canonicalUserJid(conn, item.from) === canonicalUserJid(conn, sender))
 
 let limit = 50
 
@@ -26,7 +32,7 @@ const handler = async (m, { text, conn, args, usedPrefix, command }) => {
     const index = parseInt(args[0]) - 1
     if (!isNaN(index) && index >= 0) {
       if (Array.isArray(global.videoList) && global.videoList.length > 0) {
-        const matchingItem = global.videoList.find((item) => item.from === m.sender)
+        const matchingItem = findMyList(conn, m.sender)
         if (matchingItem) {
           if (index < matchingItem.urls.length) {
             videoId = extractVideoId(matchingItem.urls[index])
