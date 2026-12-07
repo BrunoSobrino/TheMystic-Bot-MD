@@ -1,6 +1,8 @@
+import fs from 'fs';
 import translate from '@vitalets/google-translate-api';
 import axios from 'axios';
 import fetch from 'node-fetch';
+import { simsimiChat } from '../src/libraries/simsimi.js';
 
 const handler = async (m, {conn, text, command, args, usedPrefix}) => {
   const datas = global
@@ -24,9 +26,9 @@ export default handler;
 async function simitalk(ask, apikeyyy = "iJ6FxuA9vxlvz5cKQCt3", language = "es", tradutor) {
     if (!ask) return { status: false, resultado: { msg: (tradutor || {}).texto4 }};
     try {
-        const response11 = await chatsimsimi(ask, language);
-        if (response11.message == 'indefinida' || response11.message == '' || !response11.message) response11 = XD // Se usa "XD" para causar error y usar otra opción.  
-        return { status: true, resultado: { simsimi: response11.message }};        
+        let texto = await simsimiChat(ask, language);
+        if (!texto || texto == 'indefinida') texto = XD // Se usa "XD" para causar error y usar otra opción.
+        return { status: true, resultado: { simsimi: texto }};
     } catch (error1) {  
     try {
         const response1 = await axios.get(`${global.BASE_API_DELIRIUS}/tools/simi?text=${encodeURIComponent(ask)}`);
@@ -43,27 +45,3 @@ async function simitalk(ask, apikeyyy = "iJ6FxuA9vxlvz5cKQCt3", language = "es",
     }
 }}
 
-async function chatsimsimi(ask, language) {
-    try {
-        const response = await axios.post(
-        'https://simi.anbuinfosec.live/api/chat',
-        {
-            'ask': ask,
-            'lc': language
-        },
-        {
-            headers: {
-            'sec-ch-ua-platform': '"Android"',
-            'Referer': 'https://simi.anbuinfosec.live/',
-            'User-Agent': 'Mozilla/5.0 (Linux; Android 6.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Mobile Safari/537.36',
-            'sec-ch-ua': '"Chromium";v="136", "Google Chrome";v="136", "Not.A/Brand";v="99"',
-            'Content-Type': 'application/json',
-            'sec-ch-ua-mobile': '?1'
-            }
-        }
-        );
-        return response.data;
-    } catch (error) {
-        return { success: false, message: 'An error occurred.', author: 'https://facebook.com/anbuinfosec' };
-    }
-}
