@@ -50,6 +50,8 @@ let handler = async (m, { conn, args, text, usedPrefix, command }) => {
 
 handler.help = ['play', 'play2'];
 handler.tags = ['downloader'];
+// Fase 3: con el interruptor global activado (.limit on), cada uso cuesta 1 💎.
+handler.limit = 1;
 handler.command = /^(play|play2)$/i;
 
 export default handler;

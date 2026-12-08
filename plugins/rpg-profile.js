@@ -2,10 +2,14 @@ import {createHash} from 'crypto';
 import PhoneNumber from 'awesome-phonenumber';
 import fetch from 'node-fetch';
 import { canonicalUserJid, phoneOf } from '../src/libraries/lid.js';
+import { xpRange } from '../src/libraries/levelling.js';
 
 const handler = async (m, {conn, usedPrefix, participants, isPrems}) => {
  const datas = global
- const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
+ // Idioma del registro canónico: con LID frío `users[m.sender]` no
+ // existe y leer `.language` rompería el comando antes del lookup
+ // canónico de abajo. `?.` cae al idioma por defecto si no hay registro.
+ const idioma = datas.db.data.users[canonicalUserJid(conn, m.sender)]?.language || global.defaultLenguaje
  const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
  const tradutor = _translate.plugins.rpg_perfil
  let texto = await m.mentionedJid
@@ -16,9 +20,13 @@ const handler = async (m, {conn, usedPrefix, participants, isPrems}) => {
  if (!(who in global.db.data.users)) throw tradutor.texto1;
  try {
  const pp = await conn.profilePictureUrl(who, 'image').catch(_ => 'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_960_720.png?q=60');
- const {name, limit, lastclaim, registered, regTime, age, premiumTime} = global.db.data.users[who];
+ const {name, limit, lastclaim, registered, regTime, age, premiumTime, level, exp, role, money, bank, health, potion} = global.db.data.users[who];
  const username = await conn.getName(who);
  const prem = global.prems.includes(phoneOf(who));
+ // Progreso de EXP en este nivel (Fase 1): `xpRange` da el mínimo y el
+ // máximo del nivel; `exp - min` es el progreso y `max - exp` lo que
+ // falta para el siguiente nivel.
+ const { min, xp: xpNeeded, max } = xpRange(level || 0, global.multiplier);
  // El SN se calcula sobre los dígitos canónicos, igual que en
  // .verificar/.myns, para que no cambie con la forma del JID (M13).
  const sn = createHash('md5').update(phoneOf(who)).digest('hex');
@@ -26,8 +34,15 @@ const handler = async (m, {conn, usedPrefix, participants, isPrems}) => {
 —◉ ${tradutor.texto2[1]} ${PhoneNumber('+' + phoneOf(who)).getNumber('international')}
 —◉ ${tradutor.texto2[2]} wa.me/${phoneOf(who)} ${registered ? tradutor.texto2[7] + age + tradutor.texto2[8] : ''}
 —◉ ${tradutor.texto2[3]} ${limit} ${tradutor.texto2[9]}
+—◉ ${tradutor.texto2[12]} ${level}
+—◉ ${tradutor.texto2[13]} ${exp - min}/${xpNeeded} (${tradutor.texto2[19]} ${max - exp})
+—◉ ${tradutor.texto2[14]} ${role}
+—◉ ${tradutor.texto2[15]} ${money}
+—◉ ${tradutor.texto2[16]} ${bank}
+—◉ ${tradutor.texto2[17]} ${health}
+—◉ ${tradutor.texto2[18]} ${potion}
 —◉ ${tradutor.texto2[4]} ${registered ? tradutor.texto2[10] : tradutor.texto2[11]}
-—◉ ${tradutor.texto2[5]} ${premiumTime > 0 ? '𝚂𝙸' : (isPrems ? tradutor.texto2[10] : tradutor.texto2[11]) || ''}
+—◉ ${tradutor.texto2[5]} ${premiumTime > Date.now() ? '𝚂𝙸' : (isPrems ? tradutor.texto2[10] : tradutor.texto2[11]) || ''}
 —◉ ${tradutor.texto2[6]}  
 ${sn}`;
     conn.sendMessage(m.chat, {image: {url: pp}, caption: str}, {quoted: m});

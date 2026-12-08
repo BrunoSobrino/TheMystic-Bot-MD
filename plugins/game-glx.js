@@ -13,6 +13,7 @@
 import fs from 'fs'
 import { generateWAMessageFromContent, prepareWAMessageMedia } from 'baileys'
 import { supportsButtons } from '../src/libraries/device-detect.js'
+import { canonicalUserJid } from '../src/libraries/lid.js'
 
 // Número limpio para mostrar: quita el dominio y el sufijo LID (:5).
 // Sin esto, un JID LID (5219833079450:5@lid) se muestra como @5219833079450:5.
@@ -420,6 +421,25 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
     // la clave estable para el archivo, la lista y las posiciones.
     const myJid = canonJid(conn, m.sender);
     const myNum = num(myJid);
+
+    // Puente Fase 2 (gremio): cada acción GLX que da recompensa acredita
+    // también +50 EXP y +50 mysticcoins al usuario global. El usuario
+    // global se busca por clave canónica (lid.js, con el mapeo LID→PN
+    // persistido); si no hay registro global, la acción GLX sigue igual
+    // y no se acredita nada. Solo se puentean minar, vender y ganar un
+    // ataque: comprar naves, viajar, registrarse o subir de nivel GLX no
+    // acreditan nada global (el nivel GLX se revisa en cada uso de .glx
+    // y puentearlo farmearía con solo invocar el comando).
+    const puenteGremio = () => {
+      try {
+        const u = global.db.data.users[canonicalUserJid(conn, m.sender)];
+        if (!u) return false;
+        u.exp = (u.exp || 0) + 50;
+        u.money = (u.money || 0) + 50;
+        return true;
+      } catch { return false; }
+    };
+    const lineaPuente = (ok) => ok ? '\n\n🌐 +50 EXP · +50 mysticcoins (gremio)' : '';
 
     // Lectura del juego: el jugador desde su JSON y el mundo desde planetas.json
     let data = cargarJugador(myJid)
@@ -1115,9 +1135,10 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                 data.perfil.xp += numeroAleatorio // Adicionando um valor aleatorio de Xp no novel do usuario 
                 data.perfil.poder += gerarPoder // Adicionando um novo valor de poder gerado para o usuario
                 data.perfil.poder += db.itens.mineracao[item].poder // Bonus de poder por mineração
+                const puente = puenteGremio() // Puente Fase 2: +50 EXP y +50 mysticcoins al usuario global.
 
                 conn.sendMessage(id, {
-                    text: `${tradutor.texto75[0]}${tempoedit}${tradutor.texto75[1]}${db.itens.mineracao[item].quantidadeMinerado}${tradutor.texto75[2]}${item}${tradutor.texto75[3]}${numeroAleatorio}${tradutor.texto75[4]}${data.perfil.poder}${tradutor.texto75[5]}${db.itens.mineracao[item].poder}${tradutor.texto75[6]}${item}${tradutor.texto75[7]}${data.perfil.bolsa.itens[item]}${tradutor.texto75[8]}${usedPrefix}${tradutor.texto75[9]}`, edit: messageId.key
+                    text: `${tradutor.texto75[0]}${tempoedit}${tradutor.texto75[1]}${db.itens.mineracao[item].quantidadeMinerado}${tradutor.texto75[2]}${item}${tradutor.texto75[3]}${numeroAleatorio}${tradutor.texto75[4]}${data.perfil.poder}${tradutor.texto75[5]}${db.itens.mineracao[item].poder}${tradutor.texto75[6]}${item}${tradutor.texto75[7]}${data.perfil.bolsa.itens[item]}${tradutor.texto75[8]}${usedPrefix}${tradutor.texto75[9]}${lineaPuente(puente)}`, edit: messageId.key
                 })
 
                 await guardarJugador(myJid, data)
@@ -1146,8 +1167,9 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
 
             data.perfil.xp += numeroAleatorio
             data.perfil.poder += gerarPoder * argumento2
+            const puente = puenteGremio() // Puente Fase 2: +50 EXP y +50 mysticcoins al usuario global.
 
-            enviarButton2(m.sender, `${tradutor.texto78[0]}${argumento2}${tradutor.texto78[1]}${argumento1}${tradutor.texto78[2]}${valorFormatado(db.itens.mineracao[argumento1].valorVenda)}${tradutor.texto78[3]}${valorFormatado(valorDeVenda)}${tradutor.texto78[4]}${numeroAleatorio}${tradutor.texto78[5]}${data.perfil.poder}${tradutor.texto78[6]}${usedPrefix}${tradutor.texto78[7]}`, "./src/assets/glx/transacao.jpg")
+            enviarButton2(m.sender, `${tradutor.texto78[0]}${argumento2}${tradutor.texto78[1]}${argumento1}${tradutor.texto78[2]}${valorFormatado(db.itens.mineracao[argumento1].valorVenda)}${tradutor.texto78[3]}${valorFormatado(valorDeVenda)}${tradutor.texto78[4]}${numeroAleatorio}${tradutor.texto78[5]}${data.perfil.poder}${tradutor.texto78[6]}${usedPrefix}${tradutor.texto78[7]}${lineaPuente(puente)}`, "./src/assets/glx/transacao.jpg")
         }
 
         async function verificacaoXp() {
@@ -1430,10 +1452,11 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                         // ATACANTE
                         data.perfil.xp += xpAleatorio // Por atacar e vencer o atacante ganhar xp
                         data.perfil.carteira.saldo += valorDeDesconto
+                        const puente = puenteGremio() // Puente Fase 2: +50 EXP y +50 mysticcoins al usuario global.
 
                         // Mensagem que sera enviada, para quem fez o ataque, informando o que aconteceu na batalha
                         conn.sendMessage(id, {
-                            text: `${tradutor.texto90[0]}${number}${tradutor.texto90[1]}${data.perfil.ataque.forcaAtaque.ataque}${tradutor.texto90[2]}${xpAleatorio}${tradutor.texto90[3]}${data.perfil.xp}${tradutor.texto90[4]}${valorFormatado(valorDeDesconto)}${tradutor.texto90[5]}`, mentions: [db.user_cadastrado.username[i].id]
+                            text: `${tradutor.texto90[0]}${number}${tradutor.texto90[1]}${data.perfil.ataque.forcaAtaque.ataque}${tradutor.texto90[2]}${xpAleatorio}${tradutor.texto90[3]}${data.perfil.xp}${tradutor.texto90[4]}${valorFormatado(valorDeDesconto)}${tradutor.texto90[5]}${lineaPuente(puente)}`, mentions: [db.user_cadastrado.username[i].id]
                         })
 
                         // Envia uma mensagem avisando quem sofreu o ataque de suas perdas.

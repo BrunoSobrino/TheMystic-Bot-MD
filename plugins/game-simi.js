@@ -3,10 +3,12 @@ import translate from '@vitalets/google-translate-api';
 import axios from 'axios';
 import fetch from 'node-fetch';
 import { simsimiChat } from '../src/libraries/simsimi.js';
+import { canonicalUserJid } from '../src/libraries/lid.js';
+import { grantTextGameReward } from '../src/libraries/gameReward.js';
 
 const handler = async (m, {conn, text, command, args, usedPrefix}) => {
   const datas = global
-  const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
+  const idioma = datas.db.data.users[canonicalUserJid(conn, m.sender)]?.language || global.defaultLenguaje
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.plugins.fun_simi
   
@@ -14,6 +16,8 @@ const handler = async (m, {conn, text, command, args, usedPrefix}) => {
   try {
       const resSimi = await simitalk(text, undefined, undefined, tradutor);
       conn.sendMessage(m.chat, { text: resSimi.resultado.simsimi }, { quoted: m });
+      // Fase 2: jugar da +10 mysticcoins (con cooldown de 60 s por usuario).
+      grantTextGameReward(conn, m.sender);
   } catch {
       throw tradutor.texto2;
   }

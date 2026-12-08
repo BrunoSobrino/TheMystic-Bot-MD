@@ -1,4 +1,5 @@
 
+import fs from 'fs';
 
 // Número limpio para mostrar y comparar: quita el dominio y el sufijo LID (:5).
 // Sin esto, un JID LID (5219833079450:5@lid) se muestra como @5219833079450:5
@@ -53,7 +54,10 @@ ${tradutor.texto5[7]}`;
           this.sendMessage(m.chat, {text: textnull}, {quoted: m}, {mentions: this.parseMention(textnull)});
           db.data.users[win == room.p ? room.p : room.p2].exp += room.poin;
           db.data.users[win == room.p ? room.p : room.p2].exp += room.poin_bot;
-          db.data.users[win == room.p ? room.p2 : room.p].exp -= room.poin_lose;
+          // `poin_lose` ya es negativo (-100): se SUMA como en la rama
+          // normal. Con `-=` el timeout PREMIABA con +100 EXP al que
+          // no jugó en vez de restarle.
+          db.data.users[win == room.p ? room.p2 : room.p].exp += room.poin_lose;
         }
         delete this.suit[room.id];
         return !0;

@@ -1,4 +1,5 @@
 
+import fs from 'fs';
 
 const handler = async (m, {conn, isPrems}) => {
   const datas = global
@@ -10,6 +11,7 @@ const handler = async (m, {conn, isPrems}) => {
   const time = global.db.data.users[m.sender].lastmiming + 600000;
   if (new Date - global.db.data.users[m.sender].lastmiming < 600000) throw `${tradutor.texto1[0]} ${msToTime(time - new Date())} ${tradutor.texto1[1]}`;
   m.reply(`${tradutor.texto2} ${hasil} 𝚇𝙿*`);
+  global.db.data.users[m.sender].exp += hasil;
   global.db.data.users[m.sender].lastmiming = new Date * 1;
 };
 handler.help = ['minar'];

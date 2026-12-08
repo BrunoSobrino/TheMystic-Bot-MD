@@ -1,5 +1,5 @@
 import {join} from 'path';
-import {promises} from 'fs';
+import fs, {promises} from 'fs';
 
 
 const handler = async (m, {conn, args, usedPrefix, __dirname}) => {
@@ -32,7 +32,9 @@ ${tradutor.texto2[5]} `, m);
 *» AYUDA TRANSFIRIENDO:*
 *${usedPrefix}transfer potion ${count - user.potion}* @${conn.getName(m.sender)}`]], m)*/
   user.potion -= count * 1; // 1 potion = count (1)
-  user.health += heal * count;
+  // Tope en 100: antes la salud podía quedar por encima del máximo
+  // (p. ej. 95 + 40 = 135).
+  user.health = Math.min(100, user.health + heal * count);
   conn.reply(m.chat, `${tradutor.texto3[0]} ${count} ${tradutor.texto3[1]} ${user.health} ${tradutor.texto3[2]}`, m);
 };
 /* conn.sendButton(m.chat, `*━┈━《 ✅ 𝚂𝙰𝙻𝚄𝙳 𝙲𝙾𝙼𝙿𝙻𝙴𝚃𝙰 》━┈━*`, `𝙴𝚇𝙸𝚃𝙾𝚂𝙰𝙼𝙴𝙽𝚃𝙴 𝚄𝚂𝙾 ${count} 𝙳𝙴 𝙿𝙾𝙲𝙸𝙾𝙽 🥤 𝙿𝙰𝚁𝙰 𝚁𝙴𝙲𝚄𝙿𝙴𝚁𝙰𝚁 𝚂𝚄 𝚂𝙰𝙻𝚄𝙳\n\𝚗𝚂𝙰𝙻𝚄𝙳 » ${user.health} ❤️`, imgr + 'SALUD COMPLETADA', [

@@ -1,4 +1,5 @@
 import {createHash} from 'crypto';
+import fs from 'fs';
 import { canonicalUserJid, phoneOf } from '../src/libraries/lid.js';
 
 

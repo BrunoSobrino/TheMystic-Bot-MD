@@ -332,6 +332,16 @@ export async function handler(chatUpdate) {
       try { bumpMissionCounter(global.db.data.users[senderJid], 'missionsMsg'); } catch {}
     }
 
+    // Fase 3: interruptor GLOBAL del cobro de límite (.limit on/off, solo
+    // owner; default false). Vive en settings[bot].limitEnabled (DB, se
+    // rellena desde `setttings` en constants.js) y se lee con botSetting,
+    // como el resto de ajustes del bot. Con el interruptor apagado nada
+    // cobra (como hoy); encendido, los comandos con `handler.limit`
+    // descuentan 1 💎 por uso. La única exención es owner/rowner
+    // (isOwner ya incluye a isROwner): los premium SÍ pagan.
+    let limitEnabled = false;
+    try { limitEnabled = botSetting(this, 'limitEnabled') === true; } catch {}
+
     let usedPrefix;
     const _user = global.db.data && global.db.data.users && global.db.data.users[senderJid];
     //const groupMetadata = m.isGroup ? { ...(conn.chats[m.chat]?.metadata || await this.groupMetadata(m.chat).catch(_ => null) || {}), ...(((conn.chats[m.chat]?.metadata || await this.groupMetadata(m.chat).catch(_ => null) || {}).participants) && { participants: ((conn.chats[m.chat]?.metadata || await this.groupMetadata(m.chat).catch(_ => null) || {}).participants || []).map(p => ({ ...p, id: p.jid, jid: p.jid, lid: p.lid })) }) } : {};

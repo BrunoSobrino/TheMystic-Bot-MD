@@ -1,4 +1,5 @@
 import { sameUserJid, phoneOf } from '../src/libraries/lid.js';
+import fs from 'fs';
 
 const handler = async (m, { conn, args, participants }) => {
  const idioma = global.db.data.users[m.sender]?.language || global.defaultLenguaje;
@@ -25,7 +26,9 @@ const handler = async (m, { conn, args, participants }) => {
    if (prev) {
      prev.exp += row.exp;
      prev.limit += row.limit;
-     prev.level += row.level;
+     // El nivel NO se suma: dos registros del mismo usuario (PN + LID)
+     // son el mismo nivel visto dos veces; se toma el máximo.
+     prev.level = Math.max(prev.level, row.level);
      // Preferir la forma teléfono para mostrar/mencionar.
      if (prev.jid.endsWith('@lid') && row.jid.endsWith('@s.whatsapp.net')) prev.jid = row.jid;
    } else {
