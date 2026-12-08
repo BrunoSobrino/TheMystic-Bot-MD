@@ -3507,7 +3507,7 @@
     "║🛒 ITEMS IN THE VAULT",
     "║┈┈┈┈┈┈┈┈┈┈┈┈┈",
     "Diamonds* 💎",
-    "Tokens* 🪙",
+    "Potions* 🥤",
     "MysticCoins* 👾",
     "Exp* ⚡",
     "╚═════════════════⬣"
@@ -3716,6 +3716,8 @@
   },
   "rpg_shop": {
    "texto8": "⚠️ Heads up: you could already level up with .levelup, and this sale drops you below it. Earn the EXP back to level up.",
+   "texto9": "▢ *EXP Boost ⚡ ×2 (1 h)*",
+   "texto10": "⚡ EXP Boost ×2 (1 h)",
    "texto1": [
     "┌─「 *PAYMENT NOTE* 」",
     "‣ *Nominal Purchase*",
@@ -3729,7 +3731,7 @@
     "▢ *Potion 🧪*",
     "▢ *Diamond 💎*",
     "└──────────────",
-    "Use: .buy potion <amount> · .buy <amount> · .buy limit <amount> · .buyall"
+    "Use: .buy potion <amount> · .buy <amount> · .buy limit <amount> · .buy boost <amount> · .buyall"
    ],
    "texto5": "🧪 Potion",
    "texto6": "❎ You don't have enough *mysticcoins* to buy",

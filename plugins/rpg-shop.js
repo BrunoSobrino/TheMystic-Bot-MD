@@ -1,7 +1,13 @@
 import { canonicalUserJid } from '../src/libraries/lid.js';
+import { shopDiscountPct, shopPrice, activateExpBoost } from '../src/libraries/guild.js';
 
 const xpperlimit = 350;
-const potionPrice = 100; // mysticcoins por poción
+const potionPrice = 100; // mysticcoins por poción (precio base, sin descuento de rango)
+// Fase 5: impulso de EXP ×2 durante 1 hora por compra (precio base,
+// sin descuento de rango; cada compra suma otra hora si ya hay uno
+// activo). 500 mysticcoins ≈ 2-3 aventuras: caro para regalar, barato
+// para quien quiere subir de nivel rápido sin esperar.
+const boostPrice = 500;
 const handler = async (m, {conn, command, args}) => {
   // Fase 4: precio con descuento de rango; sombrea el precio base
   // para que mostrarTienda y la compra usen el descuento sin tocar
@@ -16,7 +22,16 @@ const handler = async (m, {conn, command, args}) => {
   const tradutor = _translate.plugins.rpg_shop
 
   // Lista de la tienda: sin argumentos o con un ítem que no existe.
-  const mostrarTienda = () => conn.reply(m.chat, `${tradutor.texto4[0]}\n${tradutor.texto4[1]}: ${potionPrice} mysticcoins\n${tradutor.texto4[2]}: ${xpperlimit} XP\n${tradutor.texto4[3]}\n${tradutor.texto4[4]}`, m);
+  // Fase 5: descuento de rango en la tienda (src/libraries/guild.js):
+  // el precio de la poción ya trae el descuento (sombra de Fase 4
+  // arriba); el impulso se descuenta aquí. Solo afecta a lo que se
+  // vende con mysticcoins (pociones e impulso); el cambio EXP -> 💎
+  // no lleva descuento.
+  const discount = shopDiscountPct(user.level || 0);
+  const boostFinal = shopPrice(boostPrice, user.level || 0);
+  const discountTag = discount > 0 ? ` (-${discount}%)` : '';
+
+  const mostrarTienda = () => conn.reply(m.chat, `${tradutor.texto4[0]}\n${tradutor.texto4[1]}: ${potionPrice} mysticcoins${discountTag}\n${tradutor.texto9}: ${boostFinal} mysticcoins${discountTag}\n${tradutor.texto4[2]}: ${xpperlimit} XP\n${tradutor.texto4[3]}\n${tradutor.texto4[4]}`, m);
 
   // Compra de diamantes con EXP (comportamiento original, sin tocar):
   // `.buy <cantidad>`, `.buy limit <cantidad>`, `.buyall` y `.buy<N>`.
@@ -42,7 +57,8 @@ ${tradutor.texto1[3]}`, m);
   const item = String(args[0] || '').toLowerCase();
   if (!item) return mostrarTienda();
 
-  // Pociones con mysticcoins: `.buy potion [cantidad]`.
+  // Pociones con mysticcoins: `.buy potion [cantidad]`. Se cobra el
+  // precio con descuento de rango (Fase 4), no el precio base.
   if (['potion', 'pocion', 'poción', 'pociones', 'potions'].includes(item)) {
     let count = parseInt(args[1]) || 1;
     count = Math.max(1, count);
@@ -56,6 +72,25 @@ ${tradutor.texto1[1]} : + ${count} ${tradutor.texto5}
 ${tradutor.texto1[2]} -${total} mysticcoins
 ${tradutor.texto1[3]}`, m);
     } else conn.reply(m.chat, `${tradutor.texto6} *${count}* ${tradutor.texto5}. ${tradutor.texto7} *${total - user.money}* mysticcoins.`, m);
+    return;
+  }
+
+  // Impulso de EXP con mysticcoins: `.buy boost [cantidad]`. Cada
+  // compra suma 1 hora de EXP ×2 (Fase 5, src/libraries/guild.js).
+  // Se cobra el precio con descuento de rango, como las pociones.
+  if (['boost', 'impulso', 'expboost', 'boostexp', 'boostxp'].includes(item)) {
+    let count = parseInt(args[1]) || 1;
+    count = Math.max(1, count);
+    const total = boostFinal * count;
+    if (user.money >= total) {
+      user.money -= total;
+      for (let i = 0; i < count; i++) activateExpBoost(user);
+      conn.reply(m.chat, `
+${tradutor.texto1[0]}
+${tradutor.texto1[1]} : + ${count} ${tradutor.texto10}
+${tradutor.texto1[2]} -${total} mysticcoins
+${tradutor.texto1[3]}`, m);
+    } else conn.reply(m.chat, `${tradutor.texto6} *${count}* ${tradutor.texto10}. ${tradutor.texto7} *${total - user.money}* mysticcoins.`, m);
     return;
   }
 
@@ -96,7 +131,6 @@ function avisoSubida(user, count, tradutor) {
 // Fase 4: descuento de rango en la tienda (src/libraries/guild.js).
 // Solo afecta a las pociones (mysticcoins); el cambio EXP -> 💎 no
 // lleva descuento. precioPocion es null-safe (user puede no existir).
-import { shopPrice } from '../src/libraries/guild.js';
 function precioPocion(user) {
   return shopPrice(potionPrice, (user?.level || 0));
 }

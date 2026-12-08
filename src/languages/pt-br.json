@@ -3521,7 +3521,7 @@
     "║🛒 VOCÊ GANHOU UM BAÚ",
     "║┈┈┈┈┈┈┈┈┈┈┈┈┈",
     "Diamantes* 💎",
-    "Tokens* 🪙",
+    "Poções* 🥤",
     "MysticCoins* 👾",
     "Exp* ⚡",
     "╚═════════════════⬣"
@@ -3730,6 +3730,8 @@
   },
   "rpg_shop": {
    "texto8": "⚠️ Aviso: você já podia subir de nível com .levelup e esta venda te deixa abaixo do necessário. Junte EXP de novo para subir.",
+   "texto9": "▢ *Impulso de EXP ⚡ ×2 (1 h)*",
+   "texto10": "⚡ Impulso de EXP ×2 (1 h)",
    "texto1": [
     "┌─「 *COMPROVANTE DE PAGAMENTO* 」",
     "‣ *Compra nominal*",
@@ -3743,7 +3745,7 @@
     "▢ *Poção 🧪*",
     "▢ *Diamante 💎*",
     "└──────────────",
-    "Use: .buy potion <quantidade> · .buy <quantidade> · .buy limit <quantidade> · .buyall"
+    "Use: .buy potion <quantidade> · .buy <quantidade> · .buy limit <quantidade> · .buy boost <quantidade> · .buyall"
    ],
    "texto5": "🧪 Poção",
    "texto6": "❎ Você não tem *mysticcoins* suficientes para comprar",

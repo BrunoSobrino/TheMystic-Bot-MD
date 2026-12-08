@@ -12,6 +12,9 @@ import chalk from 'chalk';
 import mddd5 from 'md5';
 import ws from 'ws';
 import { chats, setttings, dick, gameGalaxy, akiSettings } from "./constants.js";
+// Fase 5: regen de salud e impulso de EXP (import aparte, lejos de
+// la línea de Fase 4, para que el merge no solape los imports).
+import { regenHealth, expBoostMultiplier } from './src/libraries/guild.js';
 let mconn;
 
 /**
@@ -182,6 +185,13 @@ export async function handler(chatUpdate) {
       // flags que podían contradecirse: `.daily`/`.mine2` leen
       // `user.premium` y el handler/`isPrems` leía `premiumTime`.
       user.premium = (user.premiumTime || 0) > Date.now();
+      // Fase 5: regeneración pasiva de salud (+10/hora, tope 100).
+      // Corre en cada mensaje, así `.heal` y `.adventure` ya leen la
+      // salud regenerada sin tocar esos plugins. La primera vez solo
+      // inicializa el reloj (sin regen retroactivo) para no curar de
+      // golpe a usuarios viejos. A prueba de fallos: nunca rompe el
+      // handler si el registro viene raro.
+      try { regenHealth(user); } catch {}
       }
       if (typeof global.db.data.users[senderJid].akinator !== 'object' || global.db.data.users[senderJid].akinator === null) {
         global.db.data.users[senderJid].akinator = {};
@@ -699,7 +709,10 @@ ${tradutor.texto1[1]} ${messageNumber}/3
     let user; const stats = global.db.data.stats;
     if (m) {
       if (senderJid && (user = global.db.data.users[senderJid])) {
-        user.exp += m.exp;
+        // Fase 5: impulso de EXP (comprado en la tienda, ×2 durante
+        // 1 h). Se aplica al EXP total del mensaje (por mensaje + por
+        // comando); sin impulso el multiplicador es 1 y nada cambia.
+        user.exp += Math.round((m.exp || 0) * expBoostMultiplier(user));
         user.limit -= m.limit * 1;
         // Fase 1: aviso "ya puedes subir" (una sola vez por nivel
         // alcanzable). El nivel solo sube con `.levelup` manual; sin

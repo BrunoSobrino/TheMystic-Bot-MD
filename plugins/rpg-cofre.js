@@ -1,30 +1,42 @@
 
+import { canonicalUserJid } from '../src/libraries/lid.js';
+
 const handler = async (m, {isPrems, conn}) => {
   const datas = global
-  const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
+  // Clave canónica (LID -> teléfono): con LID frío `users[m.sender]`
+  // no existe y leer `.language` rompería el comando antes del resto.
+  // `?.` cae al idioma por defecto si no hay registro.
+  const who = canonicalUserJid(conn, m.sender);
+  const idioma = datas.db.data.users[who]?.language || global.defaultLenguaje
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.plugins.rpg_cofre
 
-  const time = global.db.data.users[m.sender].lastcofre + 86400000; // 36000000 10 Horas //86400000 24 Horas
-  if (new Date - global.db.data.users[m.sender].lastcofre < 86400000) throw `${tradutor.texto1[0]} *${msToTime(time - new Date())}* ${tradutor.texto1[1]}`;
+  const time = global.db.data.users[who].lastcofre + 86400000; // 36000000 10 Horas //86400000 24 Horas
+  if (new Date - global.db.data.users[who].lastcofre < 86400000) throw `${tradutor.texto1[0]} *${msToTime(time - new Date())}* ${tradutor.texto1[1]}`;
 
   const img = 'https://img.freepik.com/vector-gratis/cofre-monedas-oro-piedras-preciosas-cristales-trofeo_107791-7769.jpg?w=2000';
   const dia = Math.floor(Math.random() * 30);
-  const tok = Math.floor(Math.random() * 10);
+  // Fase 5: el cofre ya no da `joincount` (0-9): nadie lo consume
+  // (solo se acumula; se puede vender con `.vender`, pero un cofre
+  // diario de nivel 5 merece algo con valor directo). En su lugar da
+  // 2-5 pociones: curan al instante lo que la regen tardaría horas.
+  // El campo `joincount` sigue en la DB (no se borra) y `.adventure`
+  // lo sigue dando; el stock existente se puede vender con `.vender`.
+  const pot = Math.floor(Math.random() * 4) + 2;
   const mystic = Math.floor(Math.random() * 4000);
   const expp = Math.floor(Math.random() * 5000);
 
-  global.db.data.users[m.sender].limit += dia;
-  global.db.data.users[m.sender].money += mystic;
-  global.db.data.users[m.sender].joincount += tok;
-  global.db.data.users[m.sender].exp += expp;
+  global.db.data.users[who].limit += dia;
+  global.db.data.users[who].money += mystic;
+  global.db.data.users[who].potion += pot;
+  global.db.data.users[who].exp += expp;
 
   const texto = `
 ${tradutor.texto2[0]}
 ${tradutor.texto2[1]}
 ${tradutor.texto2[2]}
 ║➢ *${dia} ${tradutor.texto2[3]}
-║➢ *${tok} ${tradutor.texto2[4]}
+║➢ *${pot} ${tradutor.texto2[4]}
 ║➢ *${mystic} ${tradutor.texto2[5]}
 ║➢ *${expp} ${tradutor.texto2[6]}
 ${tradutor.texto2[7]}`;
@@ -46,7 +58,7 @@ ${tradutor.texto2[7]}`;
 
   await conn.sendFile(m.chat, img, 'mystic.jpg', texto, fkontak);
   // await conn.sendButton(m.chat, texto, wm, img, [['🔰 𝙼𝙴𝙽𝚄', '/menu'] ], fkontak, m)
-  global.db.data.users[m.sender].lastcofre = new Date * 1;
+  global.db.data.users[who].lastcofre = new Date * 1;
 };
 handler.help = ['cofre', 'coffer', 'abrircofre'];
 handler.tags = ['xp'];

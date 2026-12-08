@@ -175,6 +175,14 @@ export const dick = {
           haus: 100,
           healt: 100,
           health: 100,
+          // Fase 5: regeneración pasiva de salud (src/libraries/guild.js,
+          // `regenHealth`): `lastHealthRegen` es el último instante (ms)
+          // en el que se calculó la regen; 0 = aún no inicializado (la
+          // primera vez se inicializa sin regen retroactivo). El
+          // `expBoostUntil` es el instante (ms) hasta el que dura el
+          // impulso de EXP ×2 comprado en la tienda; 0 = inactivo.
+          lastHealthRegen: 0,
+          expBoostUntil: 0,
           healtmonster: 100,
           hero: 1,
           herolastclaim: 0,

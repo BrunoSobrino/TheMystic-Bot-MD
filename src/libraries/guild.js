@@ -134,3 +134,79 @@ export function claimMission(user, id, now = new Date()) {
   user.limit = (Number(user.limit) || 0) + mission.limit;
   return mission;
 }
+
+// ---------- Regeneración pasiva de salud (Fase 5) ----------
+//
+// La salud se regenera sola con el tiempo: +10 por hora (1 punto cada
+// 6 minutos), con tope en 100. El reloj vive en el usuario
+// (`lastHealthRegen`, ms, constants.js, objeto `dick`). El handler la
+// llama en cada mensaje, así `.heal` y `.adventure` ya leen la salud
+// regenerada sin tocar esos plugins.
+//
+// Con este ritmo, una poción (cura 40 + cat×4) ahorra unas 4 horas de
+// espera: es un atajo real, no una obligación. La fórmula de `.heal`
+// no cambia.
+//
+// Detalles:
+// - Si `lastHealthRegen` es 0 (primera vez, o usuario viejo que aún no
+//   lo tiene), se inicializa a `now` SIN regen retroactivo, para no
+//   curar de golpe a usuarios que llevan días sin entrar.
+// - El reloj avanza solo por el tiempo consumido (puntos ganados × 6
+//   min), no hasta `now`: el resto parcial no se pierde.
+// - Si la salud ya está en 100, el reloj sigue avanzando (no se
+//   acumula regen pendiente para después).
+
+export const HEALTH_REGEN_PER_HOUR = 10;
+export const HEALTH_REGEN_MS_PER_POINT = 3600000 / HEALTH_REGEN_PER_HOUR; // 6 min
+
+export function regenHealth(user, now = Date.now()) {
+  if (!user || typeof user !== 'object') return 0;
+  const t = Number(now) || Date.now();
+  const last = Number(user.lastHealthRegen) || 0;
+  if (last === 0) {
+    user.lastHealthRegen = t;
+    return 0;
+  }
+  if (t <= last) return 0;
+  const gained = Math.floor((t - last) / HEALTH_REGEN_MS_PER_POINT);
+  if (gained <= 0) return 0;
+  const health = Number(user.health) || 0;
+  const healed = Math.min(gained, 100 - health);
+  if (healed > 0) user.health = health + healed;
+  user.lastHealthRegen = last + gained * HEALTH_REGEN_MS_PER_POINT;
+  return Math.max(0, healed);
+}
+
+// ---------- Impulso de EXP (Fase 5, segundo atajo) ----------
+//
+// La tienda vende "impulso EXP": ×2 de EXP durante 1 hora por compra
+// (cada compra suma otra hora si ya había uno activo). Es el segundo
+// atajo del gremio junto a la poción: en vez de esperar a subir de
+// nivel jugando normal, se paga para subir más rápido. El handler lo
+// aplica al EXP total del mensaje (por mensaje + por comando) en el
+// `finally`, donde ya se acredita `m.exp`. No toca juegos ni
+// recompensas de misiones (esas ya tienen sus propios valores).
+// La caducidad vive en el usuario (`expBoostUntil`, ms); 0 = inactivo.
+
+export const EXP_BOOST_MULTIPLIER = 2;
+export const EXP_BOOST_DURATION_MS = 3600000; // 1 hora
+
+export function hasExpBoost(user, now = Date.now()) {
+  if (!user || typeof user !== 'object') return false;
+  return (Number(user.expBoostUntil) || 0) > (Number(now) || Date.now());
+}
+
+export function expBoostMultiplier(user, now = Date.now()) {
+  return hasExpBoost(user, now) ? EXP_BOOST_MULTIPLIER : 1;
+}
+
+// Activa (o alarga) el impulso: suma 1 hora desde el fin del impulso
+// actual si sigue activo, o desde `now` si ya caducó. Devuelve el
+// nuevo instante de caducidad (ms).
+export function activateExpBoost(user, now = Date.now()) {
+  if (!user || typeof user !== 'object') return 0;
+  const t = Number(now) || Date.now();
+  const current = Number(user.expBoostUntil) || 0;
+  user.expBoostUntil = Math.max(t, current) + EXP_BOOST_DURATION_MS;
+  return user.expBoostUntil;
+}

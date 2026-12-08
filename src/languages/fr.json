@@ -3521,7 +3521,7 @@
     "║🛒 𝚃𝚄 𝙾𝙱𝚃𝙸𝙴𝙽𝚂 𝚄𝙽 𝙲𝙾𝙵𝙵𝚁𝙴",
     "║┈┈┈┈┈┈┈┈┈┈┈┈┈",
     "Diamants* 💎",
-    "Tokens* 🪙",
+    "Potions* 🥤",
     "MysticCoins* 👾",
     "Exp* ⚡",
     "╚═════════════════⬣"
@@ -3730,6 +3730,8 @@
   },
   "rpg_shop": {
    "texto8": "⚠️ Attention : tu pouvais déjà monter de niveau avec .levelup, et cette vente te fait passer en dessous. Regagne de l'EXP pour monter.",
+   "texto9": "▢ *Boost EXP ⚡ ×2 (1 h)*",
+   "texto10": "⚡ Boost EXP ×2 (1 h)",
    "texto1": [
     "┌─「 *NOTE DE PAIEMENT* 」",
     "‣ *Achat nominal*",
@@ -3743,7 +3745,7 @@
     "▢ *Potion 🧪*",
     "▢ *Diamant 💎*",
     "└──────────────",
-    "Utilise : .buy potion <quantité> · .buy <quantité> · .buy limit <quantité> · .buyall"
+    "Utilise : .buy potion <quantité> · .buy <quantité> · .buy limit <quantité> · .buy boost <quantité> · .buyall"
    ],
    "texto5": "🧪 Potion",
    "texto6": "❎ Tu n'as pas assez de *mysticcoins* pour acheter",
