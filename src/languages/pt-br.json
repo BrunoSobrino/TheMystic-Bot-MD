@@ -3682,7 +3682,17 @@
     "└──────────────"
    ],
    "texto2": "❎ Desculpe, você não tem *XP* suficiente para comprar",
-   "texto3": "Diamantes💎"
+   "texto3": "Diamantes💎",
+   "texto4": [
+    "┌─「 *LOJA* 」",
+    "▢ *Poção 🧪*",
+    "▢ *Diamante 💎*",
+    "└──────────────",
+    "Use: .buy potion <quantidade> · .buy <quantidade> · .buy limit <quantidade> · .buyall"
+   ],
+   "texto5": "🧪 Poção",
+   "texto6": "❎ Você não tem *mysticcoins* suficientes para comprar",
+   "texto7": "Faltam"
   },
   "rpg_transfer": {
    "texto1": "*[❗] Ainda há fundos em transferência, aguarde um momento.*",
@@ -4979,6 +4989,32 @@
    "texto2": "⚠️ Esta função não está disponível no Baileys instalado. Atualize com pull + `rm -rf node_modules/baileys && npm install` + reinício.",
    "texto3": "❌ Subcomando inválido. Use *.probar* para ver a lista.",
    "texto4": "✅ Teste enviado:"
+  },
+  "rpg_bank": {
+   "texto1": [
+    "┌─「 *BANCO* 」",
+    "▢ *Em mãos:*",
+    "▢ *Guardado:*",
+    "└──────────────"
+   ],
+   "texto2": "✅ Você depositou",
+   "texto3": "✅ Você sacou",
+   "texto4": "❎ Você não tem mysticcoins suficientes em mãos. Você tem",
+   "texto5": "❎ Você não tem mysticcoins suficientes guardados. Você tem",
+   "texto6": "Use: .depositar <quantidade|all> · .retirar <quantidade|all> · .banco"
+  },
+  "rpg_inventory": {
+   "texto1": [
+    "┌─「 *INVENTÁRIO* 」",
+    "🐾 *Animais:*",
+    "🎒 *Itens:*",
+    "└──────────────"
+   ],
+   "texto2": "Você não tem nada no inventário. Use .cazar, .aventura ou .minar2 para conseguir itens.",
+   "texto3": "✅ Você vendeu",
+   "texto4": "❎ Você não tem esse item ou a quantidade pedida. Você tem",
+   "texto5": "Esse item não pode ser vendido: mascotes não estão à venda.",
+   "texto6": "🛒 *Preços de venda* — use .vender <item> [quantidade]:"
   }
  },
  "handler": {

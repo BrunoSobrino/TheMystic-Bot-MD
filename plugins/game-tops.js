@@ -1,10 +1,12 @@
 import util from 'util';
 import path from 'path';
+import { canonicalUserJid } from '../src/libraries/lid.js';
+import { grantTextGameReward } from '../src/libraries/gameReward.js';
 
 const user = (a) => '@' + String(a).split('@')[0].split(':')[0];
 function handler(m, {groupMetadata, command, conn, participants}) {
   const datas = global
-  const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
+  const idioma = datas.db.data.users[canonicalUserJid(conn, m.sender)]?.language || global.defaultLenguaje
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.plugins.fun_tops
 
@@ -57,6 +59,8 @@ function handler(m, {groupMetadata, command, conn, participants}) {
     conn.sendMessage(m.chat, {audio: {url: vn}, fileName: 'error.mp3', mimetype: 'audio/mpeg', ptt: true}, {quoted: m});
     // conn.sendFile(m.chat, vn, './src/assets/audio/01J67441AFAPG1YRQXDQ0VDTZB.mp3', null, m, true, { type: 'audioMessage', ptt: true })
   }
+  // Fase 2: jugar da +10 mysticcoins (con cooldown de 60 s por usuario).
+  grantTextGameReward(conn, m.sender);
 }
 handler.help = handler.command = ['topgays', 'topotakus'];
 handler.tags = ['game'];
