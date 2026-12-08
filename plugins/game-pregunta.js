@@ -1,6 +1,9 @@
-const handler = async (m, { command, text }) => {
+import { canonicalUserJid } from '../src/libraries/lid.js';
+import { grantTextGameReward } from '../src/libraries/gameReward.js';
+
+const handler = async (m, { conn, command, text }) => {
   const datas = global
-  const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
+  const idioma = datas.db.data.users[canonicalUserJid(conn, m.sender)]?.language || global.defaultLenguaje
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.plugins.fun_pregunta
 
@@ -12,6 +15,8 @@ ${tradutor.texto1[2]} ${[tradutor.texto1[3], tradutor.texto1[4], tradutor.texto1
 `.trim(), null, await m.mentionedJid ? {
     mentions: await m.mentionedJid,
   } : {});
+  // Fase 2: jugar da +10 mysticcoins (con cooldown de 60 s por usuario).
+  grantTextGameReward(conn, m.sender);
 
 }
 handler.help = ['pregunta <texto>?'];
