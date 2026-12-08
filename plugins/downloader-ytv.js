@@ -81,6 +81,8 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
 
 handler.help = ['ytv', 'ytmp4']
 handler.tags = ['downloader']
+// Fase 3: con el interruptor global activado (.limit on), cada uso cuesta 1 💎.
+handler.limit = 1;
 handler.command = /^(video|fgmp4|dlmp4|getvid|yt(v|mp4)?)$/i
 
 export default handler

@@ -4,6 +4,14 @@
   "___Criador": "https://github.com/BrunoSobrino"
  },
  "plugins": {
+  "owner_limit": {
+   "texto1": "💎 *Cobro de límites:* ✅ ACTIVADO",
+   "texto2": "💎 *Cobro de límites:* ❌ DESACTIVADO",
+   "texto3": "Uso: *.limit on* para activar el cobro, *.limit off* para desactivarlo. Sin argumento muestra el estado actual.",
+   "texto4": "✅ Cobro de límites ACTIVADO. Los comandos con coste (descargas, IA) descuentan 1 💎 por uso. Solo owners y rowners están exentos.",
+   "texto5": "✅ Cobro de límites DESACTIVADO. Ningún comando cobra 💎.",
+   "texto6": "❌ Valor no válido. Usa *.limit on* o *.limit off*."
+  },
   "_antiarab": {
    "texto1": "_*< ANTI-ÁRABES />*_\n\n*[ ℹ️ ] En este grupo no se permiten números que comiencen con +212. Por lo tanto, serás eliminado del grupo.*",
    "texto2": "_*< ANTI-ÁRABES />*_\n\n*[ ℹ️ ] En este grupo no se permiten números que comiencen con +265. Por lo tanto, serás eliminado del grupo.*",
@@ -3423,6 +3431,7 @@
    ]
   },
   "rpg_balance": {
+   "texto2": "💎 *Cómo ganar diamantes:* .buy (350 XP = 1 💎) · .cofre · sopa de letras · .crime · .daily según tu rango · subir de nivel (+5 💎)",
    "texto1": [
     "┌───⊷ 𝐁𝐀𝐋𝐀𝐍𝐂𝐄 ⊶",
     "▢ *𝙽𝚘𝚖𝚋𝚛𝚎:* ",
@@ -3518,6 +3527,7 @@
    ]
   },
   "rpg_daily": {
+   "texto4": "🎁 Bono de rango",
    "texto1": [
     "𝙔𝘼 𝙍𝙀𝘾𝙇𝘼𝙈𝘼𝙎𝙏𝙀 𝙏𝙐 𝙍𝙀𝙂𝘼𝙇𝙊 🎁\n𝙑𝙐𝙀𝙇𝙑𝙀 𝙀𝙉",
     "𝙋𝘼𝙍𝘼 𝙑𝙊𝙇𝙑𝙀𝙍 𝘼 𝙍𝙀𝘾𝙇𝘼𝙈𝘼𝙍"
@@ -3675,6 +3685,7 @@
    ]
   },
   "rpg_shop": {
+   "texto8": "⚠️ Aviso: ya podías subir de nivel con .levelup y con esta venta pierdes la subida. Vuelve a juntar EXP para subir.",
    "texto1": [
     "┌─「 *NOTA DE PAGO* 」",
     "‣ *Compra nominal*",

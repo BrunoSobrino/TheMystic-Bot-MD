@@ -36,7 +36,12 @@ export const setttings = { // yk the drill
           modejadibot: true,
           antispam: false,
           audios_bot: true,
-          modoia: false
+          modoia: false,
+          // Fase 3: interruptor GLOBAL del cobro de límite (.limit on/off,
+          // solo owner). Default false: con el cobro apagado ningún
+          // comando descuenta 💎 (como hoy). El handler rellena este
+          // default en settings[bot] al crear la entrada.
+          limitEnabled: false
         };
 
 export const dick = {

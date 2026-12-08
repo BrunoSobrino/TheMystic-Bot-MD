@@ -31,7 +31,8 @@ ${tradutor.texto1[4]}
 ${tradutor.texto1[5]}
 ${tradutor.texto1[10]}
 ❏ *${usedPrefix}buy ${tradutor.texto1[6]}
-❏ *${usedPrefix}buyall*`);
+❏ *${usedPrefix}buyall*
+${tradutor.texto2}`);
 };
 handler.help = ['bal'];
 handler.tags = ['xp'];

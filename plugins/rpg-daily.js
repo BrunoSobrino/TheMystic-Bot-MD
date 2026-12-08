@@ -50,6 +50,18 @@ const handler = async (m, {isPrems, conn}) => {
     umpan: premium ? umpanpremium : umpan,
   };
 
+  // Fase 3: bono diario de límite según el nivel (el nivel es lo que
+  // determina el rango): a mayor rango, más 💎 al reclamar. Nivel 0-9:
+  // +0; 10-19: +2; 20-29: +4; 30-49: +6; 50 o más: +10.
+  const dailyLimitBonus = (level) => {
+    if (level >= 50) return 10;
+    if (level >= 30) return 6;
+    if (level >= 20) return 4;
+    if (level >= 10) return 2;
+    return 0;
+  };
+  const limitBonus = dailyLimitBonus(user.level || 0);
+
   const time = user.lastclaim + 7200000; // 2 Horas 7200000
   if (new Date - user.lastclaim < 7200000) return await conn.reply(m.chat, `${tradutor.texto1[0]} *${msToTime(time - new Date())}* ${tradutor.texto1[1]}`, fkontak, m);
   // await conn.sendButton(m.chat, `𝙔𝘼 𝙍𝙀𝘾𝙇𝘼𝙈𝘼𝙎𝙏𝙀 𝙏𝙐 𝙍𝙀𝙂𝘼𝙇𝙊 🎁\n𝙑𝙐𝙀𝙇𝙑𝙀 𝙀𝙉 *${msToTime(time - new Date())}* 𝙋𝘼𝙍𝘼 𝙑𝙊𝙇𝙑𝙀𝙍 𝘼 𝙍𝙀𝘾𝙇𝘼𝙈𝘼𝙍`, wm, null, [['𝗠 𝗘 𝗡 𝗨 ☘️', '/menu']], fkontak, m)
@@ -58,6 +70,12 @@ const handler = async (m, {isPrems, conn}) => {
     if (!(reward in user)) continue;
     user[reward] += recompensas[reward];
     texto += `*+${recompensas[reward]}* ${global.rpgshop.emoticon(reward)}\n┃ `;
+  }
+  // Fase 3: el bono de límite se acredita aparte (no va en `recompensas`
+  // para no mostrar `+0 💎` a niveles 0-9) y se anuncia en el mensaje.
+  if (limitBonus > 0) {
+    user.limit = (user.limit || 0) + limitBonus;
+    texto += `*+${limitBonus} 💎* ${tradutor.texto4}\n┃ `;
   }
   const text = `${tradutor.texto3[0]}
 ${tradutor.texto3[1]}

@@ -4,6 +4,14 @@
   "___Criador": "https://github.com/BrunoSobrino"
  },
  "plugins": {
+  "owner_limit": {
+   "texto1": "💎 *Limit charging:* ✅ ENABLED",
+   "texto2": "💎 *Limit charging:* ❌ DISABLED",
+   "texto3": "Usage: *.limit on* to enable charging, *.limit off* to disable it. Without an argument it shows the current state.",
+   "texto4": "✅ Limit charging ENABLED. Costly commands (downloads, AI) cost 1 💎 per use. Only owners and real owners are exempt.",
+   "texto5": "✅ Limit charging DISABLED. No command costs 💎.",
+   "texto6": "❌ Invalid value. Use *.limit on* or *.limit off*."
+  },
   "_antiarab": {
    "texto1": "_*< ANTI-ARABS />*_\n\n*[ ℹ️ ] In this group, numbers starting with +212 are not allowed. Therefore, you will be removed from the group.*",
    "texto2": "_*< ANTI-ARABS />*_\n\n*[ ℹ️ ] In this group, numbers starting with +265 are not allowed. Therefore, you will be removed from the group.*",
@@ -3409,6 +3417,7 @@
    ]
   },
   "rpg_balance": {
+   "texto2": "💎 *How to earn diamonds:* .buy (350 XP = 1 💎) · .cofre · word soup · .crime · .daily by rank · leveling up (+5 💎)",
    "texto1": [
     "┌───⊷ 𝐁𝐀𝐋𝐀𝐍𝐂𝐄 ⊶",
     "▢ *Name:* ",
@@ -3504,6 +3513,7 @@
    ]
   },
   "rpg_daily": {
+   "texto4": "🎁 Rank bonus",
    "texto1": [
     "YOU'VE ALREADY CLAIMED YOUR GIFT 🎁\nRETURN IN",
     "TO CLAIM AGAIN"
@@ -3661,6 +3671,7 @@
    ]
   },
   "rpg_shop": {
+   "texto8": "⚠️ Heads up: you could already level up with .levelup, and this sale drops you below it. Earn the EXP back to level up.",
    "texto1": [
     "┌─「 *PAYMENT NOTE* 」",
     "‣ *Nominal Purchase*",

@@ -321,6 +321,16 @@ export async function handler(chatUpdate) {
 
     m.exp += Math.ceil(Math.random() * 10);
 
+    // Fase 3: interruptor GLOBAL del cobro de límite (.limit on/off, solo
+    // owner; default false). Vive en settings[bot].limitEnabled (DB, se
+    // rellena desde `setttings` en constants.js) y se lee con botSetting,
+    // como el resto de ajustes del bot. Con el interruptor apagado nada
+    // cobra (como hoy); encendido, los comandos con `handler.limit`
+    // descuentan 1 💎 por uso. La única exención es owner/rowner
+    // (isOwner ya incluye a isROwner): los premium SÍ pagan.
+    let limitEnabled = false;
+    try { limitEnabled = botSetting(this, 'limitEnabled') === true; } catch {}
+
     let usedPrefix;
     const _user = global.db.data && global.db.data.users && global.db.data.users[senderJid];
     //const groupMetadata = m.isGroup ? { ...(conn.chats[m.chat]?.metadata || await this.groupMetadata(m.chat).catch(_ => null) || {}), ...(((conn.chats[m.chat]?.metadata || await this.groupMetadata(m.chat).catch(_ => null) || {}).participants) && { participants: ((conn.chats[m.chat]?.metadata || await this.groupMetadata(m.chat).catch(_ => null) || {}).participants || []).map(p => ({ ...p, id: p.jid, jid: p.jid, lid: p.lid })) }) } : {};
@@ -556,7 +566,12 @@ ${tradutor.texto1[1]} ${messageNumber}/3
         else {
           m.exp += xp;
         }
-        if (!isPrems && plugin.limit && (global.db.data.users[senderJid]?.limit ?? 0) < plugin.limit * 1) {
+        // Fase 3: el gate de límite solo aplica con el interruptor global
+        // activado. Antes decía `!isPrems`: los premium estaban exentos
+        // y el cobro nunca se activaba porque ningún plugin declaraba
+        // `handler.limit`. Ahora la única exención es owner/rowner
+        // (isOwner ya incluye a isROwner); los premium SÍ pagan.
+        if (limitEnabled && !isOwner && plugin.limit && (global.db.data.users[senderJid]?.limit ?? 0) < plugin.limit * 1) {
           m.reply(`${tradutor.texto2} _${usedPrefix}buyall_`);
           continue;
         }
@@ -596,7 +611,11 @@ ${tradutor.texto1[1]} ${messageNumber}/3
         });
         try {
           await plugin.call(this, m, properPluginsHandler);
-          if (!isPrems) {
+          // Fase 3: el cobro solo existe con el interruptor global
+          // activado; apagado, m.limit queda en false (como hoy) y el
+          // `finally` no descuenta nada. Solo owners/rowners exentos
+          // (isOwner ya incluye a isROwner); los premium sí pagan.
+          if (limitEnabled && !isOwner) {
             m.limit = m.limit || plugin.limit || false;
           }
         } catch (e) {

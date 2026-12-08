@@ -4,6 +4,14 @@
   "___Criador": "https://github.com/BrunoSobrino"
  },
  "plugins": {
+  "owner_limit": {
+   "texto1": "💎 *Cobrança de limites:* ✅ ATIVADA",
+   "texto2": "💎 *Cobrança de limites:* ❌ DESATIVADA",
+   "texto3": "Uso: *.limit on* para ativar a cobrança, *.limit off* para desativar. Sem argumento mostra o estado atual.",
+   "texto4": "✅ Cobrança de limites ATIVADA. Comandos com custo (downloads, IA) custam 1 💎 por uso. Só owners e real owners estão isentos.",
+   "texto5": "✅ Cobrança de limites DESATIVADA. Nenhum comando custa 💎.",
+   "texto6": "❌ Valor inválido. Use *.limit on* ou *.limit off*."
+  },
   "_antiarab": {
    "texto1": "_*< ANTI-ÁRABES />*_\n\n*[ ℹ️ ] Neste grupo, números que começam com +212 não são permitidos. Por isso, você será removido do grupo.*",
    "texto2": "_*< ANTI-ÁRABES />*_\n\n*[ ℹ️ ] Neste grupo, números que começam com +265 não são permitidos. Por isso, você será removido do grupo.*",
@@ -3423,6 +3431,7 @@
    ]
   },
   "rpg_balance": {
+   "texto2": "💎 *Como ganhar diamantes:* .buy (350 XP = 1 💎) · .cofre · caça-palavras · .crime · .daily conforme a patente · subir de nível (+5 💎)",
    "texto1": [
     "┌───⊷ SALDO ⊶",
     "▢ *Nome:* ",
@@ -3518,6 +3527,7 @@
    ]
   },
   "rpg_daily": {
+   "texto4": "🎁 Bônus de patente",
    "texto1": [
     "VOCÊ JÁ RESGATOU SEU PRESENTE 🎁\nVOLTE EM",
     "PARA RESGATAR NOVAMENTE"
@@ -3675,6 +3685,7 @@
    ]
   },
   "rpg_shop": {
+   "texto8": "⚠️ Aviso: você já podia subir de nível com .levelup e esta venda te deixa abaixo do necessário. Junte EXP de novo para subir.",
    "texto1": [
     "┌─「 *COMPROVANTE DE PAGAMENTO* 」",
     "‣ *Compra nominal*",
