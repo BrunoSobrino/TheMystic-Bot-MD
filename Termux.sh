@@ -316,16 +316,13 @@ echo "—◉  Seleccione una opción (solo el numero):"
 echo "1. Con código QR"
 echo "2. Con código de texto de 8 dígitos"
 opcion=""
-if [ -r /dev/tty ]; then
-  read -p "—> " opcion < /dev/tty 2>/dev/null || opcion="1"
-else
+if ! read -p "—> " opcion < /dev/tty 2>/dev/null; then
   read -p "—> " opcion 2>/dev/null || opcion="1"
 fi
+[ -n "$opcion" ] || opcion="1"
 if [ "$opcion" = "2" ]; then
   numero=""
-  if [ -r /dev/tty ]; then
-    read -p "Escriba su número de WhatsApp (ej. +5219996125657): " numero < /dev/tty 2>/dev/null || numero=""
-  else
+  if ! read -p "Escriba su número de WhatsApp (ej. +5219996125657): " numero < /dev/tty 2>/dev/null; then
     read -p "Escriba su número de WhatsApp (ej. +5219996125657): " numero 2>/dev/null || numero=""
   fi
   numero="$(echo "$numero" | tr -d '[:space:]')"
@@ -354,7 +351,32 @@ pm2 save
 echo "Bot con PM2. Ver estado: pm2 list | Ver logs: pm2 logs mystic | Parar: pm2 stop mystic"
 EOS
 chmod +x "$HOME/mystic-pm2.sh"
-ok "Scripts listos: ~/mystic.sh (arranque normal) y ~/mystic-pm2.sh (con PM2)"
+# mystic-reset.sh: borra la sesión para volver a vincular (reescanear).
+# Pide confirmación porque es irreversible: se pierde el vínculo.
+cat > "$HOME/mystic-reset.sh" <<'EOS'
+#!/bin/bash
+# Borra la sesión de WhatsApp del bot para volver a vincularlo.
+# Hay que borrar AMBOS: el archivo único (MysticSession.json) y la
+# carpeta vieja (MysticSession/); si queda uno, el bot no pide re-vincular.
+echo "Esto borra la sesión de WhatsApp del bot (se pierde el vínculo)."
+echo "Después tendrás que vincular de nuevo con:  bash ~/mystic.sh"
+echo ""
+confirm=""
+if ! read -p "¿Seguro? Escribe SI para borrar la sesión: " confirm < /dev/tty 2>/dev/null; then
+  read -p "¿Seguro? Escribe SI para borrar la sesión: " confirm 2>/dev/null || confirm=""
+fi
+if [ "$confirm" = "SI" ] || [ "$confirm" = "si" ] || [ "$confirm" = "Si" ]; then
+  pm2 stop mystic 2>/dev/null || true
+  rm -f ~/mystic/MysticSession.json
+  rm -rf ~/mystic/MysticSession
+  echo ""
+  echo "Sesión borrada. Ahora vincula de nuevo con:  bash ~/mystic.sh"
+else
+  echo "Cancelado, no se borró nada."
+fi
+EOS
+chmod +x "$HOME/mystic-reset.sh"
+ok "Scripts listos: ~/mystic.sh (arranque), ~/mystic-pm2.sh (con PM2) y ~/mystic-reset.sh (borrar sesión)"
 
 echo ""
 echo -e "${C_MAG}════════ Resumen ═════════${C_RESET}"
@@ -379,6 +401,22 @@ box "¿Qué es PM2 y para qué sirve?" \
   "  Arrancar normal:    bash ~/mystic.sh" \
   "  Arrancar con PM2:   bash ~/mystic-pm2.sh" \
   "  (Con PM2 el bot sigue solo tras cerrar.)"
+echo ""
+box "¿Borrar la sesión / volver a escanear el QR?" \
+  "Si el bot no conecta o quieres cambiar de número," \
+  "borra la sesión y vuelve a vincular. Hay que" \
+  "borrar AMBOS archivos, si queda uno no pide" \
+  "re-vincular." \
+  "" \
+  "  Borrar sesión:  bash ~/mystic-reset.sh" \
+  "  (te pide escribir SI para confirmar)" \
+  "  O a mano:" \
+  "    rm -f ~/mystic/MysticSession.json" \
+  "    rm -rf ~/mystic/MysticSession" \
+  "" \
+  "  Después vincula de nuevo:" \
+  "    bash ~/mystic.sh" \
+  "  (elige 1 para QR o 2 para código)"
 echo ""
 if [ "$BAILEYS_OK" -eq 1 ]; then
   banner_listo
