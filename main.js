@@ -116,19 +116,15 @@ global.loadDatabase = async function loadDatabase() {
 };
 await loadDatabase();
 // Sesión del bot principal: auth de UN SOLO ARCHIVO (MysticSession.json,
-// Baileys2027 PR #8) con migración segura desde la carpeta vieja
-// (MysticSession/, que queda como respaldo) y fallback al multi-archivo
-// si el Baileys instalado aún no trae el auth nuevo o si el nuevo falla.
-// La sesión NO se pierde: migrar reusa las creds tal cual, sin reescanear.
-// `backend` es 'single-file' o 'multi-file' (para los mensajes de error).
-const { state, saveCreds, backend } = await loadAuthState(null, global.authFile, SINGLE_FILE);
-console.log(`[ ℹ️ ] Sesión: ${backend === 'single-file' ? `un solo archivo (${SINGLE_FILE})` : `multi-archivo (${global.authFile}/)`}.`);
+// Baileys2027 PR #8). La carpeta vieja multi-archivo (MysticSession/) ya
+// no se usa para el bot principal: el .json lleva tiempo probado y es
+// estable, así que la migración y el fallback se eliminaron
+// (src/libraries/auth-state.js). Para borrar la sesión y volver a escanear
+// basta quitar MysticSession.json.
+const { state, saveCreds } = await loadAuthState(null, SINGLE_FILE);
 // Para borrar la sesión y volver a escanear hay que quitar el archivo
-// único Y la carpeta de respaldo: si solo se quita el único, al arrancar
-// se vuelve a migrar la sesión vieja desde la carpeta.
-const sessionResetHint = backend === 'single-file'
-  ? `elimina el archivo ${SINGLE_FILE} y la carpeta ${global.authFile} (respaldo) y escanea nuevamente`
-  : `elimina la carpeta ${global.authFile} y escanea nuevamente`;
+// único y escanear nuevamente.
+const sessionResetHint = `elimina el archivo ${SINGLE_FILE} y escanea nuevamente`;
 // La versión actual de WhatsApp Web se busca con el helper compartido
 // (src/libraries/wa-version.js): al arrancar Y al reconectar, igual que
 // los sub-bots. Sin la versión actual, conectar con una vieja provoca
@@ -145,13 +141,13 @@ const question = (texto) => new Promise((resolver) => rl.question(texto, resolve
 
 let opcion;
 if (methodCodeQR) opcion = '1';
-if (!methodCodeQR && !methodCode && !hasExistingSession(global.authFile, SINGLE_FILE)) {
+if (!methodCodeQR && !methodCode && !hasExistingSession(SINGLE_FILE)) {
   do {
     opcion = await question('[ ℹ️ ] Seleccione una opción:\n1. Con código QR\n2. Con código de texto de 8 dígitos\n---> ');
     if (!/^[1-2]$/.test(opcion)) {
       console.log('[ ⚠️ ] Por favor, seleccione solo 1 o 2.\n');
     }
-  } while (opcion !== '1' && opcion !== '2' || hasExistingSession(global.authFile, SINGLE_FILE));
+  } while (opcion !== '1' && opcion !== '2' || hasExistingSession(SINGLE_FILE));
 }
 
 const filterStrings = [
@@ -221,7 +217,7 @@ global.conn = makeWASocket(connectionOptions);
 //const lidResolver = new LidResolver(global.conn);
 
 
-if (!hasExistingSession(global.authFile, SINGLE_FILE)) {
+if (!hasExistingSession(SINGLE_FILE)) {
   if (opcion === '2' || methodCode) {
     opcion = '2';
     if (!conn.authState.creds.registered) {
@@ -395,7 +391,6 @@ async function connectionUpdate(update) {
   const errorTimers = {};
   const errorCounters = {};
   if (reason == 405) {
-    //await fs.unlinkSync("./MysticSession/" + "creds.json");
     console.log(chalk.bold.redBright(`[ ⚠️ ] Metodo no alojado, Por favor espere un momento me voy a reiniciar...\nSi aparecen error vuelve a iniciar con : npm start`));
       await global.reloadHandler(true).catch(console.error);
     //process.send('reset');
@@ -475,26 +470,20 @@ global.reloadHandler = async function (restatConn) {
     // actualizó su versión web, la que se buscó al arrancar ya es vieja y
     // reconectar con ella vuelve a dar 405. Se actualiza
     // connectionOptions.version (y la variable version) para que el socket
-    // nuevo use la actual. La sesión NO se toca: el auth (archivo único o
-    // carpeta) se reusa tal cual, así que reconecta sin reescanear. Si la búsqueda falla, se
+    // nuevo use la actual. La sesión NO se toca: el auth (archivo único)
+    // se reusa tal cual, así que reconecta sin reescanear. Si la búsqueda falla, se
     // sigue con la versión que ya se tenía (no se lanza error: un reintento
-    // con la vieja es mejor que no reconectar).
+    // con la vieja es mejor que no reconectar). Sin logs: ya se corroboró
+    // que el refresco funciona y los avisos eran ruido.
     try {
       const fresh = await fetchLatestWaVersion();
       if (fresh && Array.isArray(fresh)) {
-        const oldV = (connectionOptions.version || []).join('.');
-        const newV = fresh.join('.');
-        if (newV !== oldV) {
-          console.log(`[ ℹ️ ] Versión de WhatsApp Web actualizada: ${oldV} -> ${newV}`);
+        if (fresh.join('.') !== (connectionOptions.version || []).join('.')) {
           connectionOptions.version = fresh;
           version = fresh;
         }
-      } else {
-        console.log('[ ⚠️ ] No se pudo actualizar la versión de WhatsApp Web al reconectar; se sigue con la actual.');
       }
-    } catch (e) {
-      console.log('[ ⚠️ ] No se pudo actualizar la versión de WhatsApp Web al reconectar; se sigue con la actual.', e?.message || e);
-    }
+    } catch {}
     global.conn = makeWASocket(connectionOptions, { chats: oldChats });
     store?.bind(conn);
     // Reinicializar lidResolver con la nueva conexión
