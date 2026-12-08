@@ -36,7 +36,12 @@ export const setttings = { // yk the drill
           modejadibot: true,
           antispam: false,
           audios_bot: true,
-          modoia: false
+          modoia: false,
+          // Fase 3: interruptor GLOBAL del cobro de límite (.limit on/off,
+          // solo owner). Default false: con el cobro apagado ningún
+          // comando descuenta 💎 (como hoy). El handler rellena este
+          // default en settings[bot] al crear la entrada.
+          limitEnabled: false
         };
 
 export const dick = {
@@ -261,6 +266,9 @@ export const dick = {
           lasthunt: 0,
           lastjb: 0,
           lastkill: 0,
+          // Fase 1: último nivel alcanzable del que ya se avisó
+          // "ya puedes subir" (handler.js). 0 = nunca se avisó.
+          lastLevelNotice: 0,
           lastlink: 0,
           lastlumber: 0,
           lastmancingeasy: 0,
@@ -366,6 +374,10 @@ export const dick = {
           ramuanrubahlast: 0,
           ramuanserigalalast: 0,
           registered: false,
+          // Marcador persistente: el usuario ya se registró alguna vez.
+          // `unreg` NO lo reinicia: el bono de registro (10k money/EXP)
+          // solo se otorga la primera vez, nunca al re-registrarse.
+          everRegistered: false,
           reglast: 0,
           regTime: -1,
           rendang: 0,
