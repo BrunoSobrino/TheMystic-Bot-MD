@@ -1,16 +1,25 @@
 import fetch from 'node-fetch';
+import { canonicalUserJid } from '../src/libraries/lid.js';
+import { dailyLimitBonus } from '../src/libraries/guild.js';
 
 
 const handler = async (m, {isPrems, conn}) => {
   const datas = global
-  const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
+  // Idioma del registro canónico: con LID frío `users[m.sender]` no
+  // existe y leer `.language` rompería el comando antes del lookup
+  // canónico de abajo. `?.` cae al idioma por defecto si no hay registro.
+  const idioma = datas.db.data.users[canonicalUserJid(conn, m.sender)]?.language || global.defaultLenguaje
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.plugins.rpg_daily
 
   const fkontak = m //{'key': {'participants': '0@s.whatsapp.net', 'remoteJid': 'status@broadcast', 'fromMe': false, 'id': 'Halo'}, 'message': {'contactMessage': {'vcard': `BEGIN:VCARD\nVERSION:3.0\nN:Sy;Bot;;;\nFN:y\nitem1.TEL;waid=${m.sender.split('@')[0]}:${m.sender.split('@')[0]}\nitem1.X-ABLabel:Ponsel\nEND:VCARD`}}, 'participant': '0@s.whatsapp.net'};
   const mystic = './src/assets/images/menu/languages/es/menu.png';
   const dos = [md];
-  const user = global.db.data.users[m.sender];
+  // Clave canónica (LID -> teléfono) y premium derivado: el handler
+  // deriva `user.premium` de `premiumTime` al cargar el usuario, así
+  // que aquí se lee el registro real (no el del LID) con el valor ya
+  // derivado. `premiumTime` es un timestamp en ms (0 = nunca premium).
+  const user = global.db.data.users[canonicalUserJid(conn, m.sender)];
   const premium = user.premium;
 
   const exp = `${pickRandom([500, 600, 700, 800, 900, 999, 1000, 1300, 1500, 1800])}` * 1;
@@ -42,6 +51,12 @@ const handler = async (m, {isPrems, conn}) => {
     umpan: premium ? umpanpremium : umpan,
   };
 
+  // Fase 4: bono diario de límite según el nivel (el nivel es lo que
+  // determina el rango): a mayor rango, más 💎 al reclamar. La tabla
+  // vive en src/libraries/guild.js (una sola fuente de verdad para
+  // todos los beneficios por nivel); aquí solo se usa.
+  const limitBonus = dailyLimitBonus(user.level || 0);
+
   const time = user.lastclaim + 7200000; // 2 Horas 7200000
   if (new Date - user.lastclaim < 7200000) return await conn.reply(m.chat, `${tradutor.texto1[0]} *${msToTime(time - new Date())}* ${tradutor.texto1[1]}`, fkontak, m);
   // await conn.sendButton(m.chat, `𝙔𝘼 𝙍𝙀𝘾𝙇𝘼𝙈𝘼𝙎𝙏𝙀 𝙏𝙐 𝙍𝙀𝙂𝘼𝙇𝙊 🎁\n𝙑𝙐𝙀𝙇𝙑𝙀 𝙀𝙉 *${msToTime(time - new Date())}* 𝙋𝘼𝙍𝘼 𝙑𝙊𝙇𝙑𝙀𝙍 𝘼 𝙍𝙀𝘾𝙇𝘼𝙈𝘼𝙍`, wm, null, [['𝗠 𝗘 𝗡 𝗨 ☘️', '/menu']], fkontak, m)
@@ -50,6 +65,12 @@ const handler = async (m, {isPrems, conn}) => {
     if (!(reward in user)) continue;
     user[reward] += recompensas[reward];
     texto += `*+${recompensas[reward]}* ${global.rpgshop.emoticon(reward)}\n┃ `;
+  }
+  // Fase 3: el bono de límite se acredita aparte (no va en `recompensas`
+  // para no mostrar `+0 💎` a niveles 0-9) y se anuncia en el mensaje.
+  if (limitBonus > 0) {
+    user.limit = (user.limit || 0) + limitBonus;
+    texto += `*+${limitBonus} 💎* ${tradutor.texto4}\n┃ `;
   }
   const text = `${tradutor.texto3[0]}
 ${tradutor.texto3[1]}
