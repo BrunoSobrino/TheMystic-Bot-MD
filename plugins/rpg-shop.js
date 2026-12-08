@@ -1,5 +1,4 @@
 import { canonicalUserJid } from '../src/libraries/lid.js';
-import { canLevelUp } from '../src/libraries/levelling.js';
 import { shopDiscountPct, shopPrice, activateExpBoost } from '../src/libraries/guild.js';
 
 const xpperlimit = 350;
@@ -10,6 +9,11 @@ const potionPrice = 100; // mysticcoins por poción (precio base, sin descuento 
 // para quien quiere subir de nivel rápido sin esperar.
 const boostPrice = 500;
 const handler = async (m, {conn, command, args}) => {
+  // Fase 4: precio con descuento de rango; sombrea el precio base
+  // para que mostrarTienda y la compra usen el descuento sin tocar
+  // sus líneas (zona reescrita por Fase 2). Lookup directo porque
+  // `user` aún no existe aquí; null-safe si no hay registro.
+  const potionPrice = precioPocion(global.db.data.users[canonicalUserJid(conn, m.sender)] || {});
   const datas = global
   const who = canonicalUserJid(conn, m.sender);
   const user = datas.db.data.users[who];
@@ -17,40 +21,30 @@ const handler = async (m, {conn, command, args}) => {
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.plugins.rpg_shop
 
-  // Fase 4: descuento de rango en la tienda (src/libraries/guild.js):
-  // a mayor nivel, más barato. Solo afecta a lo que se vende con
-  // mysticcoins (pociones e impulso); el cambio EXP -> 💎 no lleva
-  // descuento.
+  // Lista de la tienda: sin argumentos o con un ítem que no existe.
+  // Fase 5: descuento de rango en la tienda (src/libraries/guild.js):
+  // el precio de la poción ya trae el descuento (sombra de Fase 4
+  // arriba); el impulso se descuenta aquí. Solo afecta a lo que se
+  // vende con mysticcoins (pociones e impulso); el cambio EXP -> 💎
+  // no lleva descuento.
   const discount = shopDiscountPct(user.level || 0);
-  const price = shopPrice(potionPrice, user.level || 0);
   const boostFinal = shopPrice(boostPrice, user.level || 0);
   const discountTag = discount > 0 ? ` (-${discount}%)` : '';
 
-  // Lista de la tienda: sin argumentos o con un ítem que no existe.
-  const mostrarTienda = () => conn.reply(m.chat, `${tradutor.texto4[0]}\n${tradutor.texto4[1]}: ${price} mysticcoins${discountTag}\n${tradutor.texto9}: ${boostFinal} mysticcoins${discountTag}\n${tradutor.texto4[2]}: ${xpperlimit} XP\n${tradutor.texto4[3]}\n${tradutor.texto4[4]}`, m);
+  const mostrarTienda = () => conn.reply(m.chat, `${tradutor.texto4[0]}\n${tradutor.texto4[1]}: ${potionPrice} mysticcoins${discountTag}\n${tradutor.texto9}: ${boostFinal} mysticcoins${discountTag}\n${tradutor.texto4[2]}: ${xpperlimit} XP\n${tradutor.texto4[3]}\n${tradutor.texto4[4]}`, m);
 
   // Compra de diamantes con EXP (comportamiento original, sin tocar):
   // `.buy <cantidad>`, `.buy limit <cantidad>`, `.buyall` y `.buy<N>`.
   const comprarLimit = (count) => {
     count = Math.max(1, count);
     if (user.exp >= xpperlimit * count) {
-      // Fase 3: aviso anti-abuso (no bloquea) — si esta venta deja el
-      // EXP por debajo del umbral para subir de nivel, se avisa: el
-      // usuario ya podía subir con .levelup y perdería la subida.
-      const cost = xpperlimit * count;
-      let aviso = '';
-      try {
-        if (canLevelUp(user.level, user.exp, global.multiplier) && !canLevelUp(user.level, user.exp - cost, global.multiplier)) {
-          aviso = `\n${tradutor.texto8}`;
-        }
-      } catch {}
-      user.exp -= cost;
+      user.exp -= xpperlimit * count;
       user.limit += count;
       conn.reply(m.chat, `
 ${tradutor.texto1[0]}
 ${tradutor.texto1[1]} : + ${count}💎 
-${tradutor.texto1[2]} -${cost} XP
-${tradutor.texto1[3]}${aviso}`, m);
+${tradutor.texto1[2]} -${xpperlimit * count} XP${avisoSubida(user, count, tradutor)}
+${tradutor.texto1[3]}`, m);
     } else conn.reply(m.chat, `${tradutor.texto2} *${count}* ${tradutor.texto3}`, m);
   };
 
@@ -68,7 +62,7 @@ ${tradutor.texto1[3]}${aviso}`, m);
   if (['potion', 'pocion', 'poción', 'pociones', 'potions'].includes(item)) {
     let count = parseInt(args[1]) || 1;
     count = Math.max(1, count);
-    const total = price * count;
+    const total = potionPrice * count;
     if (user.money >= total) {
       user.money -= total;
       user.potion += count;
@@ -118,3 +112,25 @@ handler.command = ['buy', 'buyall'];
 handler.disabled = false;
 
 export default handler;
+
+// Fase 3: aviso anti-abuso en .buyall (helper al final para no solapar
+// con los cambios de Fase 2 al inicio del archivo). Si esta venta deja
+// el EXP por debajo del umbral para subir de nivel, se avisa: el usuario
+// ya podía subir con .levelup y perdería la subida.
+import { canLevelUp } from '../src/libraries/levelling.js';
+function avisoSubida(user, count, tradutor) {
+  try {
+    const cost = xpperlimit * count;
+    if (canLevelUp(user.level, user.exp, global.multiplier) && !canLevelUp(user.level, user.exp - cost, global.multiplier)) {
+      return `\n${tradutor.texto8}`;
+    }
+  } catch {}
+  return '';
+}
+
+// Fase 4: descuento de rango en la tienda (src/libraries/guild.js).
+// Solo afecta a las pociones (mysticcoins); el cambio EXP -> 💎 no
+// lleva descuento. precioPocion es null-safe (user puede no existir).
+function precioPocion(user) {
+  return shopPrice(potionPrice, (user?.level || 0));
+}
