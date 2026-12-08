@@ -1,4 +1,5 @@
 import { WAMessageStubType, isPnUser, isLidUser, areJidsSameUser } from "baileys";
+import { canonicalUserJid } from './lid.js';
 import PhoneNumber from 'awesome-phonenumber';
 import chalk from 'chalk';
 import { watchFile } from 'fs';
@@ -32,7 +33,10 @@ export default async function(m, conn = { user: {} }) {
     m.text.length :
     0 :
     m.text ? m.text.length : 0) || 0;
-  const user = global.db.data.users[m.sender];
+  // LID opaco: buscar el registro con la clave canónica (teléfono si se
+  // puede resolver, con el mapeo persistido) para no leer un registro
+  // vacío ni romper al mostrar el nivel.
+  const user = global.db.data.users[canonicalUserJid(conn, m.sender) || m.sender];
   // B2: conn.user.jid puede ser un LID (tras decodeJid): el replace de
   // '@s.whatsapp.net' no haría nada y PhoneNumber('+521...@lid') es
   // inválido. Solo se formatea como teléfono si es PN; si no, se
@@ -49,7 +53,7 @@ export default async function(m, conn = { user: {} }) {
     ['', ...'KMGTP'][Math.floor(Math.log(filesize) / Math.log(1000))] || '',
     sender,
     m ? m.exp : '?',
-    user ? '|' + user.exp + '|' + user.limit : '' + ('|' + user.level),
+    user ? '|' + user.exp + '|' + user.limit : '',
     m.chat + (chat ? ' ~' + chat : ''),
     m.mtype ? m.mtype.replace(/message$/i, '').replace('audio', m.msg.ptt ? 'PTT' : 'audio').replace(/^./, (v) => v.toUpperCase()) : ''
   );
