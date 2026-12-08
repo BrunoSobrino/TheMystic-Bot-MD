@@ -92,6 +92,7 @@ function avisoSubida(user, count, tradutor) {
   } catch {}
   return '';
 }
+
 // Fase 4: descuento de rango en la tienda (src/libraries/guild.js).
 // Solo afecta a las pociones (mysticcoins); el cambio EXP -> 💎 no
 // lleva descuento. precioPocion es null-safe (user puede no existir).
