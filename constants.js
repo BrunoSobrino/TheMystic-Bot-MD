@@ -261,6 +261,9 @@ export const dick = {
           lasthunt: 0,
           lastjb: 0,
           lastkill: 0,
+          // Fase 1: último nivel alcanzable del que ya se avisó
+          // "ya puedes subir" (handler.js). 0 = nunca se avisó.
+          lastLevelNotice: 0,
           lastlink: 0,
           lastlumber: 0,
           lastmancingeasy: 0,

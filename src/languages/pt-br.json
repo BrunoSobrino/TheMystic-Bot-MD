@@ -3430,7 +3430,11 @@
     "└──────────────",
     "*NOTA:*",
     "*Você pode comprar diamantes 💎 usando os comandos*",
-    "<quantidade>*"
+    "<quantidade>*",
+    "▢ *MysticCoins:* ",
+    "▢ *Banco:*",
+    "▢ *Experiência:*",
+    "*MysticCoins = moeda da loja · 💎 = moeda de uso de comandos · EXP = progressão e rank.*"
    ]
   },
   "rpg_berburu_casar": {
@@ -3585,7 +3589,8 @@
     "*◉ Nível anterior:*",
     "*◉ Novo nível:*",
     "*◉ Rank atual:*",
-    "*—◉ Continue explorando e realizando missões para alcançar novas alturas na Guilda de Aventureiros. Continue interagindo com o Bot!.*"
+    "*—◉ Continue explorando e realizando missões para alcançar novas alturas na Guilda de Aventureiros. Continue interagindo com o Bot!.*",
+    "*🎁 Recompensa por subir de nível:*"
    ]
   },
   "rpg_minar_mysticcoins": {
@@ -3642,7 +3647,15 @@
     "anos",
     "USOS",
     "Sim",
-    "Não"
+    "Não",
+    "*NÍVEL:*",
+    "*EXP:*",
+    "*RANK:*",
+    "*MysticCoins:*",
+    "*BANCO:*",
+    "*SAÚDE:*",
+    "*POÇÕES:*",
+    "faltam"
    ]
   },
   "rpg_rob": {

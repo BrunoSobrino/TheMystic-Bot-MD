@@ -40,6 +40,9 @@ handler.help = ['minar2'];
 handler.tags = ['xp'];
 handler.command = ['minar2', 'miming2', 'mine2', 'minarmysticcoins', 'minarcoins', 'minarmystic'];
 handler.fail = null;
+// Fase 1: minar mysticcoins exige nivel 3. El handler rechaza con el
+// nivel que falta.
+handler.level = 3;
 handler.exp = 0;
 export default handler;
 function msToTime(duration) {

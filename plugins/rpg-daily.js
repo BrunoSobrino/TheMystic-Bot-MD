@@ -1,16 +1,24 @@
 import fetch from 'node-fetch';
+import { canonicalUserJid } from '../src/libraries/lid.js';
 
 
 const handler = async (m, {isPrems, conn}) => {
   const datas = global
-  const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
+  // Idioma del registro canónico: con LID frío `users[m.sender]` no
+  // existe y leer `.language` rompería el comando antes del lookup
+  // canónico de abajo. `?.` cae al idioma por defecto si no hay registro.
+  const idioma = datas.db.data.users[canonicalUserJid(conn, m.sender)]?.language || global.defaultLenguaje
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.plugins.rpg_daily
 
   const fkontak = m //{'key': {'participants': '0@s.whatsapp.net', 'remoteJid': 'status@broadcast', 'fromMe': false, 'id': 'Halo'}, 'message': {'contactMessage': {'vcard': `BEGIN:VCARD\nVERSION:3.0\nN:Sy;Bot;;;\nFN:y\nitem1.TEL;waid=${m.sender.split('@')[0]}:${m.sender.split('@')[0]}\nitem1.X-ABLabel:Ponsel\nEND:VCARD`}}, 'participant': '0@s.whatsapp.net'};
   const mystic = './src/assets/images/menu/languages/es/menu.png';
   const dos = [md];
-  const user = global.db.data.users[m.sender];
+  // Clave canónica (LID -> teléfono) y premium derivado: el handler
+  // deriva `user.premium` de `premiumTime` al cargar el usuario, así
+  // que aquí se lee el registro real (no el del LID) con el valor ya
+  // derivado. `premiumTime` es un timestamp en ms (0 = nunca premium).
+  const user = global.db.data.users[canonicalUserJid(conn, m.sender)];
   const premium = user.premium;
 
   const exp = `${pickRandom([500, 600, 700, 800, 900, 999, 1000, 1300, 1500, 1800])}` * 1;

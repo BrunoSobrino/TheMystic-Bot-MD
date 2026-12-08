@@ -58,6 +58,9 @@ handler.tags = ['xp'];
 handler.command = /^(crime|Crime)$/i
 handler.register = true
 handler.group = true
+// Fase 1: el crimen es un comando de gremio con riesgo; exige nivel 5
+// (como `.cofre`). El handler rechaza con el nivel que falta.
+handler.level = 5;
 export default handler;
 
 function msToTime(duration) {

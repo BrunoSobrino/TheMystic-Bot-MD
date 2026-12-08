@@ -3,7 +3,10 @@ import { canonicalUserJid } from '../src/libraries/lid.js';
 
 const handler = async (m, {conn, usedPrefix}) => {
   const datas = global
-  const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
+  // Idioma del registro canónico: con LID frío `users[m.sender]` no
+  // existe y leer `.language` rompería el comando antes del lookup
+  // canónico de abajo. `?.` cae al idioma por defecto si no hay registro.
+  const idioma = datas.db.data.users[canonicalUserJid(conn, m.sender)]?.language || global.defaultLenguaje
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.plugins.rpg_balance
 
@@ -20,9 +23,13 @@ const handler = async (m, {conn, usedPrefix}) => {
 ${tradutor.texto1[0]}
 ${tradutor.texto1[1]} ${name}
 ${tradutor.texto1[2]} ${(user.limit || 0)}💎
+${tradutor.texto1[7]} ${(user.money || 0)}
+${tradutor.texto1[8]} ${(user.bank || 0)}
+${tradutor.texto1[9]} ${(user.exp || 0)}
 ${tradutor.texto1[3]}
 ${tradutor.texto1[4]} 
 ${tradutor.texto1[5]}
+${tradutor.texto1[10]}
 ❏ *${usedPrefix}buy ${tradutor.texto1[6]}
 ❏ *${usedPrefix}buyall*`);
 };
