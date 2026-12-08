@@ -86,5 +86,7 @@ let handler = async (m, { conn, text, usedPrefix, command }) => {
 
 handler.help = ['spotify <text>'];
 handler.tags = ['downloader'];
+// Fase 3: con el interruptor global activado (.limit on), cada uso cuesta 1 💎.
+handler.limit = 1;
 handler.command = ['spotify', 'music'];
 export default handler;
