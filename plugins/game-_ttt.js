@@ -1,4 +1,5 @@
 import {format} from 'util';
+import fs from 'fs';
 
 
 const debugMode = !1;
