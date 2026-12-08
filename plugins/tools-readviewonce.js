@@ -17,6 +17,16 @@
  * view-once. Ahora, si la cita no trae con qué descargar, se lee el
  * mensaje ORIGINAL guardado por el bot (m.getQuotedObj, que usa
  * conn.loadMessage sobre el store) y se descarga desde ahí.
+ *
+ * 2026-12-08: se eliminó el guardado en disco
+ * (plugins/_viewonce-save.js, ./src/tmp/viewonce/). Con el fix de
+ * Android (main.js/subbot.js con browser Android) el bot ya recibe el
+ * view-once CON las claves, así que el original en el store en memoria
+ * trae mediaKey/directPath y .rvo lo baja de ahí sin necesitar archivo
+ * guardado. Consecuencia: .rvo solo funciona mientras el original siga
+ * en el store (reciente, sin reinicio del bot y sin expulsar por el
+ * tope de 5000 mensajes/chat); a cambio el view-once ya no llena el
+ * disco del panel.
  */
 
 import fs from 'fs';
@@ -58,44 +68,6 @@ async function downloadMedia(conn, body, type) {
   let buffer = Buffer.from([]);
   for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
   return buffer;
-}
-
-// Medio guardado al llegar por plugins/_viewonce-save.js
-// (./src/tmp/viewonce/<messageId>.<ext>). Es la vía que siempre
-// funciona: al llegar el view-once sí trae mediaKey/directPath.
-const SAVED_DIR = './src/tmp/viewonce';
-const SAVED_EXT = {jpg: 'image', mp4: 'video', ogg: 'audio', webp: 'sticker', bin: 'document'};
-function findSavedViewOnce(m) {
-  // BUG (PR #531): se buscaba `m.quoted?.key?.id`, pero el objeto
-  // `quoted` que construye simple.js NO tiene `key` (tiene `id`,
-  // `vM`, `download`...), así que el ID siempre era undefined y el
-  // archivo guardado nunca se encontraba: .rvo caía siempre a la
-  // ruta vieja (cita sin claves) y fallaba con texto3. El ID del
-  // mensaje citado es `m.quoted.id` (= contextInfo.stanzaId, el mismo
-  // ID con el que _viewonce-save.js guarda el archivo al llegar).
-  const qid = m.quoted?.id || m.quoted?.key?.id || m.msg?.contextInfo?.stanzaId || null;
-  if (!qid) return null;
-  for (const ext of Object.keys(SAVED_EXT)) {
-    const file = `${SAVED_DIR}/${qid}.${ext}`;
-    try {
-      if (!fs.existsSync(file)) continue;
-      const buffer = fs.readFileSync(file);
-      if (!buffer?.length) continue;
-      const kind = SAVED_EXT[ext];
-      const payload =
-        kind === 'image' ? {image: buffer, caption: ''} :
-        kind === 'video' ? {video: buffer, caption: '', mimetype: 'video/mp4'} :
-        kind === 'audio' ? {audio: buffer, mimetype: 'audio/ogg; codecs=opus', ptt: false} :
-        kind === 'sticker' ? {sticker: buffer} :
-        {document: buffer, mimetype: 'application/octet-stream', fileName: `viewonce-${qid}`};
-      return payload;
-    } catch {}
-  }
-  // Hay cita pero no hay archivo guardado: el guardado al llegar no
-  // dejó el medio (o es un view-once anterior al reinicio). Se loguea
-  // para diagnosticarlo desde la consola del panel.
-  console.log(`[rvo] sin archivo guardado para el citado ${qid} (revisa que _viewonce-save esté guardando al llegar)`);
-  return null;
 }
 
 // Candidatos view-once, en orden: primero la copia citada (rápida) y
@@ -142,11 +114,6 @@ const handler = async (m, {conn, usedPrefix, command}) => {
   const tradutor = _translate.plugins.herramientas_readviewonce;
 
   if (!m.quoted) throw tradutor.texto1;
-
-  // Primero el medio guardado al llegar (plugins/_viewonce-save.js).
-  // Si está, se manda directo sin depender de la cita ni del store.
-  const saved = findSavedViewOnce(m);
-  if (saved) return conn.sendMessage(m.chat, saved, {quoted: m});
 
   const candidates = resolveViewOnceCandidates(m);
   if (!candidates.length) throw tradutor.texto2;
