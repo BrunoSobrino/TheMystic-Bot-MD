@@ -3,6 +3,8 @@
 #  Mystic Termux Installer — TheMystic-Bot-MD
 #  100% AUTOMÁTICO. Sin preguntas, sin s/n, sin y/n.
 #  El usuario solo pega UNA línea en Termux y el bot arranca solo.
+#  Muestra avisos y un spinner con el tiempo para que nadie se
+#  desespere mientras se instalan los módulos (lo más lento).
 #
 #  Uso (una sola línea):
 #    curl -fsSL <URL-del-script> | bash
@@ -31,13 +33,14 @@ NDK_VER="r29"
 NDK_URL="https://github.com/lzhiyong/termux-ndk/releases/download/android-ndk/android-ndk-${NDK_VER}-aarch64.tar.xz"
 NDK_DIR="$HOME/android-ndk"
 MIN_NODE_MAJOR=20
+LOG="/tmp/mystic-install.log"
+: > "$LOG" 2>/dev/null || true
 
 C_RESET='\e[0m'; C_CYAN='\e[1;36m'; C_GREEN='\e[1;32m'
 C_YELLOW='\e[1;33m'; C_RED='\e[1;31m'; C_MAG='\e[1;35m'; C_BLUE='\e[1;34m'
 
 # Arte ASCII "MYSTIC" (FIGlet standard, 34 caracteres de ancho:
-# cabe en la pantalla del celular sin pellizcar para minimizar,
-# a diferencia del arte ancho de NyanBot).
+# cabe en la pantalla del celular sin pellizcar para minimizar).
 banner() {
   clear 2>/dev/null || true
   echo -e "${C_CYAN}"
@@ -51,7 +54,6 @@ banner() {
   echo -e "${C_YELLOW}     Instalador para Termux  •  100% automático${C_RESET}"
   echo -e "${C_CYAN}     ─────────────────────────────────${C_RESET}"
 }
-# Mini-banner de cierre (FIGlet standard, 26 caracteres).
 banner_listo() {
   echo -e "${C_GREEN}"
   echo -e ' _     ___ ____ _____ ___  '
@@ -61,14 +63,45 @@ banner_listo() {
   echo -e '|_____|___|____/ |_| \___/ '
   echo -e "${C_RESET}"
 }
-step()   { echo -e "\n${C_BLUE}╭─ ${C_GREEN}▶ $1${C_RESET}"; }
+
+# ── Pasos numerados + avisos para no desesperarse ────────────────
+TOTAL_STEPS=9
+STEP_N=0
+step() {
+  STEP_N=$((STEP_N + 1))
+  echo -e "\n${C_BLUE}╭─ ${C_GREEN}[${STEP_N}/${TOTAL_STEPS}] ▶ $1${C_RESET}"
+}
+# Aviso tranquilizador antes de un paso lento.
+notice() { echo -e "${C_YELLOW}   ⏳ $1${C_RESET}"; }
 warn()   { echo -e "${C_YELLOW}⚠️  $1${C_RESET}"; }
 err()    { echo -e "${C_RED}❌ $1${C_RESET}"; }
 ok()     { echo -e "${C_GREEN}✅ $1${C_RESET}"; }
 info()   { echo -e "${C_CYAN}   $1${C_RESET}"; }
+
+# Ejecuta un comando largo mostrando un spinner + tiempo transcurrido,
+# para que se vea que sigue trabajando. La salida va al log.
+# Uso: run_with_spinner "mensaje" comando args...
+run_with_spinner() {
+  local msg="$1"; shift
+  "$@" >>"$LOG" 2>&1 &
+  local pid=$!
+  local spin='|/-\'
+  local i=0 start end elapsed mins secs
+  start=$(date +%s)
+  while kill -0 "$pid" 2>/dev/null; do
+    end=$(date +%s); elapsed=$((end - start))
+    mins=$((elapsed / 60)); secs=$((elapsed % 60))
+    printf "\r%s %s  %02d:%02d  • no cierres Termux, sigue trabajando..." \
+      "${spin:$((i % ${#spin})):1}" "$msg" "$mins" "$secs"
+    i=$((i + 1))
+    sleep 0.3
+  done
+  wait "$pid"
+  local rc=$?
+  printf "\r%*s\r" 70 ""
+  return $rc
+}
 # Prueba de audio decorativa (solo adorno, no bloquea): un tono corto.
-# Usa ffplay (viene con ffmpeg, ya instalado). Si no hay audio o falla,
-# no hace nada y la instalación sigue igual.
 audio_test() {
   (ffmpeg -y -v error -f lavfi -i "sine=frequency=880:duration=0.35" /tmp/mystic-beep.wav 2>/dev/null \
     && timeout 6 ffplay -nodisp -autoexit -v error /tmp/mystic-beep.wav 2>/dev/null; rm -f /tmp/mystic-beep.wav) >/dev/null 2>&1 &
@@ -93,19 +126,21 @@ step "Permisos y repositorios (todo automático)"
 termux-setup-storage 2>/dev/null || true
 sleep 2
 termux-wake-lock 2>/dev/null || true
-pkg update -y || { err "pkg update falló. Revisa tu conexión y vuelve a correr el script."; exit 1; }
-pkg install -y tur-repo x11-repo 2>/dev/null || true
-pkg update -y || true
-# Actualizar todo sin preguntar; si falla, no bloquea la instalación.
-pkg upgrade -y 2>/dev/null || true
+notice "Actualizando la lista de paquetes..."
+run_with_spinner "Actualizando repositorios..." pkg update -y \
+  || { err "pkg update falló. Revisa tu conexión y vuelve a correr el script."; exit 1; }
+pkg install -y tur-repo x11-repo >>"$LOG" 2>&1 || true
+run_with_spinner "Actualizando repositorios..." pkg update -y || true
+notice "Actualizando paquetes del sistema (puede tardar un poco)..."
+run_with_spinner "Actualizando paquetes..." pkg upgrade -y || true
 
 step "Instalando herramientas (git, node, python, compilador, ffmpeg...)"
-pkg install -y git nodejs-lts python nano clang make ffmpeg pkg-config \
+notice "Son bastantes herramientas, tarda unos minutos. No cierres Termux."
+run_with_spinner "Instalando herramientas..." pkg install -y git nodejs-lts python nano clang make ffmpeg pkg-config \
   libxml2 libxslt rust imagemagick binutils wget build-essential \
   libvips python-pip glib openjdk-21 file libsqlite sqlite tar unzip \
   neofetch \
   || warn "Algún paquete del sistema falló; seguimos con lo que haya."
-# Muestra del sistema (decorativa, como en NyanBot). Si falla, no pasa nada.
 neofetch 2>/dev/null || true
 
 step "Comprobando Node.js (mínimo v${MIN_NODE_MAJOR}, lo exige Baileys2027)"
@@ -129,12 +164,14 @@ if [ -d "$ANDROID_NDK_HOME" ]; then
   ok "NDK ya estaba en $ANDROID_NDK_HOME"
 else
   mkdir -p "$NDK_DIR"
-  info "Descargando NDK ${NDK_VER} (puede tardar)..."
-  if wget -q --show-progress -O "$HOME/android-ndk.tar.xz" "$NDK_URL" 2>/dev/null || wget -O "$HOME/android-ndk.tar.xz" "$NDK_URL"; then
-    tar -xf "$HOME/android-ndk.tar.xz" -C "$NDK_DIR" \
-      && rm -f "$HOME/android-ndk.tar.xz" \
-      && ok "NDK ${NDK_VER} listo" \
-      || warn "No se pudo descomprimir el NDK. El bot arranca sin VoIP; el resto sigue."
+  notice "Descargando NDK ${NDK_VER}, es un archivo grande. Tarda un poco, no cierres Termux."
+  if run_with_spinner "Descargando NDK ${NDK_VER}..." wget -O "$HOME/android-ndk.tar.xz" "$NDK_URL"; then
+    if run_with_spinner "Descomprimiendo NDK..." tar -xf "$HOME/android-ndk.tar.xz" -C "$NDK_DIR"; then
+      rm -f "$HOME/android-ndk.tar.xz"
+      ok "NDK ${NDK_VER} listo"
+    else
+      warn "No se pudo descomprimir el NDK. El bot arranca sin VoIP; el resto sigue."
+    fi
   else
     warn "No se pudo descargar el NDK. El bot arranca sin VoIP; el resto sigue."
   fi
@@ -147,20 +184,28 @@ grep -q "ANDROID_NDK_HOME" "$HOME/.bashrc" 2>/dev/null || {
 step "Descargando TheMystic-Bot-MD"
 if [ -d "$BOT_DIR/.git" ]; then
   info "Ya existe ~/mystic, actualizando..."
-  (cd "$BOT_DIR" && git pull --ff-only 2>/dev/null) || true
+  (cd "$BOT_DIR" && git pull --ff-only >>"$LOG" 2>&1) || true
 else
   rm -rf "$BOT_DIR"
-  git clone "$BOT_REPO" "$BOT_DIR" || { err "No se pudo clonar el bot. Revisa tu conexión."; exit 1; }
+  run_with_spinner "Clonando el bot..." git clone "$BOT_REPO" "$BOT_DIR" \
+    || { err "No se pudo clonar el bot. Revisa tu conexión."; exit 1; }
 fi
 cd "$BOT_DIR" || exit 1
 ok "Bot en $BOT_DIR"
 
-step "Instalando dependencias con npm (puede tardar varios minutos)"
-npm install --no-audit --no-fund 2>&1 | tail -5
-if [ "${PIPESTATUS[0]}" -ne 0 ]; then
+step "Instalando los módulos del bot (npm)"
+notice "Este es el paso MÁS LENTO: el bot tiene muchísimos módulos."
+notice "Puede tardar varios minutos. No cierres Termux, sigue trabajando."
+notice "Verás el tiempo corriendo; si se queda un rato en un módulo, es normal."
+if run_with_spinner "Instalando módulos (npm install)..." npm install --no-audit --no-fund; then
+  ok "Módulos instalados"
+else
   warn "npm install falló por la vía normal. Reintentando con --force..."
-  npm install --force --no-audit --no-fund 2>&1 | tail -5
-  [ "${PIPESTATUS[0]}" -ne 0 ] && warn "npm install --force también falló. El verificador de abajo repara paquete por paquete."
+  if run_with_spinner "Reintentando módulos (npm install --force)..." npm install --force --no-audit --no-fund; then
+    ok "Módulos instalados con --force"
+  else
+    warn "npm install --force también falló. El verificador de abajo repara paquete por paquete."
+  fi
 fi
 
 # ── Verificar y forzar dependencias de GitHub ────────────────────
@@ -180,22 +225,22 @@ verify_baileys() {
   [ -f "$BOT_DIR/node_modules/baileys/lib/index.js" ] || return 1
   return 0
 }
-# Fuerza un paquete de GitHub: 1) npm install <repo> --force;
-# 2) si sigue mal, clonar + compilar + instalar desde copia local.
 force_github_pkg() {
   local name="$1" repo="$2" verify_fn="$3"
-  step "Forzando $name desde $repo"
+  echo -e "\n${C_BLUE}╭─ ${C_GREEN}▶ Forzando $name desde $repo${C_RESET}"
+  notice "Si este paso tarda, es normal: está bajando y compilando $name."
   rm -rf "$BOT_DIR/node_modules/$name"
-  if (cd "$BOT_DIR" && npm install "$repo" --force --no-audit --no-fund 2>&1 | tail -3); then
+  if run_with_spinner "Instalando $name desde GitHub..." bash -c "cd '$BOT_DIR' && npm install '$repo' --force --no-audit --no-fund"; then
     if eval "$verify_fn"; then ok "$name instalado por npm desde GitHub"; return 0; fi
   fi
   warn "npm no pudo con $name. Plan B: clonar, compilar e instalar local."
   local build_dir="/tmp/${name}-build"
   rm -rf "$build_dir"
-  git clone --depth 1 "https://github.com/${repo#github:}.git" "$build_dir" \
+  git clone --depth 1 "https://github.com/${repo#github:}.git" "$build_dir" >>"$LOG" 2>&1 \
     || { err "No se pudo clonar $repo"; return 1; }
-  (cd "$build_dir" && npm install --force --no-audit --no-fund >/dev/null 2>&1 && npm run build >/dev/null 2>&1) || true
-  if (cd "$BOT_DIR" && npm install "$build_dir" --force --no-audit --no-fund 2>&1 | tail -3); then
+  notice "Compilando $name (tarda un poco)..."
+  run_with_spinner "Compilando $name..." bash -c "cd '$build_dir' && npm install --force --no-audit --no-fund >/dev/null 2>&1 && npm run build >/dev/null 2>&1" || true
+  if run_with_spinner "Instalando $name local..." bash -c "cd '$BOT_DIR' && npm install '$build_dir' --force --no-audit --no-fund"; then
     if eval "$verify_fn"; then ok "$name instalado desde copia local compilada"; return 0; fi
   fi
   err "$name SIGUE sin instalarse bien. Revisa el log de arriba."
@@ -225,7 +270,7 @@ for p in $CRITICAL; do
 done
 if [ -n "$MISSING" ]; then
   warn "Faltan paquetes:$MISSING — reinstalando..."
-  (cd "$BOT_DIR" && npm install --force --no-audit --no-fund 2>&1 | tail -3)
+  run_with_spinner "Reinstalando paquetes faltantes..." bash -c "cd '$BOT_DIR' && npm install --force --no-audit --no-fund" || true
 fi
 for opt in "@roamhq/wrtc" "puppeteer"; do
   [ -d "$BOT_DIR/node_modules/$opt" ] || warn "Opcional no instalado: $opt (el bot arranca sin él; VoIP/navegador no estarán)."
@@ -239,7 +284,6 @@ else
   BAILEYS_OK=0
 fi
 
-# ── Script de arranque (para próximos inicios) ───────────────────
 cat > "$HOME/mystic.sh" <<'EOF'
 #!/bin/bash
 # Arranca TheMystic-Bot-MD en Termux (sin preguntas).
