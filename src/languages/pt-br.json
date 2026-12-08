@@ -3400,42 +3400,43 @@
   },
   "rpg_adventure": {
    "texto1": [
-    "SAÚDE BAIXA",
-    "SUA SAÚDE 💔 ESTÁ ABAIXO DE *80!!* POR FAVOR, CURE-SE PRIMEIRO PARA SE AVENTURAR DE NOVO"
+    "FERIDO GRAVE",
+    "VOCÊ CARREGA FERIDAS DA ÚLTIMA EXPEDIÇÃO: SUA SAÚDE 💔 ESTÁ ABAIXO DE *80!!* CURE-SE COM UMA POÇÃO ANTES DE SAIR DE NOVO"
    ],
    "texto2": [
-    "DESCANSANDO",
-    "VOCÊ JÁ SE AVENTUROU, POR FAVOR ESPERE ATÉ TERMINAR O TEMPO DE DESCANSO\n\n⏱️",
-    "DESCANSANDO",
-    "🛫 VOCÊ ESTÁ SE AVENTURANDO EM "
+    "RECUPERANDO O FÔLEGO",
+    "VOCÊ JÁ SAIU EM EXPEDIÇÃO: DESCANSE NA GUILDA ATÉ O CANSAÇO PASSAR\n\n⏱️",
+    "de descanso",
+    "🛫 SUA EXPEDIÇÃO TE LEVA A "
    ],
    "texto3": [
     "*ID:*",
-    "*CIDADE:*",
+    "*Destino:*",
     "*LONGITUDE:* ",
     "*LATITUDE:* ",
-    "🏞️ AVENTURA FINALIZADA"
+    "🏞️ EXPEDIÇÃO CONCLUÍDA"
    ],
-   "texto4": "\n\n✨ RECOMPENSAS DA AVENTURA",
+   "texto4": "\n\n✨ ESPÓLIO DA EXPEDIÇÃO",
    "texto5": [
-    "AVENTURA ",
-    "*[❗INFO❗] OCORREU UM ERRO, TENTE NOVAMENTE, COM CERTEZA A API NÃO GEROU A IMAGEM*"
+    "EXPEDIÇÃO ",
+    "*[❗INFO❗] A EXPEDIÇÃO SE PERDEU NO CAMINHO, TENTE NOVAMENTE*"
    ]
   },
   "rpg_balance": {
    "texto1": [
-    "┌───⊷ SALDO ⊶",
+    "┌───⊷ BOLSA DO AVENTUREIRO ⊶",
     "▢ *Nome:* ",
     "▢ *Diamantes:*",
     "└──────────────",
-    "*NOTA:*",
-    "*Você pode comprar diamantes 💎 usando os comandos*",
+    "*Recado do mestre da guilda:*",
+    "*A guilda vende diamantes 💎 com os comandos*",
     "<quantidade>*",
     "▢ *MysticCoins:* ",
-    "▢ *Banco:*",
+    "▢ *Cofre da guilda:*",
     "▢ *Experiência:*",
-    "*MysticCoins = moeda da loja · 💎 = moeda de uso de comandos · EXP = progressão e rank.*"
-   ]
+    "*MysticCoins = moeda da loja da guilda · 💎 = moeda de uso de comandos · EXP = progressão e patente.*"
+   ],
+   "texto2": "💎 *Como ganhar diamantes na guilda:* .buy (350 XP = 1 💎) · .cofre · caça-palavras · .crime · .daily conforme a patente · subir de nível (+5 💎)"
   },
   "rpg_berburu_casar": {
    "texto1": "POR FAVOR, DESCANSE UM MOMENTO PARA CONTINUAR CAÇANDO\n\n⫹⫺ TEMPO",
@@ -3460,15 +3461,15 @@
   },
   "rpg_cofre": {
    "texto1": [
-    "[❗INFO❗] VOCÊ JÁ RESGATOU SEU BAÚ\nVOLTE EM",
-    "PARA RESGATAR NOVAMENTE"
+    "[❗INFO❗] VOCÊ JÁ ABRIU O BAÚ DA GUILDA HOJE\nVOLTE EM",
+    "PARA ABRI-LO NOVAMENTE"
    ],
    "texto2": [
     "╔══🎉═🎉═🎉══⬣",
-    "║🛒 VOCÊ GANHOU UM BAÚ",
+    "║⚔️ A GUILDA TE ENTREGA UM BAÚ",
     "║┈┈┈┈┈┈┈┈┈┈┈┈┈",
     "Diamantes* 💎",
-    "Tokens* 🪙",
+    "Poções* 🥤",
     "MysticCoins* 👾",
     "Exp* ⚡",
     "╚═════════════════⬣"
@@ -3519,48 +3520,49 @@
   },
   "rpg_daily": {
    "texto1": [
-    "VOCÊ JÁ RESGATOU SEU PRESENTE 🎁\nVOLTE EM",
-    "PARA RESGATAR NOVAMENTE"
+    "VOCÊ JÁ PEGOU SEU PAGAMENTO DA GUILDA 🎁\nVOLTE EM",
+    "PARA RECEBER NOVAMENTE"
    ],
    "texto3": [
     "╭━━🎁━🎁━🎁━━⬣",
-    "┃ ✨ VOCÊ GANHOU UM PRESENTE!!",
-    "🎟️ Recompensa Premium",
-    "🆓 Recompensa Grátis",
+    "┃ ✨ A GUILDA TE PAGA HOJE!!",
+    "🎟️ Pagamento premium",
+    "🆓 Pagamento de aventureiro",
     "╰━━🎁━🎁━🎁━━⬣\n\n🎟️ P R E M I U M ⇢ "
-   ]
+   ],
+   "texto4": "🎁 Pagamento extra pela patente"
   },
   "rpg_heal": {
-   "texto1": "*SUA SAÚDE ESTÁ CHEIA ❤️*\n\nSAÚDE:",
+   "texto1": "*SUA SAÚDE ESTÁ NO MÁXIMO ❤️*\n\nSAÚDE:",
    "texto2": [
-    "SEM POÇÕES",
+    "SUA MOCHILA NÃO TEM POÇÕES",
     "\n\nVOCÊ PRECISA DE ",
     "POÇÃO 🥤 PARA SE CURAR",
     "SAÚDE » ",
     "POÇÃO » ",
-    "COMPRE UMA POÇÃO OU PEÇA PARA ALGUÉM TE TRANSFERIR"
+    "COMPRE POÇÕES NA LOJA DA GUILDA OU PEÇA PARA OUTRO AVENTUREIRO TE PASSAR UMA"
    ],
    "texto3": [
     "**━┈━《 ✅ SAÚDE COMPLETA 》━┈━*\n\nUSOU",
-    " POÇÃO 🥤 PARA RECUPERAR SUA SAÚDE \nSAÚDE »",
-    "❤\n\nSAÚDE COMPLETA"
+    " POÇÃO 🥤 PARA RECUPERAR A SAÚDE \nSAÚDE »",
+    "❤\n\nPRONTO PARA A PRÓXIMA EXPEDIÇÃO"
    ]
   },
   "rpg_leaderboard": {
    "texto1": [
-    "Lidere a aventura e forje seu caminho até o topo.",
-    "Desafie o desconhecido e alcance novas alturas!",
-    "Sua coragem te guiará até o topo da tabela de classificação.",
-    "A cada passo, esculpa sua lenda nesta grande aventura.",
-    "Explore, compita e demonstre sua grandeza nesta tabela.",
-    "Cada passo conta na sua jornada até o topo do ranking.",
-    "A emoção da competição te impulsiona para frente.",
-    "Aventure-se e conquiste os primeiros lugares com determinação."
+    "Lidere o quadro da guilda e forje sua lenda.",
+    "Aceite a missão mais difícil e chegue ao topo.",
+    "Sua coragem te levará ao topo do quadro.",
+    "A cada expedição, seu nome cresce na guilda.",
+    "Explore, compita e mostre que você é o melhor aventureiro.",
+    "Cada missão conta no seu caminho até o topo.",
+    "A rivalidade da guilda te empurra a se superar.",
+    "Saia em expedição e conquiste os primeiros lugares com determinação."
    ],
    "texto2": [
-    "*< TABELA DOS AVENTUREIROS MAIS DESTACADOS />*",
+    "*< QUADRO DOS MELHORES AVENTUREIROS DA GUILDA />*",
     "—◉ *TOP",
-    "*👤 Sua posição:*",
+    "*👤 Sua posição na guilda:*",
     "de",
     "exp*",
     "diamantes*",
@@ -3575,22 +3577,22 @@
     "🏰 *Guilda de Aventureiros*",
     "*Bem-vindo,",
     "*◉ Nível atual:*",
-    "*◉ Rank atual:*",
+    "*◉ Patente na guilda:*",
     "*◉ Pontos de Experiência:*",
-    "*—◉ Para subir de nível, você precisa obter",
-    "pontos de experiência a mais. Continue interagindo com o Bot!.*"
+    "*—◉ Para subir na guilda, você precisa obter",
+    "pontos de experiência a mais. Continue cumprindo missões da guilda!.*"
    ],
    "texto2": [
     "🎉 Parabéns,",
-    "Você subiu para o nível"
+    "A guilda te promove ao nível"
    ],
    "texto3": [
-    "🚀 *Novo Nível Alcançado*",
+    "⚔️ *Promoção na guilda*",
     "*◉ Nível anterior:*",
     "*◉ Novo nível:*",
-    "*◉ Rank atual:*",
-    "*—◉ Continue explorando e realizando missões para alcançar novas alturas na Guilda de Aventureiros. Continue interagindo com o Bot!.*",
-    "*🎁 Recompensa por subir de nível:*"
+    "*◉ Nova patente:*",
+    "*—◉ Continue cumprindo missões e expedições para subir na Guilda de Aventureiros.*",
+    "*🎁 Recompensa pela sua promoção:*"
    ]
   },
   "rpg_minar_mysticcoins": {
@@ -3634,25 +3636,25 @@
    "texto1": " *NÚMERO DE SÉRIE:*"
   },
   "rpg_perfil": {
-   "texto1": "O usuário que você está mencionando não está registrado no meu banco de dados",
+   "texto1": "Esse aventureiro ainda não está no registro da guilda",
    "texto2": [
     "*NOME:*",
     "*NÚMERO:*",
     "*LINK:* ",
-    "*LIMITE:* ",
+    "*GEMAS 💎:* ",
     "*REGISTRADO:* ",
     "*PREMIUM:* ",
     "*NÚMERO DE SÉRIE:*",
     "\n*IDADE:*",
     "anos",
-    "USOS",
+    "gemas",
     "Sim",
     "Não",
     "*NÍVEL:*",
     "*EXP:*",
-    "*RANK:*",
+    "*PATENTE DA GUILDA:*",
     "*MysticCoins:*",
-    "*BANCO:*",
+    "*COFRE:*",
     "*SAÚDE:*",
     "*POÇÕES:*",
     "faltam"
@@ -3676,23 +3678,26 @@
   },
   "rpg_shop": {
    "texto1": [
-    "┌─「 *COMPROVANTE DE PAGAMENTO* 」",
-    "‣ *Compra nominal*",
-    "‣ *Gasto* ",
+    "┌─「 *RECIBO DA GUILDA* 」",
+    "‣ *Você leva*",
+    "‣ *Você paga* ",
     "└──────────────"
    ],
-   "texto2": "❎ Desculpe, você não tem *XP* suficiente para comprar",
+   "texto2": "❎ A guilda não te dá fiado: você não tem *XP* suficiente para comprar",
    "texto3": "Diamantes💎",
    "texto4": [
-    "┌─「 *LOJA* 」",
+    "┌─「 *LOJA DA GUILDA* 」",
     "▢ *Poção 🧪*",
     "▢ *Diamante 💎*",
     "└──────────────",
-    "Use: .buy potion <quantidade> · .buy <quantidade> · .buy limit <quantidade> · .buyall"
+    "Use: .buy potion <quantidade> · .buy <quantidade> · .buy limit <quantidade> · .buy boost <quantidade> · .buyall"
    ],
    "texto5": "🧪 Poção",
-   "texto6": "❎ Você não tem *mysticcoins* suficientes para comprar",
-   "texto7": "Faltam"
+   "texto6": "❎ Sua bolsa não alcança: você não tem *mysticcoins* suficientes para comprar",
+   "texto7": "Faltam",
+   "texto8": "⚠️ Recado do mestre da guilda: você já podia subir de nível com .levelup e esta venda te deixa abaixo do necessário. Junte EXP de novo para subir.",
+   "texto9": "▢ *Bênção de EXP ⚡ ×2 (1 h)*",
+   "texto10": "⚡ Bênção de EXP ×2 (1 h)"
   },
   "rpg_transfer": {
    "texto1": "*[❗] Ainda há fundos em transferência, aguarde um momento.*",
@@ -3764,53 +3769,53 @@
   },
   "rpg_work": {
    "texto1": [
-    "Você é um mestre alquimista, destilando poções misteriosas em busca de segredos perdidos.",
-    "Você se torna um intrépido caçador de tesouros, explorando lugares esquecidos em busca de riquezas escondidas.",
-    "Você dirige um negócio de transmutação de metais, transformando o comum em tesouros valiosos.",
-    "Você explora ruínas antigas e encontra uma relíquia valiosa que te concede conhecimentos ancestrais.",
-    "Você trabalha como mercenário em uma guerra épica, enfrentando desafios com sua habilidade e coragem.",
-    "Você é um investigador do paranormal, descobrindo os segredos ocultos do mundo espiritual.",
-    "Você treina dragões para corridas, criando vínculos com essas majestosas criaturas aladas.",
-    "Você se torna o melhor ferreiro da cidade, forjando armas lendárias e artefatos poderosos.",
-    "Você descobre uma floresta encantada cheia de criaturas mágicas, estabelecendo uma conexão única com a natureza.",
-    "Você é um domador de feras ferozes, controlando as criaturas mais selvagens com seu domínio animal.",
-    "Você viaja no tempo e resolve problemas históricos, influenciando o destino de civilizações passadas.",
-    "Você é um conselheiro real, trazendo sabedoria e conselhos a governantes e líderes.",
-    "Você desenvolve tecnologia futurista, impulsionando a inovação e mudando o rumo do mundo.",
-    "Você é um mestre na arte da persuasão, convencendo os outros com sua eloquência e astúcia.",
-    "Você pilota um mecha gigante em batalhas épicas, defendendo a terra com sua destreza na máquina de guerra.",
-    "Você dirige uma fazenda de dragões, cuidando dessas majestosas criaturas e criando dragões únicos.",
-    "Você é um espião internacional, se infiltrando em organizações secretas e desmascarando complôs obscuros.",
-    "Você explora o espaço e faz descobertas incríveis que te dão uma visão única do universo.",
-    "Você é um mago de renome, realizando truques impressionantes e conjurando feitiços mágicos.",
-    "Você é um cientista maluco, criando invenções extravagantes e experimentos incomuns.",
-    "Você defende o reino contra um exército invasor, liderando exércitos e demonstrando sua bravura na batalha.",
-    "Você é um navegador audaz, explorando mares desconhecidos e descobrindo ilhas cheias de tesouros.",
-    "Você é um mestre na arte da furtividade, se movendo nas sombras e realizando missões secretas.",
-    "Você é um chef renomado, criando pratos deliciosos que encantam os paladares de todo o mundo.",
-    "Você investiga crimes complexos como um detetive habilidoso, resolvendo mistérios intrigantes.",
-    "Você é um diplomata habilidoso, negociando tratados e alianças para manter a paz entre as nações.",
-    "Você é um xamã poderoso, canalizando energias espirituais para curar e proteger.",
-    "Você desenvolve aplicativos mágicos para dispositivos encantados, melhorando a vida das pessoas com suas invenções.",
-    "Você é um campeão em torneios de luta, demonstrando sua destreza no combate corpo a corpo.",
-    "Você é um arquiteto visionário, projetando cidades futuristas e estruturas impressionantes.",
-    "Você é um psíquico com habilidades sobrenaturais, explorando mentes e prevendo o futuro.",
-    "Você é um famoso diretor de cinema, criando histórias épicas que cativam o público.",
-    "Você é um astrônomo e descobre um novo planeta, ampliando nosso conhecimento do cosmos.",
-    "Você é um especialista em sobrevivência, enfrentando os perigos do mundo com engenhosidade e bravura.",
-    "Você é um músico talentoso que toca em shows enormes, enchendo o ar com melodias cativantes.",
-    "Você é um explorador submarino, mergulhando nas profundezas para descobrir tesouros esquecidos.",
-    "Você é um estilista reconhecido, criando tendências e vestindo as pessoas com seu estilo único.",
-    "Você é um líder revolucionário, lutando por um mundo melhor e guiando as massas rumo à liberdade."
+    "Você prepara poções para a guilda na oficina do mestre alquimista.",
+    "Você segue um mapa antigo até umas ruínas e desenterra um tesouro escondido.",
+    "Você forja espadas e armaduras na forja da guilda.",
+    "Você explora ruínas antigas e resgata uma relíquia esquecida.",
+    "Você escolta uma caravana pelo caminho da floresta e a defende dos bandidos.",
+    "Você rastreia pegadas de feras pela floresta para o quadro de missões.",
+    "Você treina grifos jovens para as patrulhas da guilda.",
+    "Você caça presas para abastecer a cozinha da guilda.",
+    "Você colhe ervas curativas na floresta para as poções da guilda.",
+    "Você guarda a muralha da cidade durante seu turno de vigia.",
+    "Você desenha mapas de terras inexploradas para a sala de mapas da guilda.",
+    "Você canta os feitos da guilda na taverna e todos brindam por você.",
+    "Você cuida dos feridos na enfermaria da guilda com ataduras e pomadas.",
+    "Você pesca no rio ao amanhecer e enche as cestas da guilda.",
+    "Você corta madeira na floresta para consertar as mesas da guilda.",
+    "Você escava na mina e traz veios de metal para a forja.",
+    "Você cozinha um banquete para os aventureiros que voltam de expedição.",
+    "Você leva cartas e pacotes entre aldeias como mensageiro da guilda.",
+    "Você vigia da torre e avisa quando uma tempestade se aproxima.",
+    "Você cuida dos cavalos do estábulo e os prepara para a próxima expedição.",
+    "Você curte peles de caça para fazer capas e botas resistentes.",
+    "Você escreve os feitos de cada expedição nos registros da guilda.",
+    "Você patrulha a floresta como guarda-florestal e afugenta as pragas.",
+    "Você resgata um aventureiro perdido nas cavernas e o traz de volta são.",
+    "Você mergulha no rio e tira pérolas que a guilda vende no mercado.",
+    "Você arma armadilhas na trilha para pegar as pragas que roubam provisões.",
+    "Você conta histórias junto ao fogo e os recrutas ouvem sem piscar.",
+    "Você treina os recrutas em tiro com arco no pátio da guilda.",
+    "Você conserta armaduras amassadas na oficina do armeiro.",
+    "Você cultiva cogumelos no porão da guilda para as poções do alquimista.",
+    "Você faz a ronda noturna pela cidade com seu lampião aceso.",
+    "Você vende o espólio da guilda no mercado e pechincha um bom preço.",
+    "Você conserta o telhado da guilda antes da chuva chegar.",
+    "Você captura um bandido com recompensa e o entrega ao guarda da cidade.",
+    "Você explora uma caverna escura com sua tocha e marca o caminho de volta.",
+    "Você cuida do rebanho nos pastos e o protege dos lobos.",
+    "Você cuida das colmeias da guilda e colhe mel para a cozinha.",
+    "Você lê as estrelas para avisar quais dias são bons para sair em expedição."
    ],
    "texto2": [
-    "⚔️ *Espera um momento, pequeno aventureiro!* ⚔️\n\n*—◉ Volte para a jornada em ",
+    "⚔️ *Calma, aventureiro! A guilda ainda não tem outro trabalho para você.* ⚔️\n\n*—◉ Volte ao trabalho em ",
     " ⏳*"
    ],
    "texto3": [
-    "🏞️ *Você embarca em uma aventura emocionante:*\n\n🛠️ *",
-    "*\n\n*Você ganhou ",
-    " de exp pela sua bravura!*"
+    "🏞️ *O mestre da guilda te dá um trabalho:*\n\n🛠️ *",
+    "*\n\n*A guilda te paga ",
+    " de EXP pelo trabalho!*"
    ],
    "texto4": [
     " minutos ",
@@ -3927,51 +3932,51 @@
    "texto6": "*[ ✅ ] Configuração do grupo*\\n\\n*—◉* *_Idioma definido para Português 🇧🇷_*"
   },
   "_role": {
-   "texto1": "Guerreiro V",
-   "texto2": "Guerreiro IV",
-   "texto3": "Guerreiro III",
-   "texto4": "Guerreiro II",
-   "texto5": "Guerreiro I",
-   "texto6": "Elite V",
-   "texto7": "Elite IV",
-   "texto8": "Elite III",
-   "texto9": "Elite II",
-   "texto10": "Elite I",
-   "texto11": "Mestre V",
-   "texto12": "Mestre IV",
-   "texto13": "Mestre III",
-   "texto14": "Mestre II",
-   "texto15": "Mestre I",
-   "texto16": "Grão-Mestre V",
-   "texto17": "Grão-Mestre IV",
-   "texto18": "Grão-Mestre III",
-   "texto19": "Grão-Mestre II",
-   "texto20": "Grão-Mestre I",
-   "texto21": "Épico V",
-   "texto22": "Épico IV",
-   "texto23": "Épico III",
-   "texto24": "Épico II",
-   "texto25": "Épico I",
-   "texto26": "Lenda V",
-   "texto27": "Lenda IV",
-   "texto28": "Lenda III",
-   "texto29": "Lenda II",
-   "texto30": "Lenda I",
-   "texto31": "Mítico V",
-   "texto32": "Mítico IV",
-   "texto33": "Mítico III",
-   "texto34": "Mítico II",
-   "texto35": "Mítico I",
-   "texto36": "Glória Mítica",
-   "texto37": "Esmeralda V",
-   "texto38": "Esmeralda IV",
-   "texto39": "Esmeralda III",
-   "texto40": "Esmeralda II",
-   "texto41": "Esmeralda I",
-   "texto42": "Titã III",
-   "texto43": "Titã II",
-   "texto44": "Titã I",
-   "texto45": "Dragão Rei Estrela"
+   "texto1": "Novato V",
+   "texto2": "Novato IV",
+   "texto3": "Novato III",
+   "texto4": "Novato II",
+   "texto5": "Novato I",
+   "texto6": "Aprendiz V",
+   "texto7": "Aprendiz IV",
+   "texto8": "Aprendiz III",
+   "texto9": "Aprendiz II",
+   "texto10": "Aprendiz I",
+   "texto11": "Aventureiro V",
+   "texto12": "Aventureiro IV",
+   "texto13": "Aventureiro III",
+   "texto14": "Aventureiro II",
+   "texto15": "Aventureiro I",
+   "texto16": "Explorador V",
+   "texto17": "Explorador IV",
+   "texto18": "Explorador III",
+   "texto19": "Explorador II",
+   "texto20": "Explorador I",
+   "texto21": "Veterano V",
+   "texto22": "Veterano IV",
+   "texto23": "Veterano III",
+   "texto24": "Veterano II",
+   "texto25": "Veterano I",
+   "texto26": "Elite V",
+   "texto27": "Elite IV",
+   "texto28": "Elite III",
+   "texto29": "Elite II",
+   "texto30": "Elite I",
+   "texto31": "Mestre V",
+   "texto32": "Mestre IV",
+   "texto33": "Mestre III",
+   "texto34": "Mestre II",
+   "texto35": "Mestre I",
+   "texto36": "Herói V",
+   "texto37": "Herói IV",
+   "texto38": "Herói III",
+   "texto39": "Herói II",
+   "texto40": "Herói I",
+   "texto41": "Lenda V",
+   "texto42": "Lenda IV",
+   "texto43": "Lenda III",
+   "texto44": "Lenda II",
+   "texto45": "Lenda I"
   },
   "_simsimi": {
    "texto1": "*[❗] A API do Simsimi está apresentando erros.*",
@@ -4984,6 +4989,14 @@
    "texto5": "✅ Botões desativados. Os comandos com botões serão enviados como texto simples.",
    "texto6": "❌ Valor inválido. Use *.botones on* ou *.botones off*."
   },
+  "owner_limit": {
+   "texto1": "💎 *Cobrança de limites:* ✅ ATIVADA",
+   "texto2": "💎 *Cobrança de limites:* ❌ DESATIVADA",
+   "texto3": "Uso: *.limit on* para ativar a cobrança, *.limit off* para desativar. Sem argumento mostra o estado atual.",
+   "texto4": "✅ Cobrança de limites ATIVADA. Comandos com custo (downloads, IA) custam 1 💎 por uso. Só owners e real owners estão isentos.",
+   "texto5": "✅ Cobrança de limites DESATIVADA. Nenhum comando custa 💎.",
+   "texto6": "❌ Valor inválido. Use *.limit on* ou *.limit off*."
+  },
   "owner_probar": {
    "texto1": "🧪 *Testes Baileys2027* (só owner)\n\n*Novo lote 2 (PR #6/#7/#8):*\n• *.probar voip* — verifica VoIP (WASM + wrtc)\n• *.probar voip <número>* — chamada real (30 s, em silêncio) ⚠️\n• *.probar voip colgar* — encerra a chamada\n• *.probar store* — Store em memória\n• *.probar audiosticker* — responda a um vídeo\n• *.probar flujos* — fluxos nativos Web/iOS\n• *.probar programado* — mensagem agendada\n• *.probar moderno* — mensagem moderna (pergunta)\n• *.probar tema* — temas de chat\n• *.probar edicion* — edições descriptografadas\n\n*Botões:*\n• *.probar copy* — botão de copiar (cta_copy)\n• *.probar call* — botão de chamada (cta_call)\n• *.probar url* — botão de link (cta_url)\n• *.probar webview* — botão webview\n• *.probar botones* — quick-reply\n• *.probar lista* — lista\n• *.probar encuesta* — enquete (poll)\n• *.probar carrusel* — carrossel\n\n*Fakes (citações falsas):*\n• *.probar fakedoc* — documento\n• *.probar fakecontacto* — contato\n• *.probar fakeubicacion* — localização\n• *.probar fakeimagen* — imagem\n• *.probar fakevideo* — vídeo\n• *.probar fakeaudio* — áudio\n• *.probar fakesticker* — sticker\n• *.probar fakepedido* — pedido\n• *.probar fakeproducto* — produto\n\n*Anterior (PR #5):*\n• *.probar airich* — mensagem AIRich\n• *.probar html* — mini-app HTML\n• *.probar htmldoc* — HTML como documento\n• *.probar htmlart* — HTML como artefato\n• *.probar metaai* — quiz estilo Meta AI\n\nNota: os auth stores são mudança de configuração, não comando.",
    "texto2": "⚠️ Esta função não está disponível no Baileys instalado. Atualize com pull + `rm -rf node_modules/baileys && npm install` + reinício.",
@@ -4992,29 +5005,73 @@
   },
   "rpg_bank": {
    "texto1": [
-    "┌─「 *BANCO* 」",
-    "▢ *Em mãos:*",
-    "▢ *Guardado:*",
+    "┌─「 *COFRE DA GUILDA* 」",
+    "▢ *Na sua bolsa:*",
+    "▢ *No cofre:*",
     "└──────────────"
    ],
-   "texto2": "✅ Você depositou",
-   "texto3": "✅ Você sacou",
-   "texto4": "❎ Você não tem mysticcoins suficientes em mãos. Você tem",
-   "texto5": "❎ Você não tem mysticcoins suficientes guardados. Você tem",
+   "texto2": "✅ Você guardou no cofre",
+   "texto3": "✅ Você tirou do cofre",
+   "texto4": "❎ Você não tem mysticcoins suficientes na sua bolsa. Você tem",
+   "texto5": "❎ Você não tem mysticcoins suficientes no cofre. Você tem",
    "texto6": "Use: .depositar <quantidade|all> · .retirar <quantidade|all> · .banco"
   },
   "rpg_inventory": {
    "texto1": [
-    "┌─「 *INVENTÁRIO* 」",
-    "🐾 *Animais:*",
-    "🎒 *Itens:*",
+    "┌─「 *MOCHILA DO AVENTUREIRO* 」",
+    "🐾 *Criaturas caçadas:*",
+    "🎒 *Espólio:*",
     "└──────────────"
    ],
-   "texto2": "Você não tem nada no inventário. Use .cazar, .aventura ou .minar2 para conseguir itens.",
-   "texto3": "✅ Você vendeu",
+   "texto2": "Sua mochila está vazia. Saia para .cazar, .aventura ou .minar2 para trazer espólio.",
+   "texto3": "✅ Você vendeu para a guilda",
    "texto4": "❎ Você não tem esse item ou a quantidade pedida. Você tem",
-   "texto5": "Esse item não pode ser vendido: mascotes não estão à venda.",
-   "texto6": "🛒 *Preços de venda* — use .vender <item> [quantidade]:"
+   "texto5": "Esse companheiro não está à venda: mascotes ficam com você.",
+   "texto6": "🛒 *O que a guilda paga* — use .vender <item> [quantidade]:"
+  },
+  "rpg_missions": {
+   "texto1": [
+    "┌─「 *QUADRO DE MISSÕES* 」",
+    "O mestre da guilda renova as missões todos os dias.",
+    "└──────────────"
+   ],
+   "texto2": [
+    [
+     "Arauto da guilda",
+     "Envie 20 mensagens hoje"
+    ],
+    [
+     "Mãos à obra",
+     "Complete 3 trabalhos com .work hoje"
+    ],
+    [
+     "Desafios do quadro",
+     "Jogue 3 jogos hoje"
+    ]
+   ],
+   "texto3": "🎁 Recebida",
+   "texto4": "✅ Concluída",
+   "texto5": "⏳ Em andamento",
+   "texto6": "🎉 Recompensa recebida na guilda!",
+   "texto7": "❎ Você não tem missões concluídas para receber.",
+   "texto8": "❎ Essa missão não existe, não está concluída ou já foi recebida.",
+   "texto9": "Use: .misiones · .misiones reclamar [número]"
+  },
+  "rpg_guild": {
+   "texto1": "┌─「 *OS MELHORES DA GUILDA* 」",
+   "texto2": "└──────────────",
+   "texto3": "❎ As missões da guilda só acontecem em grupos.",
+   "texto4": "Ninguém desta guilda tem EXP ainda.",
+   "texto5": "Nível",
+   "texto6": "Patente",
+   "texto7": "┌─「 *COFRE COMUM DA GUILDA* 」",
+   "texto8": "Fundo do cofre:",
+   "texto9": "Aventureiros que mais doaram:",
+   "texto10": "Ninguém doou ao cofre ainda.",
+   "texto11": "✅ Você doou ao cofre",
+   "texto12": "❎ Você não tem mysticcoins suficientes. Você tem",
+   "texto13": "Use: .cofregrupal · .cofregrupal aportar <quantidade>",
+   "texto14": "❎ Quantidade inválida. Use .cofregrupal aportar <quantidade>"
   }
  },
  "handler": {
@@ -5026,16 +5083,16 @@
     "▢ *Motivo:* Sem especificar",
     "*[ ℹ️ ] Se você acha que isso é um erro e tem provas, pode falar com o dono(a) do bot para recorrer da suspensão.*"
    ],
-   "texto2": "*[ ℹ️ ] Seus diamantes acabaram, você pode comprar mais com o comando:*",
+   "texto2": "*[ ℹ️ ] Sua bolsa de gemas está vazia: a guilda não te confia mais missões. Consiga mais com o comando:*",
    "texto3": [
-    "*[ ℹ️ ] É preciso ter o nível",
-    "para poder usar o comando. Seu nível atual é",
+    "*[ ℹ️ ] O mestre da guilda exige o nível",
+    "para esta missão. Seu nível atual é",
     "use o comando",
-    "para subir seu nível com XP.*"
+    "para subir com XP.*"
    ],
    "texto4": [
-    "*[ ℹ️ ] Foram usados",
-    "diamante(s) (limites).*"
+    "*[ ℹ️ ] A guilda cobrou",
+    "gema(s) pela missão.*"
    ],
    "texto5": [
     "*[ ℹ️ ] Espera* _",

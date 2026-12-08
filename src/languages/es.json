@@ -3400,42 +3400,43 @@
   },
   "rpg_adventure": {
    "texto1": [
-    "𝙱𝙰𝙹𝙰 𝚂𝙰𝙻𝚄𝙳",
-    "𝚃𝚄 𝚂𝙰𝙻𝚄𝙳 💔 𝙴𝚂𝚃𝙰 𝙿𝙾𝚁 𝙳𝙴𝙱𝙰𝙹𝙾 𝙳𝙴 *80!!* 𝙿𝙾𝚁 𝙵𝙰𝚅𝙾𝚁 𝙲𝚄𝚁𝙰𝚃𝙴 𝙿𝚁𝙸𝙼𝙴𝚁𝙾 𝙿𝙰𝚁𝙰 𝙰𝚅𝙴𝙽𝚃𝚄𝚁𝙰𝚁 𝙳𝙴 𝙽𝚄𝙴𝚅𝙾"
+    "𝙷𝙴𝚁𝙸𝙳𝙾 𝙳𝙴 𝙶𝚁𝙰𝚅𝙴𝙳𝙰𝙳",
+    "𝙻𝙻𝙴𝚅𝙰𝚂 𝙷𝙴𝚁𝙸𝙳𝙰𝚂 𝙳𝙴 𝙻𝙰 𝚄𝙻𝚃𝙸𝙼𝙰 𝙴𝚇𝙿𝙴𝙳𝙸𝙲𝙸𝙾𝙽: 𝚃𝚄 𝚂𝙰𝙻𝚄𝙳 💔 𝙴𝚂𝚃𝙰 𝙿𝙾𝚁 𝙳𝙴𝙱𝙰𝙹𝙾 𝙳𝙴 *80!!* 𝙲𝚄𝚁𝙰𝚃𝙴 𝙲𝙾𝙽 𝚄𝙽𝙰 𝙿𝙾𝙲𝙸𝙾𝙽 𝙰𝙽𝚃𝙴𝚂 𝙳𝙴 𝚅𝙾𝙻𝚅𝙴𝚁 𝙰 𝚂𝙰𝙻𝙸𝚁"
    ],
    "texto2": [
-    "𝙳𝙴𝚂𝙲𝙰𝙽𝚂𝙰𝙽𝙳𝙾",
-    "𝚈𝙰 𝙰𝚅𝙴𝙽𝚃𝚄𝚁𝙰𝚂𝚃𝙴 𝙿𝙾𝚁 𝙵𝙰𝚅𝙾𝚁 𝙴𝚂𝙿𝙴𝚁𝙰 𝙷𝙰𝚂𝚃𝙰 𝚀𝚄𝙴 𝚃𝙴𝚁𝙼𝙸𝙽𝙴 𝙴𝙻 𝚃𝙸𝙴𝙼𝙿𝙾 𝙳𝙴 𝙳𝙴𝚂𝙲𝙰𝙽𝚂𝙾\n\n⏱️",
-    "DESCANSANDO",
-    "🛫 𝙴𝚂𝚃𝙰𝚂 𝙰𝚅𝙴𝙽𝚃𝚄𝚁𝙰𝙽𝙳𝙾 𝙴𝙽 "
+    "𝚁𝙴𝙿𝙾𝙽𝙸𝙴𝙽𝙳𝙾 𝙵𝚄𝙴𝚁𝚉𝙰𝚂",
+    "𝚈𝙰 𝚂𝙰𝙻𝙸𝚂𝚃𝙴 𝙳𝙴 𝙴𝚇𝙿𝙴𝙳𝙸𝙲𝙸𝙾𝙽: 𝚁𝙴𝙿𝙾𝚂𝙰 𝙴𝙽 𝙴𝙻 𝙶𝚁𝙴𝙼𝙸𝙾 𝙷𝙰𝚂𝚃𝙰 𝚀𝚄𝙴 𝚂𝙴 𝚃𝙴 𝙿𝙰𝚂𝙴 𝙴𝙻 𝙲𝙰𝙽𝚂𝙰𝙽𝙲𝙸𝙾\n\n⏱️",
+    "de descanso",
+    "🛫 𝚃𝚄 𝙴𝚇𝙿𝙴𝙳𝙸𝙲𝙸𝙾𝙽 𝚃𝙴 𝙻𝙻𝙴𝚅𝙰 𝙰 "
    ],
    "texto3": [
     "*ID:*",
-    "*CIUDAD:*",
+    "*Destino:*",
     "*LONGITUD:* ",
     "*LATITUD:* ",
-    "🏞️ 𝙰𝚅𝙴𝙽𝚃𝚄𝚁𝙰 𝙵𝙸𝙽𝙰𝙻𝙸𝚉𝙰𝙳𝙰"
+    "🏞️ 𝙴𝚇𝙿𝙴𝙳𝙸𝙲𝙸𝙾𝙽 𝙲𝙾𝙼𝙿𝙻𝙴𝚃𝙰𝙳𝙰"
    ],
-   "texto4": "\n\n✨ 𝚁𝙴𝙲𝙾𝙼𝙿𝙴𝚂𝙰𝚂 𝙳𝙴 𝙻𝙰 𝙰𝚅𝙴𝙽𝚃𝚄𝚁𝙰",
+   "texto4": "\n\n✨ 𝙱𝙾𝚃𝙸𝙽 𝙳𝙴 𝙻𝙰 𝙴𝚇𝙿𝙴𝙳𝙸𝙲𝙸𝙾𝙽",
    "texto5": [
-    "𝙰𝚅𝙴𝙽𝚃𝚄𝚁𝙰 ",
-    "*[❗𝐈𝐍𝐅𝐎❗] 𝙾𝙲𝚄𝚁𝚁𝙸𝙾 𝚄𝙽 𝙴𝚁𝚁𝙾𝚁, 𝙸𝙽𝚃𝙴𝙽𝚃𝙰𝙻𝙾 𝙳𝙴 𝙽𝚄𝙴𝚅𝙾, 𝚂𝙴𝙶𝚄𝚁𝙾 𝙻𝙰 𝙰𝙿𝙸 𝙽𝙾 𝙶𝙴𝙽𝙴𝚁𝙾 𝙻𝙰 𝙸𝙼𝙰𝙶𝙴𝙽*"
+    "𝙴𝚇𝙿𝙴𝙳𝙸𝙲𝙸𝙾𝙽 ",
+    "*[❗𝐈𝐍𝐅𝐎❗] 𝙻𝙰 𝙴𝚇𝙿𝙴𝙳𝙸𝙲𝙸𝙾𝙽 𝚂𝙴 𝙿𝙴𝚁𝙳𝙸𝙾 𝙴𝙽 𝙴𝙻 𝙲𝙰𝙼𝙸𝙽𝙾, 𝙸𝙽𝚃𝙴𝙽𝚃𝙰𝙻𝙾 𝙳𝙴 𝙽𝚄𝙴𝚅𝙾*"
    ]
   },
   "rpg_balance": {
    "texto1": [
-    "┌───⊷ 𝐁𝐀𝐋𝐀𝐍𝐂𝐄 ⊶",
+    "┌───⊷ 𝐁𝐎𝐋𝐒𝐀 𝐃𝐄𝐋 𝐀𝐕𝐄𝐍𝐓𝐔𝐑𝐄𝐑𝐎 ⊶",
     "▢ *𝙽𝚘𝚖𝚋𝚛𝚎:* ",
     "▢ *𝙳𝚒𝚊𝚖𝚊𝚗𝚝𝚎𝚜:*",
     "└──────────────",
-    "*𝙽𝙾𝚃𝙰:*",
-    "*𝙿𝚞𝚎𝚍𝚎𝚜 𝚌𝚘𝚖𝚙𝚛𝚊𝚛 𝚍𝚒𝚊𝚖𝚊𝚗𝚝𝚎𝚜 💎 𝚞𝚜𝚊𝚗𝚍𝚘 𝚕𝚘𝚜 𝚌𝚘𝚖𝚊𝚗𝚍𝚘𝚜*",
+    "*𝙽𝚘𝚝𝚊 𝚍𝚎𝚕 𝚖𝚊𝚎𝚜𝚝𝚛𝚘 𝚍𝚎𝚕 𝚐𝚛𝚎𝚖𝚒𝚘:*",
+    "*𝙴𝚕 𝚐𝚛𝚎𝚖𝚒𝚘 𝚟𝚎𝚗𝚍𝚎 𝚍𝚒𝚊𝚖𝚊𝚗𝚝𝚎𝚜 💎 𝚞𝚜𝚊𝚗𝚍𝚘 𝚕𝚘𝚜 𝚌𝚘𝚖𝚊𝚗𝚍𝚘𝚜*",
     "<cantidad>*",
     "▢ *𝙼𝚢𝚜𝚝𝚒𝚌𝙲𝚘𝚒𝚗𝚜:*",
-    "▢ *𝙱𝚊𝚗𝚌𝚘:*",
+    "▢ *𝙰𝚛𝚌𝚊 𝚍𝚎𝚕 𝚐𝚛𝚎𝚖𝚒𝚘:*",
     "▢ *𝙴𝚡𝚙𝚎𝚛𝚒𝚎𝚗𝚌𝚒𝚊:*",
-    "*𝙼𝚢𝚜𝚝𝚒𝚌𝙲𝚘𝚒𝚗𝚜 = moneda de la tienda · 💎 = moneda de uso de comandos · 𝙴𝚇𝙿 = progresión y rango.*"
-   ]
+    "*𝙼𝚢𝚜𝚝𝚒𝚌𝙲𝚘𝚒𝚗𝚜 = moneda de la tienda del gremio · 💎 = moneda de uso de comandos · 𝙴𝚇𝙿 = progresión y rango.*"
+   ],
+   "texto2": "💎 *Cómo ganar diamantes en el gremio:* .buy (350 XP = 1 💎) · .cofre · sopa de letras · .crime · .daily según tu rango · subir de nivel (+5 💎)"
   },
   "rpg_berburu_casar": {
    "texto1": "𝙿𝙾𝚁 𝙵𝙰𝚅𝙾𝚁 𝙳𝙴𝚂𝙲𝙰𝙽𝚂𝙰 𝚄𝙽 𝙼𝙾𝙼𝙴𝙽𝚃𝙾 𝙿𝙰𝚁𝙰 𝚂𝙴𝙶𝚄𝙸𝚁 𝙲𝙰𝚉𝙰𝙽𝙳𝙾\n\n⫹⫺ 𝚃𝙸𝙴𝙼𝙿𝙾",
@@ -3460,15 +3461,15 @@
   },
   "rpg_cofre": {
    "texto1": [
-    "[❗𝐈𝐍𝐅𝐎❗] 𝚈𝙰 𝚁𝙴𝙲𝙻𝙰𝙼𝙰𝚂𝚃𝙴 𝚃𝚄 𝙲𝙾𝙵𝚁𝙴\n𝚅𝚄𝙴𝙻𝚅𝙴 𝙴𝙽",
-    "𝙿𝙰𝚁𝙰 𝚅𝙾𝙻𝚅𝙴𝚁 𝙰 𝚁𝙴𝙲𝙻𝙰𝙼𝙰𝚁"
+    "[❗𝐈𝐍𝐅𝐎❗] 𝚈𝙰 𝙰𝙱𝚁𝙸𝚂𝚃𝙴 𝙴𝙻 𝙲𝙾𝙵𝚁𝙴 𝙳𝙴𝙻 𝙶𝚁𝙴𝙼𝙸𝙾 𝙷𝙾𝚈\n𝚅𝚄𝙴𝙻𝚅𝙴 𝙴𝙽",
+    "𝙿𝙰𝚁𝙰 𝚅𝙾𝙻𝚅𝙴𝚁 𝙰 𝙰𝙱𝚁𝙸𝚁𝙻𝙾"
    ],
    "texto2": [
     "╔══🎉═🎉═🎉══⬣",
-    "║🛒 𝙾𝙱𝚃𝙸𝙴𝙽𝙴𝚂 𝚄𝙽 𝙲𝙾𝙵𝚁𝙴",
+    "║⚔️ 𝙴𝙻 𝙶𝚁𝙴𝙼𝙸𝙾 𝚃𝙴 𝙴𝙽𝚃𝚁𝙴𝙶𝙰 𝚄𝙽 𝙲𝙾𝙵𝚁𝙴",
     "║┈┈┈┈┈┈┈┈┈┈┈┈┈",
     "Diamantes* 💎",
-    "Tokens* 🪙",
+    "Pociones* 🥤",
     "MysticCoins* 👾",
     "Exp* ⚡",
     "╚═════════════════⬣"
@@ -3519,48 +3520,49 @@
   },
   "rpg_daily": {
    "texto1": [
-    "𝙔𝘼 𝙍𝙀𝘾𝙇𝘼𝙈𝘼𝙎𝙏𝙀 𝙏𝙐 𝙍𝙀𝙂𝘼𝙇𝙊 🎁\n𝙑𝙐𝙀𝙇𝙑𝙀 𝙀𝙉",
-    "𝙋𝘼𝙍𝘼 𝙑𝙊𝙇𝙑𝙀𝙍 𝘼 𝙍𝙀𝘾𝙇𝘼𝙈𝘼𝙍"
+    "𝚈𝙰 𝚁𝙴𝙲𝙾𝙶𝙸𝚂𝚃𝙴 𝚃𝚄 𝙿𝙰𝙶𝙰 𝙳𝙴𝙻 𝙶𝚁𝙴𝙼𝙸𝙾 🎁\n𝚅𝚄𝙴𝙻𝚅𝙴 𝙴𝙽",
+    "𝙿𝙰𝚁𝙰 𝚅𝙾𝙻𝚅𝙴𝚁 𝙰 𝙲𝙾𝙱𝚁𝙰𝚁"
    ],
    "texto3": [
     "╭━━🎁━🎁━🎁━━⬣",
-    "┃ ✨ 𝙊𝘽𝙏𝙄𝙀𝙉𝙀𝙎 𝙐𝙉 𝙍𝙀𝙂𝘼𝙇𝙊!!",
-    "🎟️ Recompensa Premium",
-    "🆓 Recompensa Gratis",
+    "┃ ✨ 𝙴𝙻 𝙶𝚁𝙴𝙼𝙸𝙾 𝚃𝙴 𝙿𝙰𝙶𝙰 𝙷𝙾𝚈!!",
+    "🎟️ Paga premium",
+    "🆓 Paga de aventurero",
     "╰━━🎁━🎁━🎁━━⬣\n\n🎟️ 𝗣 𝗥 𝗘 𝗠 𝗜 𝗨 𝗠 ⇢ "
-   ]
+   ],
+   "texto4": "🎁 Paga extra por rango"
   },
   "rpg_heal": {
-   "texto1": "*𝚃𝚄 𝚂𝙰𝙻𝚄𝙳 𝙴𝚂𝚃𝙰 𝙻𝙻𝙴𝙽𝙰 ❤️*\n\nSALUD:",
+   "texto1": "*𝚃𝚄 𝚂𝙰𝙻𝚄𝙳 𝙴𝚂𝚃𝙰 𝙰𝙻 𝙼𝙰𝚇𝙸𝙼𝙾 ❤️*\n\nSALUD:",
    "texto2": [
-    "𝚂𝙸𝙽 𝙿𝙾𝙲𝙸𝙾𝙽𝙴𝚂",
+    "𝚃𝚄 𝙼𝙾𝙲𝙷𝙸𝙻𝙰 𝙽𝙾 𝚃𝚁𝙰𝙴 𝙿𝙾𝙲𝙸𝙾𝙽𝙴𝚂",
     "\n\n𝙽𝙴𝙲𝙴𝚂𝙸𝚃𝙰𝚂 ",
     "𝙿𝙾𝙲𝙸𝙾𝙽 🥤 𝙿𝙰𝚁𝙰 𝙲𝚄𝚁𝙰𝚁𝚃𝙴",
     "𝚂𝙰𝙻𝚄𝙳 » ",
     "𝙿𝙾𝙲𝙸𝙾𝙽 » ",
-    "𝙲𝙾𝙼𝙿𝚁𝙰 𝙿𝙾𝙲𝙸𝙾𝙽 𝙾 𝙿𝙸𝙳𝙴𝙻𝙴 𝙰 𝙰𝙻𝙶𝚄𝙸𝙴𝙽 𝚀𝚄𝙴 𝚃𝙴 𝚃𝚁𝙰𝙽𝚂𝙵𝙸𝙴𝚁𝙰"
+    "𝙲𝙾𝙼𝙿𝚁𝙰 𝙿𝙾𝙲𝙸𝙾𝙽𝙴𝚂 𝙴𝙽 𝙻𝙰 𝚃𝙸𝙴𝙽𝙳𝙰 𝙳𝙴𝙻 𝙶𝚁𝙴𝙼𝙸𝙾 𝙾 𝙿𝙸𝙳𝙴𝙻𝙴 𝙰 𝙾𝚃𝚁𝙾 𝙰𝚅𝙴𝙽𝚃𝚄𝚁𝙴𝚁𝙾 𝚀𝚄𝙴 𝚃𝙴 𝙿𝙰𝚂𝙴 𝚄𝙽𝙰"
    ],
    "texto3": [
     "**━┈━《 ✅ 𝚂𝙰𝙻𝚄𝙳 𝙲𝙾𝙼𝙿𝙻𝙴𝚃𝙰 》━┈━*\n\n𝙴𝚇𝙸𝚃𝙾𝚂𝙰𝙼𝙴𝙽𝚃𝙴 𝚄𝚂𝙾",
-    "𝙳𝙴 𝙿𝙾𝙲𝙸𝙾𝙽 🥤 𝙿𝙰𝚁𝙰 𝚁𝙴𝙲𝚄𝙿𝙴𝚁𝙰𝚁 𝚂𝚄 𝚂𝙰𝙻𝚄𝙳 \n𝚂𝙰𝙻𝚄𝙳 »",
-    "❤\n\nSALUD COMPLETADA"
+    "𝙳𝙴 𝙿𝙾𝙲𝙸𝙾𝙽 🥤 𝙿𝙰𝚁𝙰 𝚁𝙴𝙲𝚄𝙿𝙴𝚁𝙰𝚁 𝚂𝙰𝙻𝚄𝙳 \n𝚂𝙰𝙻𝚄𝙳 »",
+    "❤\n\n𝙻𝙸𝚂𝚃𝙾 𝙿𝙰𝚁𝙰 𝙻𝙰 𝙿𝚁𝙾𝚇𝙸𝙼𝙰 𝙴𝚇𝙿𝙴𝙳𝙸𝙲𝙸𝙾𝙽"
    ]
   },
   "rpg_leaderboard": {
    "texto1": [
-    "Lidera la aventura y forja tu camino hacia la cima.",
-    "¡Desafía lo desconocido y alcanza nuevas alturas!",
-    "Tu valentía te guiará a la cima de la tabla de clasificación.",
-    "En cada paso, esculpe tu leyenda en esta gran aventura.",
-    "Explora, compite y demuestra tu grandeza en esta tabla.",
-    "Cada paso cuenta en tu viaje hacia la cima del ranking.",
-    "La emoción de la competencia te impulsa hacia adelante.",
-    "Aventúrate y conquista los primeros lugares con determinación."
+    "Encabeza el tablón del gremio y forja tu leyenda.",
+    "Acepta el encargo más difícil y alcanza la cima.",
+    "Tu valor te llevará a lo más alto del tablón.",
+    "Con cada expedición, tu nombre crece en el gremio.",
+    "Explora, compite y demuestra que eres el mejor aventurero.",
+    "Cada encargo cuenta en tu camino hacia la cima.",
+    "La rivalidad del gremio te empuja a superarte.",
+    "Sal de expedición y conquista los primeros puestos con determinación."
    ],
    "texto2": [
-    "*< TABLA DE LOS AVENTUREROS MÁS DESTACADOS />*",
+    "*< TABLÓN DE LOS MEJORES AVENTUREROS DEL GREMIO />*",
     "—◉ *TOP",
-    "*👤 Tú posición:*",
+    "*👤 Tu puesto en el gremio:*",
     "de",
     "exp*",
     "diamantes*",
@@ -3575,22 +3577,22 @@
     "🏰 *Gremio de Aventureros*",
     "*¡Bienvenido,",
     "*◉ Nivel actual:*",
-    "*◉ Rango actual:*",
+    "*◉ Rango en el gremio:*",
     "*◉ Puntos de Experiencia:*",
-    "*—◉ Para ascender de nivel necesitas obtener",
-    "puntos de experiencia más. Sigue interactuando con el Bot!.*"
+    "*—◉ Para ascender en el gremio necesitas obtener",
+    "puntos de experiencia más. Sigue cumpliendo encargos del gremio!.*"
    ],
    "texto2": [
     "🎉 ¡Felicidades,",
-    "Has subido de nivel a"
+    "El gremio te asciende al nivel"
    ],
    "texto3": [
-    "🚀 *Nuevo Nivel Alcanzado*",
+    "⚔️ *Ascenso en el gremio*",
     "*◉ Nivel anterior:*",
     "*◉ Nuevo nivel:*",
-    "*◉ Rango actual:*",
-    "*—◉ Continúa explorando y realizando misiones para alcanzar nuevas alturas en el Gremio de Aventureros. Sigue interactuando con el Bot!.*",
-    "*🎁 𝚁𝚎𝚌𝚘𝚖𝚙𝚎𝚗𝚜𝚊 𝚙𝚘𝚛 𝚜𝚞𝚋𝚒𝚛 𝚍𝚎 𝚗𝚒𝚟𝚎𝚕:*"
+    "*◉ Nuevo rango:*",
+    "*—◉ Sigue cumpliendo encargos y expediciones para ascender en el Gremio de Aventureros.*",
+    "*🎁 𝚁𝚎𝚌𝚘𝚖𝚙𝚎𝚗𝚜𝚊 𝚙𝚘𝚛 𝚝𝚞 𝚊𝚜𝚌𝚎𝚗𝚜𝚘:*"
    ]
   },
   "rpg_minar_mysticcoins": {
@@ -3634,25 +3636,25 @@
    "texto1": " *𝙽𝚄𝙼𝙴𝚁𝙾 𝙳𝙴 𝚂𝙴𝚁𝙸𝙴:*"
   },
   "rpg_perfil": {
-   "texto1": "El usuario que está mencionando no está registrado en mi base de datos",
+   "texto1": "Ese aventurero aún no está inscrito en el registro del gremio",
    "texto2": [
     "*𝙽𝙾𝙼𝙱𝚁𝙴:*",
     "*𝙽𝚄𝙼𝙴𝚁𝙾:*",
     "*𝙻𝙸𝙽𝙺:* ",
-    "*𝙻𝙸𝙼𝙸𝚃𝙴:* ",
+    "*𝙶𝙴𝙼𝙰𝚂 💎:* ",
     "*𝚁𝙴𝙶𝙸𝚂𝚃𝚁𝙰𝙳𝙾:* ",
     "*𝙿𝚁𝙴𝙼𝙸𝚄𝙼:* ",
     "*𝙽𝚄𝙼𝙴𝚁𝙾 𝙳𝙴 𝚂𝙴𝚁𝙸𝙴:*",
     "\n*𝙴𝙳𝙰𝙳:*",
     "años",
-    "𝚄𝚂𝙾𝚂",
+    "gemas",
     "Si",
     "No",
     "*𝙽𝙸𝚅𝙴𝙻:*",
     "*𝙴𝚇𝙿:*",
-    "*𝚁𝙰𝙽𝙶𝙾:*",
+    "*𝚁𝙰𝙽𝙶𝙾 𝙳𝙴𝙻 𝙶𝚁𝙴𝙼𝙸𝙾:*",
     "*𝙼𝚈𝚂𝚃𝙸𝙲𝙲𝙾𝙸𝙽𝚂:*",
-    "*𝙱𝙰𝙽𝙲𝙾:*",
+    "*𝙰𝚁𝙲𝙰:*",
     "*𝚂𝙰𝙻𝚄𝙳:*",
     "*𝙿𝙾𝙲𝙸𝙾𝙽𝙴𝚂:*",
     "faltan"
@@ -3676,23 +3678,26 @@
   },
   "rpg_shop": {
    "texto1": [
-    "┌─「 *NOTA DE PAGO* 」",
-    "‣ *Compra nominal*",
-    "‣ *Gastado* ",
+    "┌─「 *RECIBO DEL GREMIO* 」",
+    "‣ *Te llevas*",
+    "‣ *Pagas* ",
     "└──────────────"
    ],
-   "texto2": "❎ Lo siento, no tienes suficientes *XP* para comprar",
+   "texto2": "❎ El gremio no te fía: te faltan *XP* para comprar",
    "texto3": "Diamantes💎",
    "texto4": [
-    "┌─「 *TIENDA* 」",
+    "┌─「 *TIENDA DEL GREMIO* 」",
     "▢ *Poción 🧪*",
     "▢ *Diamante 💎*",
     "└──────────────",
-    "Usa: .buy potion <cantidad> · .buy <cantidad> · .buy limit <cantidad> · .buyall"
+    "Usa: .buy potion <cantidad> · .buy <cantidad> · .buy limit <cantidad> · .buy boost <cantidad> · .buyall"
    ],
    "texto5": "🧪 Poción",
-   "texto6": "❎ No tienes suficientes *mysticcoins* para comprar",
-   "texto7": "Te faltan"
+   "texto6": "❎ Tu bolsa no alcanza: no tienes suficientes *mysticcoins* para comprar",
+   "texto7": "Te faltan",
+   "texto8": "⚠️ Aviso del maestro del gremio: ya podías subir de nivel con .levelup y con esta venta pierdes la subida. Vuelve a juntar EXP para subir.",
+   "texto9": "▢ *Bendición de EXP ⚡ ×2 (1 h)*",
+   "texto10": "⚡ Bendición de EXP ×2 (1 h)"
   },
   "rpg_transfer": {
    "texto1": "*[❗] Aun hay fondos en transferencia, aguarda un momento.*",
@@ -3764,53 +3769,53 @@
   },
   "rpg_work": {
    "texto1": [
-    "Eres un maestro alquimista, destilando misteriosas pociones en busca de secretos perdidos.",
-    "Te conviertes en un intrépido cazador de tesoros, explorando lugares olvidados en busca de riquezas escondidas.",
-    "Diriges un negocio de transmutación de metales, convirtiendo lo común en valiosos tesoros.",
-    "Exploras antiguas ruinas y encuentras una reliquia valiosa que te otorga conocimientos ancestrales.",
-    "Trabajas como mercenario en una guerra épica, enfrentándote a desafíos con tu habilidad y coraje.",
-    "Eres un investigador de lo paranormal, descubriendo los secretos ocultos del mundo espiritual.",
-    "Entrenas dragones para carreras, formando vínculos con estas majestuosas criaturas aladas.",
-    "Te conviertes en el mejor herrero de la ciudad, forjando armas legendarias y artefactos poderosos.",
-    "Descubres un bosque encantado lleno de criaturas mágicas, estableciendo una conexión única con la naturaleza.",
-    "Eres un domador de bestias feroces, controlando a las criaturas más salvajes con tu dominio animal.",
-    "Viajas en el tiempo y resuelves problemas históricos, influyendo en el destino de civilizaciones pasadas.",
-    "Eres un asesor real, aportando sabiduría y consejo a gobernantes y líderes.",
-    "Desarrollas tecnología futurista, impulsando la innovación y cambiando el rumbo del mundo.",
-    "Eres un maestro en el arte de la persuasión, convenciendo a otros con tu elocuencia y astucia.",
-    "Piloteas un mecha gigante en batallas épicas, defendiendo la tierra con tu destreza en la máquina de guerra.",
-    "Diriges una granja de dragones, cuidando de estas majestuosas criaturas y criando dragones únicos.",
-    "Eres un espía internacional, infiltrándote en organizaciones secretas y desenmascarando complots oscuros.",
-    "Exploras el espacio y haces descubrimientos asombrosos que te otorgan una visión única del universo.",
-    "Eres un mago de renombre, realizando trucos impresionantes y conjurando hechizos mágicos.",
-    "Eres un científico loco, creando inventos extravagantes y experimentos inusuales.",
-    "Defiendes el reino contra un ejército invasor, liderando ejércitos y demostrando tu valentía en la batalla.",
-    "Eres un navegante audaz, explorando mares desconocidos y descubriendo islas llenas de tesoros.",
-    "Eres un maestro en el arte del sigilo, moviéndote en las sombras y realizando misiones secretas.",
-    "Eres un chef renombrado, creando platillos deliciosos que deleitan a los paladares de todo el mundo.",
-    "Investigas crímenes complejos como un detective hábil, resolviendo misterios intrigantes.",
-    "Eres un diplomático hábil, negociando tratados y alianzas para mantener la paz entre naciones.",
-    "Eres un chamán poderoso, canalizando energías espirituales para curar y proteger.",
-    "Desarrollas aplicaciones mágicas para dispositivos encantados, mejorando la vida de las personas con tus invenciones.",
-    "Eres un campeón en torneos de lucha, demostrando tu destreza en el combate mano a mano.",
-    "Eres un arquitecto visionario, diseñando ciudades futuristas y estructuras impresionantes.",
-    "Eres un psíquico con habilidades sobrenaturales, explorando las mentes y prediciendo el futuro.",
-    "Eres un famoso director de cine, creando historias épicas que cautivan a las audiencias.",
-    "Eres un astrónomo y descubres un nuevo planeta, ampliando nuestro conocimiento del cosmos.",
-    "Eres un experto en supervivencia, enfrentando los peligros del mundo con ingenio y valentía.",
-    "Eres un músico talentoso que toca en conciertos masivos, llenando el aire con melodías cautivadoras.",
-    "Eres un explorador submarino, sumergiéndote en las profundidades para descubrir tesoros olvidados.",
-    "Eres un diseñador de moda reconocido, creando tendencias y vistiendo a las personas con tu estilo único.",
-    "Eres un líder revolucionario, luchando por un mundo mejor y guiando a las masas hacia la libertad."
+    "Preparas pociones para el gremio en el taller del maestro alquimista.",
+    "Sigues un mapa viejo hasta unas ruinas y desentierras un tesoro escondido.",
+    "Forjas espadas y armaduras en la fragua del gremio.",
+    "Exploras unas ruinas antiguas y rescatas una reliquia olvidada.",
+    "Escoltas una caravana por el camino del bosque y la defiendes de los bandidos.",
+    "Rastreas huellas de bestias por el bosque para el tablón de encargos.",
+    "Adiestras grifos jóvenes para las patrullas del gremio.",
+    "Cazas presas para abastecer la cocina del gremio.",
+    "Recoges hierbas curativas en el bosque para las pociones del gremio.",
+    "Guardas la muralla del pueblo durante tu turno de vigilancia.",
+    "Dibujas mapas de tierras sin explorar para la sala de mapas del gremio.",
+    "Cantas las gestas del gremio en la taberna y todos brindan por ti.",
+    "Curas a los heridos en la enfermería del gremio con vendas y ungüentos.",
+    "Pescas en el río al amanecer y llenas las cestas del gremio.",
+    "Talas madera en el bosque para reparar las mesas del gremio.",
+    "Picas en la mina y sacas vetas de metal para la fragua.",
+    "Cocinas un banquete para los aventureros que vuelven de expedición.",
+    "Llevas cartas y paquetes entre aldeas como mensajero del gremio.",
+    "Vigilas desde la torre y avisas cuando se acerca una tormenta.",
+    "Cuidas los caballos del establo y los preparas para la próxima expedición.",
+    "Curtas pieles de caza para hacer capas y botas resistentes.",
+    "Escribes en los registros del gremio las gestas de cada expedición.",
+    "Patrullas el bosque como guardabosques y ahuyentas a las alimañas.",
+    "Rescatas a un aventurero perdido en las cuevas y lo llevas de vuelta sano.",
+    "Buceas en el río y sacas perlas que el gremio vende en el mercado.",
+    "Pones trampas en el sendero para atrapar a las alimañas que roban provisiones.",
+    "Cuentas historias junto al fuego y los reclutas escuchan sin pestañear.",
+    "Entrenas a los reclutas en tiro con arco en el patio del gremio.",
+    "Reparas armaduras abolladas en el taller del armero.",
+    "Cultivas setas en el sótano del gremio para las pociones del alquimista.",
+    "Haces la ronda nocturna por el pueblo con tu farol encendido.",
+    "Vendes el botín del gremio en el mercado y regateas un buen precio.",
+    "Reparas el tejado del gremio antes de que llegue la lluvia.",
+    "Atrapas a un bandido con recompensa y lo entregas al guardia del pueblo.",
+    "Exploras una cueva oscura con tu antorcha y marcas el camino de vuelta.",
+    "Cuidas el rebaño en los pastos y lo proteges de los lobos.",
+    "Cuidas las colmenas del gremio y recoges miel para la cocina.",
+    "Lees las estrellas para avisar qué días son buenos para salir de expedición."
    ],
    "texto2": [
-    "⚔️ *¡Espera un momento pequeño aventurero!* ⚔️\n\n*—◉ Regresa a la travesía en ",
+    "⚔️ *¡Calma, aventurero! El gremio aún no tiene otro encargo para ti.* ⚔️\n\n*—◉ Vuelve a la faena en ",
     " ⏳*"
    ],
    "texto3": [
-    "🏞️ *Te embarcas en una emocionante aventura:*\n\n🛠️ *",
-    "*\n\n*¡Ganaste ",
-    " exp por tu valentía!*"
+    "🏞️ *El maestro del gremio te da un encargo:*\n\n🛠️ *",
+    "*\n\n*El gremio te paga ",
+    " de EXP por tu faena!*"
    ],
    "texto4": [
     " minutos ",
@@ -3927,51 +3932,51 @@
    "texto6": "*[ ✅ ] Configuración del grupo*\\n\\n*—◉* *_Idioma definido a Español 🇪🇸_*"
   },
   "_role": {
-   "texto1": "Guerrero V",
-   "texto2": "Guerrero IV",
-   "texto3": "Guerrero III",
-   "texto4": "Guerrero II",
-   "texto5": "Guerrero I",
-   "texto6": "Élite V",
-   "texto7": "Élite IV",
-   "texto8": "Élite III",
-   "texto9": "Élite II",
-   "texto10": "Élite I",
-   "texto11": "Maestros V",
-   "texto12": "Maestros IV",
-   "texto13": "Maestros III",
-   "texto14": "Maestros II",
-   "texto15": "Maestros I",
-   "texto16": "Gran Maestro V",
-   "texto17": "Gran Maestro IV",
-   "texto18": "Gran Maestro III",
-   "texto19": "Gran Maestro II",
-   "texto20": "Gran Maestro I",
-   "texto21": "Épico V",
-   "texto22": "Épico IV",
-   "texto23": "Épico III",
-   "texto24": "Épico II",
-   "texto25": "Épico I",
-   "texto26": "Leyenda V",
-   "texto27": "Leyenda IV",
-   "texto28": "Leyenda III",
-   "texto29": "Leyenda II",
-   "texto30": "Leyenda I",
-   "texto31": "Mítico V",
-   "texto32": "Mítico IV",
-   "texto33": "Mítico III",
-   "texto34": "Mítico II",
-   "texto35": "Mítico I",
-   "texto36": "Gloria Mítica",
-   "texto37": "Esmeralda V",
-   "texto38": "Esmeralda IV",
-   "texto39": "Esmeralda III",
-   "texto40": "Esmeralda II",
-   "texto41": "Esmeralda I",
-   "texto42": "Titan III",
-   "texto43": "Titan II",
-   "texto44": "Titan I",
-   "texto45": "Dragón rey estrella"
+   "texto1": "Novato V",
+   "texto2": "Novato IV",
+   "texto3": "Novato III",
+   "texto4": "Novato II",
+   "texto5": "Novato I",
+   "texto6": "Aprendiz V",
+   "texto7": "Aprendiz IV",
+   "texto8": "Aprendiz III",
+   "texto9": "Aprendiz II",
+   "texto10": "Aprendiz I",
+   "texto11": "Aventurero V",
+   "texto12": "Aventurero IV",
+   "texto13": "Aventurero III",
+   "texto14": "Aventurero II",
+   "texto15": "Aventurero I",
+   "texto16": "Explorador V",
+   "texto17": "Explorador IV",
+   "texto18": "Explorador III",
+   "texto19": "Explorador II",
+   "texto20": "Explorador I",
+   "texto21": "Veterano V",
+   "texto22": "Veterano IV",
+   "texto23": "Veterano III",
+   "texto24": "Veterano II",
+   "texto25": "Veterano I",
+   "texto26": "Élite V",
+   "texto27": "Élite IV",
+   "texto28": "Élite III",
+   "texto29": "Élite II",
+   "texto30": "Élite I",
+   "texto31": "Maestro V",
+   "texto32": "Maestro IV",
+   "texto33": "Maestro III",
+   "texto34": "Maestro II",
+   "texto35": "Maestro I",
+   "texto36": "Héroe V",
+   "texto37": "Héroe IV",
+   "texto38": "Héroe III",
+   "texto39": "Héroe II",
+   "texto40": "Héroe I",
+   "texto41": "Leyenda V",
+   "texto42": "Leyenda IV",
+   "texto43": "Leyenda III",
+   "texto44": "Leyenda II",
+   "texto45": "Leyenda I"
   },
   "_simsimi": {
    "texto1": "*[❗] La API de Simsimi presenta errores.*",
@@ -4984,6 +4989,14 @@
    "texto5": "✅ Botones desactivados. Los comandos con botones se mandarán como texto plano.",
    "texto6": "❌ Valor no válido. Usa *.botones on* o *.botones off*."
   },
+  "owner_limit": {
+   "texto1": "💎 *Cobro de límites:* ✅ ACTIVADO",
+   "texto2": "💎 *Cobro de límites:* ❌ DESACTIVADO",
+   "texto3": "Uso: *.limit on* para activar el cobro, *.limit off* para desactivarlo. Sin argumento muestra el estado actual.",
+   "texto4": "✅ Cobro de límites ACTIVADO. Los comandos con coste (descargas, IA) descuentan 1 💎 por uso. Solo owners y rowners están exentos.",
+   "texto5": "✅ Cobro de límites DESACTIVADO. Ningún comando cobra 💎.",
+   "texto6": "❌ Valor no válido. Usa *.limit on* o *.limit off*."
+  },
   "owner_probar": {
    "texto1": "🧪 *Pruebas Baileys2027* (solo owner)\n\n*Nuevo lote 2 (PR #6/#7/#8):*\n• *.probar voip* — revisa VoIP (WASM + wrtc)\n• *.probar voip <número>* — llamada real (30 s, en silencio) ⚠️\n• *.probar voip colgar* — termina la llamada\n• *.probar store* — Store en memoria\n• *.probar audiosticker* — responde a un vídeo\n• *.probar flujos* — flujos nativos Web/iOS\n• *.probar programado* — mensaje programado\n• *.probar moderno* — mensaje moderno (pregunta)\n• *.probar tema* — temas de chat\n• *.probar edicion* — edición descifrada\n\n*Botones:*\n• *.probar copy* — botón de copiar (cta_copy)\n• *.probar call* — botón de llamada (cta_call)\n• *.probar url* — botón de enlace (cta_url)\n• *.probar webview* — botón webview\n• *.probar botones* — quick-reply\n• *.probar lista* — lista\n• *.probar encuesta* — encuesta\n• *.probar carrusel* — carrusel\n\n*Fakes (citas falsas):*\n• *.probar fakedoc* — documento\n• *.probar fakecontacto* — contacto\n• *.probar fakeubicacion* — ubicación\n• *.probar fakeimagen* — imagen\n• *.probar fakevideo* — vídeo\n• *.probar fakeaudio* — audio\n• *.probar fakesticker* — sticker\n• *.probar fakepedido* — pedido\n• *.probar fakeproducto* — producto\n\n*Lo anterior (PR #5):*\n• *.probar airich* — mensaje AIRich\n• *.probar html* — mini-app HTML\n• *.probar htmldoc* — HTML como documento\n• *.probar htmlart* — HTML como artefacto\n• *.probar metaai* — quiz estilo Meta AI\n\nNota: los auth stores son cambio de configuración, no comando.",
    "texto2": "⚠️ Esta función no está disponible en el Baileys instalado. Actualiza con pull + `rm -rf node_modules/baileys && npm install` + reinicio.",
@@ -4992,29 +5005,73 @@
   },
   "rpg_bank": {
    "texto1": [
-    "┌─「 *BANCO* 」",
-    "▢ *En mano:*",
-    "▢ *Guardado:*",
+    "┌─「 *ARCA DEL GREMIO* 」",
+    "▢ *En tu bolsa:*",
+    "▢ *En el arca:*",
     "└──────────────"
    ],
-   "texto2": "✅ Depositaste",
-   "texto3": "✅ Retiraste",
-   "texto4": "❎ No tienes suficientes mysticcoins en mano. Tienes",
-   "texto5": "❎ No tienes suficientes mysticcoins guardados. Tienes",
+   "texto2": "✅ Guardaste en el arca",
+   "texto3": "✅ Sacaste del arca",
+   "texto4": "❎ No tienes suficientes mysticcoins en tu bolsa. Tienes",
+   "texto5": "❎ No tienes suficientes mysticcoins en el arca. Tienes",
    "texto6": "Usa: .depositar <cantidad|all> · .retirar <cantidad|all> · .banco"
   },
   "rpg_inventory": {
    "texto1": [
-    "┌─「 *INVENTARIO* 」",
-    "🐾 *Animales:*",
-    "🎒 *Ítems:*",
+    "┌─「 *MOCHILA DEL AVENTURERO* 」",
+    "🐾 *Criaturas de caza:*",
+    "🎒 *Botín:*",
     "└──────────────"
    ],
-   "texto2": "No tienes nada en el inventario. Usa .cazar, .aventura o .minar2 para conseguir ítems.",
-   "texto3": "✅ Vendiste",
+   "texto2": "Tu mochila está vacía. Sal a .cazar, .aventura o .minar2 para conseguir botín.",
+   "texto3": "✅ Vendiste al gremio",
    "texto4": "❎ No tienes ese ítem o la cantidad que pides. Tienes",
-   "texto5": "Ese ítem no se puede vender: las mascotas no se venden.",
-   "texto6": "🛒 *Precios de venta* — usa .vender <ítem> [cantidad]:"
+   "texto5": "Ese compañero no se vende: las mascotas se quedan contigo.",
+   "texto6": "🛒 *Lo que paga el gremio* — usa .vender <ítem> [cantidad]:"
+  },
+  "rpg_missions": {
+   "texto1": [
+    "┌─「 *TABLÓN DE ENCARGOS* 」",
+    "El maestro del gremio renueva los encargos cada día.",
+    "└──────────────"
+   ],
+   "texto2": [
+    [
+     "Heraldo del gremio",
+     "Envía 20 mensajes hoy"
+    ],
+    [
+     "Manos a la obra",
+     "Completa 3 encargos con .work hoy"
+    ],
+    [
+     "Retos del tablón",
+     "Juega 3 juegos hoy"
+    ]
+   ],
+   "texto3": "🎁 Cobrada",
+   "texto4": "✅ Completada",
+   "texto5": "⏳ En marcha",
+   "texto6": "🎉 ¡Recompensa cobrada en el gremio!",
+   "texto7": "❎ No tienes encargos completados para cobrar.",
+   "texto8": "❎ Ese encargo no existe, no está completo o ya lo cobraste.",
+   "texto9": "Usa: .misiones · .misiones reclamar [número]"
+  },
+  "rpg_guild": {
+   "texto1": "┌─「 *LOS MEJORES DEL GREMIO* 」",
+   "texto2": "└──────────────",
+   "texto3": "❎ Los encargos del gremio solo se hacen en grupo.",
+   "texto4": "Nadie de este gremio tiene EXP todavía.",
+   "texto5": "Nivel",
+   "texto6": "Rango",
+   "texto7": "┌─「 *ARCA COMÚN DEL GREMIO* 」",
+   "texto8": "Fondo del arca:",
+   "texto9": "Aventureros que más aportaron:",
+   "texto10": "Nadie ha aportado al arca todavía.",
+   "texto11": "✅ Aportaste al arca",
+   "texto12": "❎ No tienes suficientes mysticcoins. Tienes",
+   "texto13": "Usa: .cofregrupal · .cofregrupal aportar <cantidad>",
+   "texto14": "❎ Cantidad no válida. Usa .cofregrupal aportar <cantidad>"
   }
  },
  "handler": {
@@ -5026,16 +5083,16 @@
     "▢ *Motivo:* Sin especificar",
     "*[ ℹ️ ] Si consideras que esto es un error y cuentas con pruebas, puedes comunicarte con el propietario(a) del bot para apelar la suspensión.*"
    ],
-   "texto2": "*[ ℹ️ ] Sus diamantes se han agotado, puede adquirir más con el comando:*",
+   "texto2": "*[ ℹ️ ] Tu bolsa de gemas está vacía: el gremio ya no te fía más encargos. Consigue más con el comando:*",
    "texto3": [
-    "*[ ℹ️ ] Se require tener el nivel",
-    "para poder utilizar el comando. Tú nivel actual es",
+    "*[ ℹ️ ] El maestro del gremio exige el nivel",
+    "para este encargo. Tu nivel actual es",
     "usa el comando",
-    "para subir tu nivel con XP.*"
+    "para ascender con EXP.*"
    ],
    "texto4": [
-    "*[ ℹ️ ] Se utilizaron",
-    "diamante(s) (limites).*"
+    "*[ ℹ️ ] El gremio cobró",
+    "gema(s) por el encargo.*"
    ],
    "texto5": [
     "*[ ℹ️ ] Espera* _",

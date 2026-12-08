@@ -3386,42 +3386,43 @@
   },
   "rpg_adventure": {
    "texto1": [
-    "LOW HEALTH",
-    "YOUR HEALTH 💔 IS BELOW *80!!* PLEASE HEAL BEFORE EMBARKING ON ANOTHER ADVENTURE"
+    "GRAVELY WOUNDED",
+    "YOU CARRY WOUNDS FROM YOUR LAST EXPEDITION: YOUR HEALTH 💔 IS BELOW *80!!* HEAL WITH A POTION BEFORE HEADING OUT AGAIN"
    ],
    "texto2": [
-    "RESTING",
-    "YOU HAVE ALREADY EMBARKED ON AN ADVENTURE, PLEASE WAIT UNTIL REST TIME ENDS\n\n⏱️",
-    "RESTING",
-    "🛫 YOU ARE ADVENTURING IN "
+    "CATCHING YOUR BREATH",
+    "YOU ALREADY WENT ON AN EXPEDITION: REST AT THE GUILD UNTIL THE TIREDNESS PASSES\n\n⏱️",
+    "of rest",
+    "🛫 YOUR EXPEDITION TAKES YOU TO "
    ],
    "texto3": [
     "*ID:*",
-    "*CITY:*",
+    "*Destination:*",
     "*LONGITUDE:* ",
     "*LATITUDE:* ",
-    "🏞️ ADVENTURE COMPLETED"
+    "🏞️ EXPEDITION COMPLETE"
    ],
-   "texto4": "\n\n✨ ADVENTURE REWARDS",
+   "texto4": "\n\n✨ EXPEDITION LOOT",
    "texto5": [
-    "ADVENTURE ",
-    "*[❗️ERROR❗️] AN ERROR OCCURRED, PLEASE TRY AGAIN, THE API PROBABLY DID NOT GENERATE THE IMAGE*"
+    "EXPEDITION ",
+    "*[❗INFO❗] THE EXPEDITION GOT LOST ON THE WAY, TRY AGAIN*"
    ]
   },
   "rpg_balance": {
    "texto1": [
-    "┌───⊷ 𝐁𝐀𝐋𝐀𝐍𝐂𝐄 ⊶",
+    "┌───⊷ 𝐀𝐃𝐕𝐄𝐍𝐓𝐔𝐑𝐄𝐑'𝐒 𝐏𝐔𝐑𝐒𝐄 ⊶",
     "▢ *Name:* ",
     "▢ *Diamonds:*",
     "└──────────────",
-    "*NOTE:*",
-    "*We can compare 💎 diamonds used from commands*",
+    "*Note from the guild master:*",
+    "*The guild sells diamonds 💎 with these commands*",
     "<quantity>*",
     "▢ *MysticCoins:* ",
-    "▢ *Bank:*",
+    "▢ *Guild vault:*",
     "▢ *Experience:*",
-    "*MysticCoins = shop currency · 💎 = command-use currency · EXP = progression and rank.*"
-   ]
+    "*MysticCoins = guild shop currency · 💎 = command-use currency · EXP = progression and rank.*"
+   ],
+   "texto2": "💎 *How to earn diamonds in the guild:* .buy (350 XP = 1 💎) · .cofre · word soup · .crime · .daily by your rank · leveling up (+5 💎)"
   },
   "rpg_berburu_casar": {
    "texto1": "PLEASE REST A MOMENT BEFORE CONTINUING HUNTING\n\n⫹⫺ TIME",
@@ -3446,15 +3447,15 @@
   },
   "rpg_cofre": {
    "texto1": [
-    "[❗INFORMATION❗] YOU CLAIMED THE VAULT\nWAIT A MOMENT",
-    "TO CLAIM AGAIN"
+    "[❗INFORMATION❗] YOU ALREADY OPENED THE GUILD CHEST TODAY\nCOME BACK IN",
+    "TO OPEN IT AGAIN"
    ],
    "texto2": [
     "╔══🎉═🎉═🎉══⬣",
-    "║🛒 ITEMS IN THE VAULT",
+    "║⚔️ THE GUILD HANDS YOU A CHEST",
     "║┈┈┈┈┈┈┈┈┈┈┈┈┈",
     "Diamonds* 💎",
-    "Tokens* 🪙",
+    "Potions* 🥤",
     "MysticCoins* 👾",
     "Exp* ⚡",
     "╚═════════════════⬣"
@@ -3505,55 +3506,56 @@
   },
   "rpg_daily": {
    "texto1": [
-    "YOU'VE ALREADY CLAIMED YOUR GIFT 🎁\nRETURN IN",
-    "TO CLAIM AGAIN"
+    "YOU ALREADY COLLECTED YOUR GUILD PAY 🎁\nCOME BACK IN",
+    "TO COLLECT AGAIN"
    ],
    "texto3": [
     "╭━━🎁━🎁━🎁━━⬣",
-    "┃ ✨ YOU RECEIVED A GIFT!!",
-    "🎟️ Premium Reward",
-    "🆓 Free Reward",
+    "┃ ✨ THE GUILD PAYS YOU TODAY!!",
+    "🎟️ Premium pay",
+    "🆓 Adventurer pay",
     "╰━━🎁━🎁━🎁━━⬣\n\n🎟️ 𝗣 𝗥 𝗘 𝗠 𝗜 𝗨 𝗠 ⇢ "
-   ]
+   ],
+   "texto4": "🎁 Extra pay for your rank"
   },
   "rpg_heal": {
-   "texto1": "*YOUR HEALTH IS FULL ❤️*\n\nHEALTH:",
+   "texto1": "*YOUR HEALTH IS AT ITS BEST ❤️*\n\nHEALTH:",
    "texto2": [
-    "NO POTIONS",
-    "\n\nYOU NEED A ",
+    "NO POTIONS IN YOUR PACK",
+    "\n\nYOU NEED ",
     " POTION 🥤 TO HEAL",
     "HEALTH » ",
     "POTION » ",
-    "BUY A POTION OR ASK SOMEONE TO TRANSFER IT TO YOU"
+    "BUY POTIONS AT THE GUILD SHOP OR ASK ANOTHER ADVENTURER TO PASS YOU ONE"
    ],
    "texto3": [
     "**━┈━《 ✅ FULL HEALTH 》━┈━*\n\nYOU SUCCESSFULLY USED",
-    " OF POTION 🥤 TO RECOVER \nHEALTH »",
-    "❤\n\nHEALTH COMPLETED"
+    " OF POTION 🥤 TO RECOVER HEALTH \nHEALTH »",
+    "❤\n\nREADY FOR THE NEXT EXPEDITION"
    ]
   },
   "rpg_leaderboard": {
    "texto1": [
-    "Lead the adventure and carve your path to the top.",
-    "Challenge the unknown and reach new heights!",
-    "Your courage will guide you to the top of the leaderboard.",
-    "With every step, carve your legend in this great adventure.",
-    "Explore, compete, and showcase your greatness on this leaderboard.",
-    "Every step counts in your journey to the top of the ranking.",
-    "The thrill of competition drives you forward.",
-    "Venture forth and claim the top spots with determination."
+    "Top the guild board and forge your legend.",
+    "Take the hardest quest and reach the top.",
+    "Your courage will carry you to the top of the board.",
+    "With every expedition, your name grows in the guild.",
+    "Explore, compete, and prove you are the best adventurer.",
+    "Every quest counts on your way to the top.",
+    "Guild rivalry pushes you to outdo yourself.",
+    "Head out on an expedition and claim the top spots with determination."
    ],
    "texto2": [
-    "*< LEADERBOARD OF OUTSTANDING ADVENTURERS />*",
+    "*< BOARD OF THE GUILD'S BEST ADVENTURERS />*",
     "—◉ *TOP",
-    "EXP 🌟*",
-    "*👤 Your position:*",
+    "*👤 Your place in the guild:*",
     "of",
     "exp*",
     "diamonds*",
-    "*level",
-    "—◉ *TOP ${len} DIAMONDS 💎*",
-    "—◉ *TOP ${len} LEVEL 🎚️*"
+    "level*",
+    "EXP 🌟*",
+    "DIAMONDS 💎*",
+    "LEVEL🎚️*"
    ]
   },
   "rpg_levelup": {
@@ -3561,22 +3563,22 @@
     "🏰 *Guild of Adventurers*",
     "*Welcome,",
     "*◉ Current Level:*",
-    "*◉ Current Ranking:*",
+    "*◉ Rank in the guild:*",
     "*◉ Experience Points:*",
-    "*—◉ To level up, you need to obtain",
-    "more experience points. Keep interacting with the Bot!*"
+    "*—◉ To rise in the guild you need to obtain",
+    "more experience points. Keep taking on guild quests!*"
    ],
    "texto2": [
     "🎉 Congratulations,",
-    "You leveled up to"
+    "The guild promotes you to level"
    ],
    "texto3": [
-    "🚀 *New Level Achieved*",
+    "⚔️ *Promotion in the guild*",
     "*◉ Previous Level:*",
     "*◉ New Level:*",
-    "*◉ Current Ranking:*",
-    "*—◉ Keep exploring and completing missions to reach new heights in the Guild of Adventurers. Keep interacting with the Bot!*",
-    "*🎁 Level-up reward:*"
+    "*◉ New Rank:*",
+    "*—◉ Keep taking on quests and expeditions to rise in the Guild of Adventurers.*",
+    "*🎁 Reward for your promotion:*"
    ]
   },
   "rpg_minar_mysticcoins": {
@@ -3620,25 +3622,25 @@
    "texto1": " *SERIAL NUMBER:*"
   },
   "rpg_perfil": {
-   "texto1": "The mentioned user is not registered in my database",
+   "texto1": "That adventurer isn't on the guild register yet",
    "texto2": [
     "*NAME:*",
     "*NUMBER:*",
     "*LINK:* ",
-    "*LIMIT:* ",
+    "*GEMS 💎:* ",
     "*REGISTERED:* ",
     "*PREMIUM:* ",
     "*SERIAL NUMBER:*",
     "\n*AGE:*",
     "years",
-    "USES",
+    "gems",
     "Yes",
     "No",
     "*LEVEL:*",
     "*EXP:*",
-    "*RANK:*",
+    "*GUILD RANK:*",
     "*MysticCoins:*",
-    "*BANK:*",
+    "*VAULT:*",
     "*HEALTH:*",
     "*POTIONS:*",
     "to go"
@@ -3662,23 +3664,26 @@
   },
   "rpg_shop": {
    "texto1": [
-    "┌─「 *PAYMENT NOTE* 」",
-    "‣ *Nominal Purchase*",
-    "‣ *Expense* ",
+    "┌─「 *GUILD RECEIPT* 」",
+    "‣ *You take*",
+    "‣ *You pay* ",
     "└──────────────"
    ],
-   "texto2": "❎ Sorry, you don't have enough XP to buy",
+   "texto2": "❎ The guild won't lend you credit: you don't have enough *XP* to buy",
    "texto3": "Diamonds💎",
    "texto4": [
-    "┌─「 *SHOP* 」",
+    "┌─「 *GUILD SHOP* 」",
     "▢ *Potion 🧪*",
     "▢ *Diamond 💎*",
     "└──────────────",
-    "Use: .buy potion <amount> · .buy <amount> · .buy limit <amount> · .buyall"
+    "Use: .buy potion <amount> · .buy <amount> · .buy limit <amount> · .buy boost <amount> · .buyall"
    ],
    "texto5": "🧪 Potion",
-   "texto6": "❎ You don't have enough *mysticcoins* to buy",
-   "texto7": "You're missing"
+   "texto6": "❎ Your purse is short: you don't have enough *mysticcoins* to buy",
+   "texto7": "You're missing",
+   "texto8": "⚠️ Word from the guild master: you could already level up with .levelup, and this sale drops you below it. Earn the EXP back to level up.",
+   "texto9": "▢ *EXP Blessing ⚡ ×2 (1 h)*",
+   "texto10": "⚡ EXP Blessing ×2 (1 h)"
   },
   "rpg_transfer": {
    "texto1": "*[❗] There are still funds in transfer, please wait a moment.*",
@@ -3750,53 +3755,53 @@
   },
   "rpg_work": {
    "texto1": [
-    "You are a master alchemist, distilling mysterious potions in search of lost secrets.",
-    "You become a fearless treasure hunter, exploring forgotten places in search of hidden riches.",
-    "You run a metal transmutation business, turning the common into valuable treasures.",
-    "You explore ancient ruins and find a valuable relic that grants ancestral knowledge.",
-    "You work as a mercenary in an epic war, facing challenges with your skill and courage.",
-    "You are a paranormal investigator, uncovering the hidden secrets of the spirit world.",
-    "You train dragons for races, forming bonds with these majestic winged creatures.",
-    "You become the best blacksmith in town, forging legendary weapons and powerful artifacts.",
-    "You discover an enchanted forest full of magical creatures, establishing a unique connection with nature.",
-    "You are a fierce beast tamer, controlling the wildest creatures with your animal mastery.",
-    "You travel through time and solve historical puzzles, influencing the fate of past civilizations.",
-    "You are a royal advisor, bringing wisdom and counsel to rulers and leaders.",
-    "You develop futuristic technology, driving innovation and changing the course of the world.",
-    "You are a master of the art of persuasion, convincing others with your eloquence and cunning.",
-    "You pilot a giant mech in epic battles, defending the earth with your prowess in war machines.",
-    "You manage a dragon farm, taking care of these majestic creatures and breeding unique dragons.",
-    "You are an international spy, infiltrating secret organizations and uncovering dark conspiracies.",
-    "You explore space and make incredible discoveries that give you a unique insight into the universe.",
-    "You are a renowned wizard, performing impressive tricks and casting magical spells.",
-    "You are a mad scientist, creating extravagant inventions and unusual experiments.",
-    "You defend the realm against an invading army, leading armies and demonstrating your courage in battle.",
-    "You are a daring navigator, exploring unknown seas and discovering islands full of treasures.",
-    "You are a master of stealth, moving in the shadows and carrying out secret missions.",
-    "You are a renowned chef, creating delicious dishes that delight palates around the world.",
-    "You investigate complex crimes as a skilled detective, solving intriguing mysteries.",
-    "You are a skilled diplomat, negotiating treaties and alliances to maintain peace between nations.",
-    "You are a powerful shaman, channeling spiritual energies to heal and protect.",
-    "You develop magical apps for enchanted devices, improving people's lives with your inventions.",
-    "You are a champion in fighting tournaments, demonstrating your combat skills.",
-    "You are a visionary architect, designing futuristic cities and impressive structures.",
-    "You are a psychic with supernatural abilities, exploring minds and predicting the future.",
-    "You are a famous film director, creating epic stories that captivate audiences.",
-    "You are an astronomer and discover a new planet, expanding our knowledge of the cosmos.",
-    "You are a survival expert, facing the dangers of the world with ingenuity and courage.",
-    "You are a talented musician who performs in massive concerts, filling the air with captivating melodies.",
-    "You are an underwater explorer, diving into the depths to discover forgotten treasures.",
-    "You are a recognized fashion designer, setting trends and dressing people with your unique style.",
-    "You are a revolutionary leader, fighting for a better world and guiding the masses towards freedom."
+    "You brew potions for the guild in the master alchemist's workshop.",
+    "You follow an old map to some ruins and dig up a hidden treasure.",
+    "You forge swords and armor at the guild forge.",
+    "You explore ancient ruins and rescue a forgotten relic.",
+    "You escort a caravan along the forest road and defend it from bandits.",
+    "You track beast footprints through the forest for the quest board.",
+    "You train young griffins for the guild patrols.",
+    "You hunt game to stock the guild kitchen.",
+    "You gather healing herbs in the forest for the guild's potions.",
+    "You guard the town wall during your watch.",
+    "You draw maps of unexplored lands for the guild map room.",
+    "You sing the guild's great deeds in the tavern and everyone toasts you.",
+    "You tend the wounded in the guild infirmary with bandages and balms.",
+    "You fish in the river at dawn and fill the guild's baskets.",
+    "You cut timber in the forest to repair the guild tables.",
+    "You dig in the mine and bring up veins of metal for the forge.",
+    "You cook a feast for the adventurers returning from an expedition.",
+    "You carry letters and parcels between villages as a guild messenger.",
+    "You keep watch from the tower and warn when a storm approaches.",
+    "You tend the stable horses and ready them for the next expedition.",
+    "You tan hunted hides into tough cloaks and boots.",
+    "You write the deeds of every expedition into the guild records.",
+    "You patrol the forest as a ranger and drive off pests.",
+    "You rescue a lost adventurer from the caves and bring them back safe.",
+    "You dive in the river and bring up pearls the guild sells at market.",
+    "You set traps on the trail to catch the pests stealing provisions.",
+    "You tell stories by the fire and the recruits listen without blinking.",
+    "You train the recruits in archery in the guild yard.",
+    "You repair dented armor in the armorer's workshop.",
+    "You grow mushrooms in the guild cellar for the alchemist's potions.",
+    "You walk the night round through town with your lantern lit.",
+    "You sell the guild's loot at the market and haggle a good price.",
+    "You repair the guild roof before the rain comes.",
+    "You catch a bandit with a bounty on his head and hand him to the town guard.",
+    "You explore a dark cave with your torch and mark the way back.",
+    "You watch the flock in the pastures and protect it from wolves.",
+    "You tend the guild beehives and gather honey for the kitchen.",
+    "You read the stars to tell which days are good for an expedition."
    ],
    "texto2": [
-    "⚔️ *Wait a moment, little adventurer!* ⚔️\n\n*—◉ Come back to the journey in ",
+    "⚔️ *Easy, adventurer! The guild has no other job for you yet.* ⚔️\n\n*—◉ Back to work in ",
     " ⏳*"
    ],
    "texto3": [
-    "🏞️ *You set off on an exciting adventure:*\n\n🛠️ *",
-    "*\n\n*You earned ",
-    " exp for your bravery!*"
+    "🏞️ *The guild master gives you a job:*\n\n🛠️ *",
+    "*\n\n*The guild pays you ",
+    " EXP for your work!*"
    ],
    "texto4": [
     " minutes ",
@@ -3927,51 +3932,51 @@
    "texto2": "𝙽𝙾𝚃 𝚁𝙴𝙶𝙸𝚂𝚃𝙴𝚁𝙴𝙳 𝙸𝙽 𝚃𝙷𝙴 𝙼𝙴𝚂𝚂𝙰𝙶𝙴 𝙻𝙸𝚂𝚃*"
   },
   "_role": {
-   "texto1": "Warrior V",
-   "texto2": "Warrior IV",
-   "texto3": "Warrior III",
-   "texto4": "Warrior II",
-   "texto5": "Warrior I",
-   "texto6": "Elite V",
-   "texto7": "Elite IV",
-   "texto8": "Elite III",
-   "texto9": "Elite II",
-   "texto10": "Elite I",
-   "texto11": "Master V",
-   "texto12": "Master IV",
-   "texto13": "Master III",
-   "texto14": "Master II",
-   "texto15": "Master I",
-   "texto16": "Grand Master V",
-   "texto17": "Grand Master IV",
-   "texto18": "Grand Master III",
-   "texto19": "Grand Master II",
-   "texto20": "Grand Master I",
-   "texto21": "Epic V",
-   "texto22": "Epic IV",
-   "texto23": "Epic III",
-   "texto24": "Epic II",
-   "texto25": "Epic I",
-   "texto26": "Legend V",
-   "texto27": "Legend IV",
-   "texto28": "Legend III",
-   "texto29": "Legend II",
-   "texto30": "Legend I",
-   "texto31": "Mythic V",
-   "texto32": "Mythic IV",
-   "texto33": "Mythic III",
-   "texto34": "Mythic II",
-   "texto35": "Mythic I",
-   "texto36": "Mythical Glory",
-   "texto37": "Emerald V",
-   "texto38": "Emerald IV",
-   "texto39": "Emerald III",
-   "texto40": "Emerald II",
-   "texto41": "Emerald I",
-   "texto42": "Titan III",
-   "texto43": "Titan II",
-   "texto44": "Titan I",
-   "texto45": "Star Dragon King"
+   "texto1": "Novice V",
+   "texto2": "Novice IV",
+   "texto3": "Novice III",
+   "texto4": "Novice II",
+   "texto5": "Novice I",
+   "texto6": "Apprentice V",
+   "texto7": "Apprentice IV",
+   "texto8": "Apprentice III",
+   "texto9": "Apprentice II",
+   "texto10": "Apprentice I",
+   "texto11": "Adventurer V",
+   "texto12": "Adventurer IV",
+   "texto13": "Adventurer III",
+   "texto14": "Adventurer II",
+   "texto15": "Adventurer I",
+   "texto16": "Explorer V",
+   "texto17": "Explorer IV",
+   "texto18": "Explorer III",
+   "texto19": "Explorer II",
+   "texto20": "Explorer I",
+   "texto21": "Veteran V",
+   "texto22": "Veteran IV",
+   "texto23": "Veteran III",
+   "texto24": "Veteran II",
+   "texto25": "Veteran I",
+   "texto26": "Elite V",
+   "texto27": "Elite IV",
+   "texto28": "Elite III",
+   "texto29": "Elite II",
+   "texto30": "Elite I",
+   "texto31": "Master V",
+   "texto32": "Master IV",
+   "texto33": "Master III",
+   "texto34": "Master II",
+   "texto35": "Master I",
+   "texto36": "Hero V",
+   "texto37": "Hero IV",
+   "texto38": "Hero III",
+   "texto39": "Hero II",
+   "texto40": "Hero I",
+   "texto41": "Legend V",
+   "texto42": "Legend IV",
+   "texto43": "Legend III",
+   "texto44": "Legend II",
+   "texto45": "Legend I"
   },
   "_simsimi": {
    "texto1": "*[❗] The Simsimi API is having errors.*",
@@ -4984,6 +4989,14 @@
    "texto5": "✅ Buttons disabled. Commands with buttons will be sent as plain text.",
    "texto6": "❌ Invalid value. Use *.botones on* or *.botones off*."
   },
+  "owner_limit": {
+   "texto1": "💎 *Limit charging:* ✅ ENABLED",
+   "texto2": "💎 *Limit charging:* ❌ DISABLED",
+   "texto3": "Usage: *.limit on* to enable charging, *.limit off* to disable it. Without an argument it shows the current state.",
+   "texto4": "✅ Limit charging ENABLED. Costly commands (downloads, AI) cost 1 💎 per use. Only owners and real owners are exempt.",
+   "texto5": "✅ Limit charging DISABLED. No command costs 💎.",
+   "texto6": "❌ Invalid value. Use *.limit on* or *.limit off*."
+  },
   "owner_probar": {
    "texto1": "🧪 *Baileys2027 tests* (owner only)\n\n*New batch 2 (PR #6/#7/#8):*\n• *.probar voip* — check VoIP (WASM + wrtc)\n• *.probar voip <number>* — real call (30 s, silent) ⚠️\n• *.probar voip colgar* — end the call\n• *.probar store* — in-memory Store\n• *.probar audiosticker* — reply to a video\n• *.probar flujos* — native flows Web/iOS\n• *.probar programado* — scheduled message\n• *.probar moderno* — modern message (question)\n• *.probar tema* — chat themes\n• *.probar edicion* — decrypted edits\n\n*Buttons:*\n• *.probar copy* — copy button (cta_copy)\n• *.probar call* — call button (cta_call)\n• *.probar url* — link button (cta_url)\n• *.probar webview* — webview button\n• *.probar botones* — quick-reply\n• *.probar lista* — list\n• *.probar encuesta* — poll\n• *.probar carrusel* — carousel\n\n*Fakes (fake quotes):*\n• *.probar fakedoc* — document\n• *.probar fakecontacto* — contact\n• *.probar fakeubicacion* — location\n• *.probar fakeimagen* — image\n• *.probar fakevideo* — video\n• *.probar fakeaudio* — audio\n• *.probar fakesticker* — sticker\n• *.probar fakepedido* — order\n• *.probar fakeproducto* — product\n\n*Earlier (PR #5):*\n• *.probar airich* — AIRich message\n• *.probar html* — HTML mini-app\n• *.probar htmldoc* — HTML as document\n• *.probar htmlart* — HTML as artifact\n• *.probar metaai* — Meta AI style quiz\n\nNote: auth stores are a config change, not a command.",
    "texto2": "⚠️ This function is not available in the installed Baileys. Update with pull + `rm -rf node_modules/baileys && npm install` + restart.",
@@ -4992,29 +5005,73 @@
   },
   "rpg_bank": {
    "texto1": [
-    "┌─「 *BANK* 」",
-    "▢ *On hand:*",
-    "▢ *Saved:*",
+    "┌─「 *GUILD VAULT* 」",
+    "▢ *In your purse:*",
+    "▢ *In the vault:*",
     "└──────────────"
    ],
-   "texto2": "✅ You deposited",
-   "texto3": "✅ You withdrew",
-   "texto4": "❎ You don't have enough mysticcoins on hand. You have",
-   "texto5": "❎ You don't have enough mysticcoins saved. You have",
+   "texto2": "✅ You stored in the vault",
+   "texto3": "✅ You took from the vault",
+   "texto4": "❎ You don't have enough mysticcoins in your purse. You have",
+   "texto5": "❎ You don't have enough mysticcoins in the vault. You have",
    "texto6": "Use: .depositar <amount|all> · .retirar <amount|all> · .banco"
   },
   "rpg_inventory": {
    "texto1": [
-    "┌─「 *INVENTORY* 」",
-    "🐾 *Animals:*",
-    "🎒 *Items:*",
+    "┌─「 *ADVENTURER'S PACK* 」",
+    "🐾 *Hunted creatures:*",
+    "🎒 *Loot:*",
     "└──────────────"
    ],
-   "texto2": "You have nothing in your inventory. Use .cazar, .aventura or .minar2 to get items.",
-   "texto3": "✅ You sold",
+   "texto2": "Your pack is empty. Go out to .cazar, .aventura or .minar2 to bring back loot.",
+   "texto3": "✅ You sold to the guild",
    "texto4": "❎ You don't have that item or the amount you asked for. You have",
-   "texto5": "That item can't be sold: pets are not for sale.",
-   "texto6": "🛒 *Sale prices* — use .vender <item> [amount]:"
+   "texto5": "That companion isn't for sale: pets stay with you.",
+   "texto6": "🛒 *What the guild pays* — use .vender <item> [amount]:"
+  },
+  "rpg_missions": {
+   "texto1": [
+    "┌─「 *QUEST BOARD* 」",
+    "The guild master renews the quests every day.",
+    "└──────────────"
+   ],
+   "texto2": [
+    [
+     "Guild herald",
+     "Send 20 messages today"
+    ],
+    [
+     "Roll up your sleeves",
+     "Finish 3 jobs with .work today"
+    ],
+    [
+     "Board challenges",
+     "Play 3 games today"
+    ]
+   ],
+   "texto3": "🎁 Collected",
+   "texto4": "✅ Completed",
+   "texto5": "⏳ Underway",
+   "texto6": "🎉 Reward collected at the guild!",
+   "texto7": "❎ You have no completed quests to collect.",
+   "texto8": "❎ That quest doesn't exist, isn't complete, or was already collected.",
+   "texto9": "Use: .misiones · .misiones reclamar [number]"
+  },
+  "rpg_guild": {
+   "texto1": "┌─「 *THE GUILD'S BEST* 」",
+   "texto2": "└──────────────",
+   "texto3": "❎ Guild quests are only done in groups.",
+   "texto4": "Nobody in this guild has EXP yet.",
+   "texto5": "Level",
+   "texto6": "Rank",
+   "texto7": "┌─「 *SHARED GUILD VAULT* 」",
+   "texto8": "Vault funds:",
+   "texto9": "Adventurers who gave the most:",
+   "texto10": "Nobody has given to the vault yet.",
+   "texto11": "✅ You gave to the vault",
+   "texto12": "❎ You don't have enough mysticcoins. You have",
+   "texto13": "Use: .cofregrupal · .cofregrupal aportar <amount>",
+   "texto14": "❎ Invalid amount. Use .cofregrupal aportar <amount>"
   }
  },
  "handler": {
@@ -5026,16 +5083,16 @@
     "▢ *Reason:* Not specified",
     "*[ ℹ️ ] If you believe this is an error and have evidence, you can contact the bot owner to appeal the suspension.*"
    ],
-   "texto2": "*[ ℹ️ ] Your diamonds have run out, you can acquire more with the command:*",
+   "texto2": "*[ ℹ️ ] Your gem purse is empty: the guild won't trust you with more quests. Get more with the command:*",
    "texto3": [
-    "*[ ℹ️ ] It's necessary to have level",
-    "to use the command. Your current level is",
+    "*[ ℹ️ ] The guild master demands level",
+    "for this quest. Your current level is",
     "use the command",
-    "to increase your level with XP.*"
+    "to rise with XP.*"
    ],
    "texto4": [
-    "*[ ℹ️ ]",
-    "diamond(s) used (limits).*"
+    "*[ ℹ️ ] The guild charged",
+    "gem(s) for the quest.*"
    ],
    "texto5": [
     "*[ ℹ️ ] Wait* _",
