@@ -33,14 +33,46 @@ NDK_DIR="$HOME/android-ndk"
 MIN_NODE_MAJOR=20
 
 C_RESET='\e[0m'; C_CYAN='\e[1;36m'; C_GREEN='\e[1;32m'
-C_YELLOW='\e[1;33m'; C_RED='\e[1;31m'; C_MAG='\e[1;35m'
+C_YELLOW='\e[1;33m'; C_RED='\e[1;31m'; C_MAG='\e[1;35m'; C_BLUE='\e[1;34m'
 
-banner() { echo -e "${C_CYAN}┌────────────────────────────────┐${C_RESET}"; echo -e "${C_CYAN}│ ${C_GREEN}🔮 Mystic Termux Installer ${C_CYAN}│${C_RESET}"; echo -e "${C_CYAN}│ ${C_YELLOW}100% automático, sin preguntas${C_CYAN} │${C_RESET}"; echo -e "${C_CYAN}└────────────────────────────────┘${C_RESET}"; }
-step()   { echo -e "\n${C_GREEN}▶ $1${C_RESET}"; }
+# Arte ASCII "MYSTIC" (FIGlet standard, 34 caracteres de ancho:
+# cabe en la pantalla del celular sin pellizcar para minimizar,
+# a diferencia del arte ancho de NyanBot).
+banner() {
+  clear 2>/dev/null || true
+  echo -e "${C_CYAN}"
+  echo -e ' __  ____   ______ _____ ___ ____ '
+  echo -e '|  \/  \ \ / / ___|_   _|_ _/ ___|'
+  echo -e '| |\/| |\ V /\___ \ | |  | | |    '
+  echo -e '| |  | | | |  ___) || |  | | |___ '
+  echo -e '|_|  |_| |_| |____/ |_| |___\____|'
+  echo -e "${C_RESET}"
+  echo -e "${C_MAG}        🔮  The Mystic - Bot  🔮${C_RESET}"
+  echo -e "${C_YELLOW}     Instalador para Termux  •  100% automático${C_RESET}"
+  echo -e "${C_CYAN}     ─────────────────────────────────${C_RESET}"
+}
+# Mini-banner de cierre (FIGlet standard, 26 caracteres).
+banner_listo() {
+  echo -e "${C_GREEN}"
+  echo -e ' _     ___ ____ _____ ___  '
+  echo -e '| |   |_ _/ ___|_   _/ _ \ '
+  echo -e '| |    | |\___ \ | || | | |'
+  echo -e '| |___ | | ___) || || |_| |'
+  echo -e '|_____|___|____/ |_| \___/ '
+  echo -e "${C_RESET}"
+}
+step()   { echo -e "\n${C_BLUE}╭─ ${C_GREEN}▶ $1${C_RESET}"; }
 warn()   { echo -e "${C_YELLOW}⚠️  $1${C_RESET}"; }
 err()    { echo -e "${C_RED}❌ $1${C_RESET}"; }
 ok()     { echo -e "${C_GREEN}✅ $1${C_RESET}"; }
 info()   { echo -e "${C_CYAN}   $1${C_RESET}"; }
+# Prueba de audio decorativa (solo adorno, no bloquea): un tono corto.
+# Usa ffplay (viene con ffmpeg, ya instalado). Si no hay audio o falla,
+# no hace nada y la instalación sigue igual.
+audio_test() {
+  (ffmpeg -y -v error -f lavfi -i "sine=frequency=880:duration=0.35" /tmp/mystic-beep.wav 2>/dev/null \
+    && timeout 6 ffplay -nodisp -autoexit -v error /tmp/mystic-beep.wav 2>/dev/null; rm -f /tmp/mystic-beep.wav) >/dev/null 2>&1 &
+}
 
 banner
 step "Comprobando Termux"
@@ -71,7 +103,10 @@ step "Instalando herramientas (git, node, python, compilador, ffmpeg...)"
 pkg install -y git nodejs-lts python nano clang make ffmpeg pkg-config \
   libxml2 libxslt rust imagemagick binutils wget build-essential \
   libvips python-pip glib openjdk-21 file libsqlite sqlite tar unzip \
+  neofetch \
   || warn "Algún paquete del sistema falló; seguimos con lo que haya."
+# Muestra del sistema (decorativa, como en NyanBot). Si falla, no pasa nada.
+neofetch 2>/dev/null || true
 
 step "Comprobando Node.js (mínimo v${MIN_NODE_MAJOR}, lo exige Baileys2027)"
 if ! command -v node >/dev/null 2>&1; then
@@ -224,9 +259,11 @@ if [ "$BAILEYS_OK" -eq 1 ]; then echo -e "Baileys:  ${C_GREEN}OK (GitHub/Baileys
 if [ "$APTOIDE_OK" -eq 1 ]; then echo -e "Aptoide:  ${C_GREEN}OK${C_RESET}"; else echo -e "Aptoide:  ${C_RED}FALLÓ${C_RESET}"; fi
 echo ""
 if [ "$BAILEYS_OK" -eq 1 ]; then
+  banner_listo
   echo -e "${C_GREEN}🎉 Todo listo. Arrancando el bot... (escanea el QR para vincular WhatsApp)${C_RESET}"
   echo -e "${C_CYAN}Para arrancar de nuevo después:  bash ~/mystic.sh${C_RESET}"
   echo ""
+  audio_test
   cd "$BOT_DIR" || exit 1
   npm start
 else
