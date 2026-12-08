@@ -3435,7 +3435,8 @@
     "▢ *𝙱𝚊𝚗𝚚𝚞𝚎:*",
     "▢ *𝙴𝚡𝚙𝚎𝚛𝚒𝚎𝚗𝚌𝚎:*",
     "*𝙼𝚢𝚜𝚝𝚒𝚌𝙲𝚘𝚒𝚗𝚜 = monnaie de la boutique · 💎 = monnaie d’utilisation des commandes · 𝙴𝚇𝙿 = progression et rang.*"
-   ]
+   ],
+   "texto2": "💎 *Comment gagner des diamants :* .buy (350 XP = 1 💎) · .cofre · mots mêlés · .crime · .daily selon ton rang · monter de niveau (+5 💎)"
   },
   "rpg_berburu_casar": {
    "texto1": "𝚁𝙴𝙿𝙾𝚂𝙴-𝚃𝙾𝙸 𝚄𝙽 𝙼𝙾𝙼𝙴𝙽𝚃 𝙰𝚅𝙰𝙽𝚃 𝙳𝙴 𝙲𝙾𝙽𝚃𝙸𝙽𝚄𝙴𝚁 𝙰 𝙲𝙷𝙰𝚂𝚂𝙴𝚁\n\n⫹⫺ 𝚃𝙴𝙼𝙿𝚂",
@@ -3468,7 +3469,7 @@
     "║🛒 𝚃𝚄 𝙾𝙱𝚃𝙸𝙴𝙽𝚂 𝚄𝙽 𝙲𝙾𝙵𝙵𝚁𝙴",
     "║┈┈┈┈┈┈┈┈┈┈┈┈┈",
     "Diamants* 💎",
-    "Tokens* 🪙",
+    "Potions* 🥤",
     "MysticCoins* 👾",
     "Exp* ⚡",
     "╚═════════════════⬣"
@@ -3528,7 +3529,8 @@
     "🎟️ Récompense Premium",
     "🆓 Récompense gratuite",
     "╰━━🎁━🎁━🎁━━⬣\n\n🎟️ 𝗣 𝗥 𝗘 𝗠 𝗜 𝗨 𝗠 ⇢ "
-   ]
+   ],
+   "texto4": "🎁 Bonus de rang"
   },
   "rpg_heal": {
    "texto1": "*𝚃𝙰 𝚂𝙰𝙽𝚃𝙴 𝙴𝚂𝚃 𝙿𝙻𝙴𝙸𝙽𝙴 ❤️*\n\nSANTÉ :",
@@ -3682,7 +3684,20 @@
     "└──────────────"
    ],
    "texto2": "❎ Désolé, tu n'as pas assez d'*XP* pour acheter",
-   "texto3": "Diamants💎"
+   "texto3": "Diamants💎",
+   "texto4": [
+    "┌─「 *BOUTIQUE* 」",
+    "▢ *Potion 🧪*",
+    "▢ *Diamant 💎*",
+    "└──────────────",
+    "Utilise : .buy potion <quantité> · .buy <quantité> · .buy limit <quantité> · .buy boost <quantité> · .buyall"
+   ],
+   "texto5": "🧪 Potion",
+   "texto6": "❎ Tu n'as pas assez de *mysticcoins* pour acheter",
+   "texto7": "Il te manque",
+   "texto8": "⚠️ Attention : tu pouvais déjà monter de niveau avec .levelup, et cette vente te fait passer en dessous. Regagne de l'EXP pour monter.",
+   "texto9": "▢ *Boost EXP ⚡ ×2 (1 h)*",
+   "texto10": "⚡ Boost EXP ×2 (1 h)"
   },
   "rpg_transfer": {
    "texto1": "*[❗] Il y a encore des fonds en cours de transfert, attends un moment.*",
@@ -4974,11 +4989,89 @@
    "texto5": "✅ Boutons désactivés. Les commandes avec boutons seront envoyées en texte brut.",
    "texto6": "❌ Valeur invalide. Utilisez *.botones on* ou *.botones off*."
   },
+  "owner_limit": {
+   "texto1": "💎 *Paiement en limites :* ✅ ACTIVÉ",
+   "texto2": "💎 *Paiement en limites :* ❌ DÉSACTIVÉ",
+   "texto3": "Utilisation : *.limit on* pour activer le paiement, *.limit off* pour le désactiver. Sans argument, affiche l’état actuel.",
+   "texto4": "✅ Paiement en limites ACTIVÉ. Les commandes coûteuses (téléchargements, IA) coûtent 1 💎 par utilisation. Seuls les owners et real owners sont exemptés.",
+   "texto5": "✅ Paiement en limites DÉSACTIVÉ. Aucune commande ne coûte de 💎.",
+   "texto6": "❌ Valeur invalide. Utilisez *.limit on* ou *.limit off*."
+  },
   "owner_probar": {
    "texto1": "🧪 *Tests Baileys2027* (owner seulement)\n\n*Nouveau lot 2 (PR #6/#7/#8) :*\n• *.probar voip* — vérifie VoIP (WASM + wrtc)\n• *.probar voip <numéro>* — vrai appel (30 s, silencieux) ⚠️\n• *.probar voip colgar* — termine l'appel\n• *.probar store* — Store en mémoire\n• *.probar audiosticker* — répondez à une vidéo\n• *.probar flujos* — flux natifs Web/iOS\n• *.probar programado* — message programmé\n• *.probar moderno* — message moderne (question)\n• *.probar tema* — thèmes de chat\n• *.probar edicion* — modifications déchiffrées\n\n*Boutons :*\n• *.probar copy* — bouton copier (cta_copy)\n• *.probar call* — bouton appel (cta_call)\n• *.probar url* — bouton lien (cta_url)\n• *.probar webview* — bouton webview\n• *.probar botones* — quick-reply\n• *.probar lista* — liste\n• *.probar encuesta* — sondage (poll)\n• *.probar carrusel* — carrousel\n\n*Fakes (fausses citations) :*\n• *.probar fakedoc* — document\n• *.probar fakecontacto* — contact\n• *.probar fakeubicacion* — lieu\n• *.probar fakeimagen* — image\n• *.probar fakevideo* — vidéo\n• *.probar fakeaudio* — audio\n• *.probar fakesticker* — sticker\n• *.probar fakepedido* — commande\n• *.probar fakeproducto* — produit\n\n*Avant (PR #5) :*\n• *.probar airich* — message AIRich\n• *.probar html* — mini-app HTML\n• *.probar htmldoc* — HTML en document\n• *.probar htmlart* — HTML en artefact\n• *.probar metaai* — quiz style Meta AI\n\nNote : les auth stores sont un changement de configuration, pas une commande.",
    "texto2": "⚠️ Cette fonction n'est pas disponible dans le Baileys installé. Mettez à jour avec pull + `rm -rf node_modules/baileys && npm install` + redémarrage.",
    "texto3": "❌ Sous-commande invalide. Utilisez *.probar* pour voir la liste.",
    "texto4": "✅ Test envoyé :"
+  },
+  "rpg_bank": {
+   "texto1": [
+    "┌─「 *BANQUE* 」",
+    "▢ *En main :*",
+    "▢ *Épargné :*",
+    "└──────────────"
+   ],
+   "texto2": "✅ Tu as déposé",
+   "texto3": "✅ Tu as retiré",
+   "texto4": "❎ Tu n'as pas assez de mysticcoins en main. Tu as",
+   "texto5": "❎ Tu n'as pas assez de mysticcoins épargnés. Tu as",
+   "texto6": "Utilise : .depositar <quantité|all> · .retirar <quantité|all> · .banco"
+  },
+  "rpg_inventory": {
+   "texto1": [
+    "┌─「 *INVENTAIRE* 」",
+    "🐾 *Animaux :*",
+    "🎒 *Objets :*",
+    "└──────────────"
+   ],
+   "texto2": "Tu n'as rien dans l'inventaire. Utilise .cazar, .aventura ou .minar2 pour obtenir des objets.",
+   "texto3": "✅ Tu as vendu",
+   "texto4": "❎ Tu n'as pas cet objet ni la quantité demandée. Tu as",
+   "texto5": "Cet objet ne peut pas être vendu : les mascottes ne se vendent pas.",
+   "texto6": "🛒 *Prix de vente* — utilise .vender <objet> [quantité] :"
+  },
+  "rpg_missions": {
+   "texto1": [
+    "┌─「 *MISSIONS DE GUILDE* 」",
+    "Les missions se réinitialisent chaque jour.",
+    "└──────────────"
+   ],
+   "texto2": [
+    [
+     "Aventurier actif",
+     "Envoie 20 messages aujourd'hui"
+    ],
+    [
+     "Travailleur",
+     "Utilise .work 3 fois aujourd'hui"
+    ],
+    [
+     "Joueur",
+     "Joue à 3 jeux aujourd'hui"
+    ]
+   ],
+   "texto3": "🎁 Réclamée",
+   "texto4": "✅ Terminée",
+   "texto5": "⏳ En cours",
+   "texto6": "🎉 Récompense réclamée !",
+   "texto7": "❎ Tu n'as pas de missions terminées à réclamer.",
+   "texto8": "❎ Cette mission n'existe pas, n'est pas terminée ou a déjà été réclamée.",
+   "texto9": "Utilise : .misiones · .misiones reclamar [numéro]"
+  },
+  "rpg_guild": {
+   "texto1": "┌─「 *TOP GUILDE* 」",
+   "texto2": "└──────────────",
+   "texto3": "❎ Cette commande ne fonctionne que dans les groupes.",
+   "texto4": "Personne du groupe n'a encore d'EXP.",
+   "texto5": "Niveau",
+   "texto6": "Rang",
+   "texto7": "┌─「 *COFFRE DU GROUPE* 」",
+   "texto8": "Solde du coffre :",
+   "texto9": "Plus gros donateurs :",
+   "texto10": "Personne n'a encore donné.",
+   "texto11": "✅ Tu as donné",
+   "texto12": "❎ Tu n'as pas assez de mysticcoins. Tu en as",
+   "texto13": "Utilise : .cofregrupal · .cofregrupal aportar <quantité>",
+   "texto14": "❎ Quantité invalide. Utilise .cofregrupal aportar <quantité>"
   }
  },
  "handler": {

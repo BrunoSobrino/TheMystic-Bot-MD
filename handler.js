@@ -2,6 +2,7 @@ import { jidNormalizedUser, areJidsSameUser } from "baileys";
 import { smsg } from './src/libraries/simple.js';
 import { canonicalUserJid, phoneOf, sameUserJid, learnLidMappingFromMessage } from './src/libraries/lid.js';
 import { canLevelUp, findLevel } from './src/libraries/levelling.js';
+import { expMessageMultiplier, bumpMissionCounter, regenHealth, expBoostMultiplier } from './src/libraries/guild.js';
 import { format } from 'util';
 import { fileURLToPath } from 'url';
 import path, { join } from 'path';
@@ -181,6 +182,13 @@ export async function handler(chatUpdate) {
       // flags que podían contradecirse: `.daily`/`.mine2` leen
       // `user.premium` y el handler/`isPrems` leía `premiumTime`.
       user.premium = (user.premiumTime || 0) > Date.now();
+      // Fase 5: regeneración pasiva de salud (+10/hora, tope 100).
+      // Corre en cada mensaje, así `.heal` y `.adventure` ya leen la
+      // salud regenerada sin tocar esos plugins. La primera vez solo
+      // inicializa el reloj (sin regen retroactivo) para no curar de
+      // golpe a usuarios viejos. A prueba de fallos: nunca rompe el
+      // handler si el registro viene raro.
+      try { regenHealth(user); } catch {}
       }
       if (typeof global.db.data.users[senderJid].akinator !== 'object' || global.db.data.users[senderJid].akinator === null) {
         global.db.data.users[senderJid].akinator = {};
@@ -302,6 +310,16 @@ export async function handler(chatUpdate) {
         || phoneOf(m.sender) === String(num).replace(/[^0-9]/g, ''));
     const isPrems = isROwner || isOwner || isMods || (global.db.data.users[senderJid]?.premiumTime || 0) > Date.now(); // || global.db.data.users[m.sender].premium = 'true'.replace(/[^0-9]/g, '').replace(/[^0-9]/g, '')
 
+    // Fase 3: interruptor GLOBAL del cobro de límite (.limit on/off, solo
+    // owner; default false). Vive en settings[bot].limitEnabled (DB, se
+    // rellena desde `setttings` en constants.js) y se lee con botSetting,
+    // como el resto de ajustes del bot. Con el interruptor apagado nada
+    // cobra (como hoy); encendido, los comandos con `handler.limit`
+    // descuentan 1 💎 por uso. La única exención es owner/rowner
+    // (isOwner ya incluye a isROwner): los premium SÍ pagan.
+    let limitEnabled = false;
+    try { limitEnabled = botSetting(this, 'limitEnabled') === true; } catch {}
+
     if (opts['queque'] && m.text && !(isMods || isPrems)) {
       const queque = this.msgqueque; const time = 1000 * 5;
       const previousID = queque[queque.length - 1];
@@ -319,7 +337,17 @@ export async function handler(chatUpdate) {
       return;
     }
 
-    m.exp += Math.ceil(Math.random() * 10);
+    // Fase 4: multiplicador de EXP por mensaje según el nivel (rango
+    // del gremio; src/libraries/guild.js). Solo aplica al EXP por
+    // mensaje, no al EXP por comando (+17) ni a recompensas de juegos.
+    m.exp += Math.ceil(Math.random() * 10 * expMessageMultiplier(global.db.data.users[senderJid]?.level || 0));
+
+    // Fase 4: misiones del gremio — contar el mensaje de hoy (misión 1).
+    // Solo mensajes del usuario, no los del propio bot. El helper
+    // reinicia los contadores si cambió el día.
+    if (!m.fromMe) {
+      try { bumpMissionCounter(global.db.data.users[senderJid], 'missionsMsg'); } catch {}
+    }
 
     let usedPrefix;
     const _user = global.db.data && global.db.data.users && global.db.data.users[senderJid];
@@ -556,7 +584,12 @@ ${tradutor.texto1[1]} ${messageNumber}/3
         else {
           m.exp += xp;
         }
-        if (!isPrems && plugin.limit && (global.db.data.users[senderJid]?.limit ?? 0) < plugin.limit * 1) {
+        // Fase 3: el gate de límite solo aplica con el interruptor global
+        // activado. Antes decía `!isPrems`: los premium estaban exentos
+        // y el cobro nunca se activaba porque ningún plugin declaraba
+        // `handler.limit`. Ahora la única exención es owner/rowner
+        // (isOwner ya incluye a isROwner); los premium SÍ pagan.
+        if (limitEnabled && !isOwner && plugin.limit && (global.db.data.users[senderJid]?.limit ?? 0) < plugin.limit * 1) {
           m.reply(`${tradutor.texto2} _${usedPrefix}buyall_`);
           continue;
         }
@@ -596,8 +629,19 @@ ${tradutor.texto1[1]} ${messageNumber}/3
         });
         try {
           await plugin.call(this, m, properPluginsHandler);
-          if (!isPrems) {
+          // Fase 3: el cobro solo existe con el interruptor global
+          // activado; apagado, m.limit queda en false (como hoy) y el
+          // `finally` no descuenta nada. Solo owners/rowners exentos
+          // (isOwner ya incluye a isROwner); los premium sí pagan.
+          if (limitEnabled && !isOwner) {
             m.limit = m.limit || plugin.limit || false;
+          }
+          // Fase 4: misiones del gremio — jugar cuenta para la misión 3
+          // ("juega 3 juegos hoy"). Solo si el comando se ejecutó sin
+          // error (estamos tras el await) y el plugin es un juego
+          // (tag 'game'). No se toca ningún juego.
+          if (plugin.tags && plugin.tags.includes('game')) {
+            try { bumpMissionCounter(global.db.data.users[senderJid], 'missionsGames'); } catch {}
           }
         } catch (e) {
           m.error = e;
@@ -662,7 +706,10 @@ ${tradutor.texto1[1]} ${messageNumber}/3
     let user; const stats = global.db.data.stats;
     if (m) {
       if (senderJid && (user = global.db.data.users[senderJid])) {
-        user.exp += m.exp;
+        // Fase 5: impulso de EXP (comprado en la tienda, ×2 durante
+        // 1 h). Se aplica al EXP total del mensaje (por mensaje + por
+        // comando); sin impulso el multiplicador es 1 y nada cambia.
+        user.exp += Math.round((m.exp || 0) * expBoostMultiplier(user));
         user.limit -= m.limit * 1;
         // Fase 1: aviso "ya puedes subir" (una sola vez por nivel
         // alcanzable). El nivel solo sube con `.levelup` manual; sin

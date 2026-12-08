@@ -25,6 +25,11 @@ export const chats = { // i want to assign dick instead chats
           expired: 0,
           language: 'es',
           setPrimaryBot: '',
+          // Fase 4: cofre común del grupo (rpg-guild.js, `.cofregrupal`):
+          // fondo en mysticcoins aportado por los miembros del grupo.
+          // Los aportantes viven en `chat.guildChestDonors` (objeto
+          // creado bajo demanda por el plugin, no en defaults).
+          guildChest: 0,
         }
 
 export const setttings = { // yk the drill 
@@ -36,7 +41,12 @@ export const setttings = { // yk the drill
           modejadibot: true,
           antispam: false,
           audios_bot: true,
-          modoia: false
+          modoia: false,
+          // Fase 3: interruptor GLOBAL del cobro de límite (.limit on/off,
+          // solo owner). Default false: con el cobro apagado ningún
+          // comando descuenta 💎 (como hoy). El handler rellena este
+          // default en settings[bot] al crear la entrada.
+          limitEnabled: false
         };
 
 export const dick = {
@@ -165,6 +175,14 @@ export const dick = {
           haus: 100,
           healt: 100,
           health: 100,
+          // Fase 5: regeneración pasiva de salud (src/libraries/guild.js,
+          // `regenHealth`): `lastHealthRegen` es el último instante (ms)
+          // en el que se calculó la regen; 0 = aún no inicializado (la
+          // primera vez se inicializa sin regen retroactivo). El
+          // `expBoostUntil` es el instante (ms) hasta el que dura el
+          // impulso de EXP ×2 comprado en la tienda; 0 = inactivo.
+          lastHealthRegen: 0,
+          expBoostUntil: 0,
           healtmonster: 100,
           hero: 1,
           herolastclaim: 0,
@@ -324,6 +342,16 @@ export const dick = {
           mana: 20,
           mangga: 0,
           misi: '',
+          // Fase 4: misiones diarias del gremio (src/libraries/guild.js).
+          // `missionsDate` es el día ('YYYY-MM-DD', UTC) al que
+          // pertenecen los contadores; `missionsClaimed` es un bitmask
+          // (bit N = misión N reclamada). Los contadores los llevan el
+          // handler (mensajes y juegos) y rpg-work.js (.work).
+          missionsClaimed: 0,
+          missionsDate: '',
+          missionsGames: 0,
+          missionsMsg: 0,
+          missionsWork: 0,
           money: 15,
           monyet: 0,
           mythic: 0,

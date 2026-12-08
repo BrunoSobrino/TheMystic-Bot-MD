@@ -1,5 +1,6 @@
 import fetch from 'node-fetch';
 import { canonicalUserJid } from '../src/libraries/lid.js';
+import { dailyLimitBonus } from '../src/libraries/guild.js';
 
 
 const handler = async (m, {isPrems, conn}) => {
@@ -27,17 +28,16 @@ const handler = async (m, {isPrems, conn}) => {
   const money = `${pickRandom([300, 500, 700, 900, 500, 800, 900, 1100, 1350, 1500])}` * 1;
   const moneypremium = `${pickRandom([800, 1300, 1600, 1900, 2200, 2500, 2700, 3000, 3300, 3500])}` * 1;
 
-  const potion = `${pickRandom([1, 2, 3, 4, 5])}` * 1;
-  const potionpremium = `${pickRandom([2, 4, 6, 9, 12])}` * 1;
-
-  const tiketcoin = `${pickRandom([1, 0, 0, 2, 0])}` * 1;
-  const tiketcoinpremium = `${pickRandom([2, 1, 1, 3, 4])}` * 1;
-
-  const eleksirb = `${pickRandom([1, 1, 1, 3, 1, 2, 2, 1, 5, 8])}` * 1;
-  const eleksirbpremium = `${pickRandom([3, 3, 5, 3, 8, 3, 4, 4, 10, 7])}` * 1;
-
-  const umpan = `${pickRandom([10, 20, 30, 40, 50, 60, 70, 80, 90, 100])}` * 1;
-  const umpanpremium = `${pickRandom([30, 60, 90, 120, 150, 180, 210, 240, 270, 300])}` * 1;
+  // Fase 5: la recompensa ya no trae ítems sin uso. `.daily` daba
+  // `tiketcoin`, `eleksirb` y `umpan`, que nadie consume (solo se
+  // acumulan; se pueden vender con `.vender`, pero regalar algo que
+  // solo sirve para venderlo no es un regalo). Se sustituyen por más
+  // pociones (de 1-5 a 2-6; premium de 2-12 a 4-14): la poción sí
+  // tiene valor (cura al instante lo que la regen tardaría ~4 h).
+  // Los campos siguen en la DB (no se borran); el stock que los
+  // usuarios ya tienen se puede vender con `.vender`.
+  const potion = `${pickRandom([2, 3, 4, 5, 6])}` * 1;
+  const potionpremium = `${pickRandom([4, 6, 8, 10, 12, 14])}` * 1;
 
   // let gata = Math.floor(Math.random() * 2000)
 
@@ -45,10 +45,13 @@ const handler = async (m, {isPrems, conn}) => {
     exp: premium ? exppremium : exp,
     money: premium ? moneypremium : money,
     potion: premium ? potionpremium : potion,
-    tiketcoin: premium ? tiketcoinpremium : tiketcoin,
-    eleksirb: premium ? eleksirbpremium : eleksirb,
-    umpan: premium ? umpanpremium : umpan,
   };
+
+  // Fase 4: bono diario de límite según el nivel (el nivel es lo que
+  // determina el rango): a mayor rango, más 💎 al reclamar. La tabla
+  // vive en src/libraries/guild.js (una sola fuente de verdad para
+  // todos los beneficios por nivel); aquí solo se usa.
+  const limitBonus = dailyLimitBonus(user.level || 0);
 
   const time = user.lastclaim + 7200000; // 2 Horas 7200000
   if (new Date - user.lastclaim < 7200000) return await conn.reply(m.chat, `${tradutor.texto1[0]} *${msToTime(time - new Date())}* ${tradutor.texto1[1]}`, fkontak, m);
@@ -58,6 +61,12 @@ const handler = async (m, {isPrems, conn}) => {
     if (!(reward in user)) continue;
     user[reward] += recompensas[reward];
     texto += `*+${recompensas[reward]}* ${global.rpgshop.emoticon(reward)}\n┃ `;
+  }
+  // Fase 3: el bono de límite se acredita aparte (no va en `recompensas`
+  // para no mostrar `+0 💎` a niveles 0-9) y se anuncia en el mensaje.
+  if (limitBonus > 0) {
+    user.limit = (user.limit || 0) + limitBonus;
+    texto += `*+${limitBonus} 💎* ${tradutor.texto4}\n┃ `;
   }
   const text = `${tradutor.texto3[0]}
 ${tradutor.texto3[1]}
