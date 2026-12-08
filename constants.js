@@ -261,6 +261,9 @@ export const dick = {
           lasthunt: 0,
           lastjb: 0,
           lastkill: 0,
+          // Fase 1: último nivel alcanzable del que ya se avisó
+          // "ya puedes subir" (handler.js). 0 = nunca se avisó.
+          lastLevelNotice: 0,
           lastlink: 0,
           lastlumber: 0,
           lastmancingeasy: 0,
@@ -366,6 +369,10 @@ export const dick = {
           ramuanrubahlast: 0,
           ramuanserigalalast: 0,
           registered: false,
+          // Marcador persistente: el usuario ya se registró alguna vez.
+          // `unreg` NO lo reinicia: el bono de registro (10k money/EXP)
+          // solo se otorga la primera vez, nunca al re-registrarse.
+          everRegistered: false,
           reglast: 0,
           regTime: -1,
           rendang: 0,
