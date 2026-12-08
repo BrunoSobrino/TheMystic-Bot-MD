@@ -3416,7 +3416,11 @@
     "└──────────────",
     "*NOTE:*",
     "*We can compare 💎 diamonds used from commands*",
-    "<quantity>*"
+    "<quantity>*",
+    "▢ *MysticCoins:* ",
+    "▢ *Bank:*",
+    "▢ *Experience:*",
+    "*MysticCoins = shop currency · 💎 = command-use currency · EXP = progression and rank.*"
    ]
   },
   "rpg_berburu_casar": {
@@ -3571,7 +3575,8 @@
     "*◉ Previous Level:*",
     "*◉ New Level:*",
     "*◉ Current Ranking:*",
-    "*—◉ Keep exploring and completing missions to reach new heights in the Guild of Adventurers. Keep interacting with the Bot!*"
+    "*—◉ Keep exploring and completing missions to reach new heights in the Guild of Adventurers. Keep interacting with the Bot!*",
+    "*🎁 Level-up reward:*"
    ]
   },
   "rpg_minar_mysticcoins": {
@@ -3628,7 +3633,15 @@
     "years",
     "USES",
     "Yes",
-    "No"
+    "No",
+    "*LEVEL:*",
+    "*EXP:*",
+    "*RANK:*",
+    "*MysticCoins:*",
+    "*BANK:*",
+    "*HEALTH:*",
+    "*POTIONS:*",
+    "to go"
    ]
   },
   "rpg_rob": {
@@ -3941,7 +3954,7 @@
    "texto35": "Mythic I",
    "texto36": "Mythical Glory",
    "texto37": "Emerald V",
-   "texto38": "Emerald VI",
+   "texto38": "Emerald IV",
    "texto39": "Emerald III",
    "texto40": "Emerald II",
    "texto41": "Emerald I",
