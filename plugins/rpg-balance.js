@@ -17,7 +17,7 @@ const handler = async (m, {conn, usedPrefix}) => {
   // teléfono) no se encontraba y el `|| {}` tragaba el fallo mostrando 0.
   who = canonicalUserJid(conn, who);
   const user = global.db.data.users[who];
-  if (!user) return m.reply('Este usuario no está registrado.');
+  if (!user) return m.reply('Ese aventurero no está inscrito en el gremio.');
   const name = await conn.getName(who);
   m.reply(`
 ${tradutor.texto1[0]}

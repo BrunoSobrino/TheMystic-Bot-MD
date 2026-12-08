@@ -3452,43 +3452,44 @@
   },
   "rpg_adventure": {
    "texto1": [
-    "𝚂𝙰𝙽𝚃𝙴 𝙵𝙰𝙸𝙱𝙻𝙴",
-    "𝚃𝙰 𝚂𝙰𝙽𝚃𝙴 💔 𝙴𝚂𝚃 𝙴𝙽 𝙳𝙴𝚂𝚂𝙾𝚄𝚂 𝙳𝙴 *𝟾𝟶!!* 𝚂𝙾𝙸𝙶𝙽𝙴-𝚃𝙾𝙸 𝙳'𝙰𝙱𝙾𝚁𝙳 𝙰𝚅𝙰𝙽𝚃 𝙳𝙴 𝚁𝙴𝙿𝙰𝚁𝚃𝙸𝚁 𝙰 𝙻'𝙰𝚅𝙴𝙽𝚃𝚄𝚁𝙴"
+    "GRIÈVEMENT BLESSÉ",
+    "TU PORTES LES BLESSURES DE TA DERNIÈRE EXPÉDITION : TA SANTÉ 💔 EST SOUS *80!!* SOIGNE-TOI AVEC UNE POTION AVANT DE REPARTIR"
    ],
    "texto2": [
-    "𝚁𝙴𝙿𝙾𝚂",
-    "𝚃𝚄 𝙰𝚂 𝙳𝙴𝙹𝙰 𝙵𝙰𝙸𝚃 𝚄𝙽𝙴 𝙰𝚅𝙴𝙽𝚃𝚄𝚁𝙴, 𝙰𝚃𝚃𝙴𝙽𝙳𝚂 𝚀𝚄𝙴 𝙻𝙴 𝚃𝙴𝙼𝙿𝚂 𝙳𝙴 𝚁𝙴𝙿𝙾𝚂 𝚂𝙴 𝚃𝙴𝚁𝙼𝙸𝙽𝙴\n\n⏱️",
-    "REPOS",
-    "🛫 𝚃𝚄 𝙴𝚂 𝙴𝙽 𝚃𝚁𝙰𝙸𝙽 𝙳'𝙴𝚇𝙿𝙻𝙾𝚁𝙴𝚁 "
+    "REPRENDRE SON SOUFFLE",
+    "TU AS DÉJÀ FAIT UNE EXPÉDITION : REPOSE-TOI À LA GUILDE JUSQU'À CE QUE LA FATIGUE PASSE\n\n⏱️",
+    "de repos",
+    "🛫 TON EXPÉDITION T'EMMÈNE À "
    ],
    "texto3": [
     "*ID:*",
-    "*VILLE:*",
-    "*LONGITUDE:* ",
-    "*LATITUDE:* ",
-    "🏞️ 𝙰𝚅𝙴𝙽𝚃𝚄𝚁𝙴 𝚃𝙴𝚁𝙼𝙸𝙽𝙴𝙴"
+    "*Destination :*",
+    "*LONGITUDE :* ",
+    "*LATITUDE :* ",
+    "🏞️ EXPÉDITION TERMINÉE"
    ],
-   "texto4": "\n\n✨ 𝚁𝙴𝙲𝙾𝙼𝙿𝙴𝙽𝚂𝙴𝚂 𝙳𝙴 𝙻'𝙰𝚅𝙴𝙽𝚃𝚄𝚁𝙴",
+   "texto4": "\n\n✨ BUTIN DE L'EXPÉDITION",
    "texto5": [
-    "𝙰𝚅𝙴𝙽𝚃𝚄𝚁𝙴 ",
-    "*[❗𝐈𝐍𝐅𝐎❗] 𝚄𝙽𝙴 𝙴𝚁𝚁𝙴𝚄𝚁 𝙴𝚂𝚃 𝚂𝚄𝚁𝚅𝙴𝙽𝚄𝙴, 𝚁𝙴𝙴𝚂𝚂𝙰𝙸𝙴, 𝙻'𝙰𝙿𝙸 𝙽'𝙰 𝚂𝚄𝚁𝙴𝙼𝙴𝙽𝚃 𝙿𝙰𝚂 𝙶𝙴𝙽𝙴𝚁𝙴 𝙻'𝙸𝙼𝙰𝙶𝙴*"
+    "EXPÉDITION ",
+    "*[❗INFO❗] L'EXPÉDITION S'EST PERDUE EN ROUTE, RÉESSAIE*"
    ]
   },
   "rpg_balance": {
    "texto2": "💎 *Comment gagner des diamants :* .buy (350 XP = 1 💎) · .cofre · mots mêlés · .crime · .daily selon ton rang · monter de niveau (+5 💎)",
    "texto1": [
-    "┌───⊷ 𝐒𝐎𝐋𝐃𝐄 ⊶",
-    "▢ *𝙽𝚘𝚖:* ",
-    "▢ *𝙳𝚒𝚊𝚖𝚊𝚗𝚝𝚜:*",
+    "┌───⊷ BOURSE DE L'AVENTURIER ⊶",
+    "▢ *Nom :* ",
+    "▢ *Diamants :*",
     "└──────────────",
-    "*𝙽𝙾𝚃𝙴:*",
-    "*𝚃𝚞 𝚙𝚎𝚞𝚡 𝚊𝚌𝚑𝚎𝚝𝚎𝚛 𝚍𝚎𝚜 𝚍𝚒𝚊𝚖𝚊𝚗𝚝𝚜 💎 𝚊𝚟𝚎𝚌 𝚕𝚎𝚜 𝚌𝚘𝚖𝚖𝚊𝚗𝚍𝚎𝚜*",
+    "*Note du maître de guilde :*",
+    "*La guilde vend des diamants 💎 avec les commandes*",
     "<quantité>*",
-    "▢ *𝙼𝚢𝚜𝚝𝚒𝚌𝙲𝚘𝚒𝚗𝚜:*",
-    "▢ *𝙱𝚊𝚗𝚚𝚞𝚎:*",
-    "▢ *𝙴𝚡𝚙𝚎𝚛𝚒𝚎𝚗𝚌𝚎:*",
-    "*𝙼𝚢𝚜𝚝𝚒𝚌𝙲𝚘𝚒𝚗𝚜 = monnaie de la boutique · 💎 = monnaie d’utilisation des commandes · 𝙴𝚇𝙿 = progression et rang.*"
-   ]
+    "▢ *MysticCoins :* ",
+    "▢ *Coffre de la guilde :*",
+    "▢ *Expérience :*",
+    "*MysticCoins = monnaie de la boutique de la guilde · 💎 = monnaie d'utilisation des commandes · EXP = progression et rang.*"
+   ],
+   "texto2": "💎 *Comment gagner des diamants dans la guilde :* .buy (350 XP = 1 💎) · .cofre · mots mêlés · .crime · .daily selon ton rang · monter de niveau (+5 💎)"
   },
   "rpg_berburu_casar": {
    "texto1": "𝚁𝙴𝙿𝙾𝚂𝙴-𝚃𝙾𝙸 𝚄𝙽 𝙼𝙾𝙼𝙴𝙽𝚃 𝙰𝚅𝙰𝙽𝚃 𝙳𝙴 𝙲𝙾𝙽𝚃𝙸𝙽𝚄𝙴𝚁 𝙰 𝙲𝙷𝙰𝚂𝚂𝙴𝚁\n\n⫹⫺ 𝚃𝙴𝙼𝙿𝚂",
@@ -3513,12 +3514,12 @@
   },
   "rpg_cofre": {
    "texto1": [
-    "[❗𝐈𝐍𝐅𝐎❗] 𝚃𝚄 𝙰𝚂 𝙳𝙴𝙹𝙰 𝚁𝙴𝙲𝙻𝙰𝙼𝙴 𝚃𝙾𝙽 𝙲𝙾𝙵𝙵𝚁𝙴\n𝚁𝙴𝚅𝙸𝙴𝙽𝚂 𝙳𝙰𝙽𝚂",
-    "𝙿𝙾𝚄𝚁 𝙻𝙴 𝚁𝙴𝙲𝙻𝙰𝙼𝙴𝚁 𝙰 𝙽𝙾𝚄𝚅𝙴𝙰𝚄"
+    "[❗INFO❗] TU AS DÉJÀ OUVERT LE COFFRE DE LA GUILDE AUJOURD'HUI\nREVIENS DANS",
+    "POUR L'OUVRIR À NOUVEAU"
    ],
    "texto2": [
     "╔══🎉═🎉═🎉══⬣",
-    "║🛒 𝚃𝚄 𝙾𝙱𝚃𝙸𝙴𝙽𝚂 𝚄𝙽 𝙲𝙾𝙵𝙵𝚁𝙴",
+    "║⚔️ LA GUILDE TE REMET UN COFFRE",
     "║┈┈┈┈┈┈┈┈┈┈┈┈┈",
     "Diamants* 💎",
     "Potions* 🥤",
@@ -3573,48 +3574,49 @@
   "rpg_daily": {
    "texto4": "🎁 Bonus de rang",
    "texto1": [
-    "𝙏𝙐 𝘼𝙎 𝘿𝙀𝙅𝘼 𝙍𝙀𝘾𝙇𝘼𝙈𝙀 𝙏𝙊𝙉 𝘾𝘼𝘿𝙀𝘼𝙐 🎁\n𝙍𝙀𝙑𝙄𝙀𝙉𝙎 𝘿𝘼𝙉𝙎",
-    "𝙋𝙊𝙐𝙍 𝙇𝙀 𝙍𝙀𝘾𝙇𝘼𝙈𝙀𝙍 𝘼 𝙉𝙊𝙐𝙑𝙀𝘼𝙐"
+    "TU AS DÉJÀ TOUCHÉ TA PAIE DE LA GUILDE 🎁\nREVIENS DANS",
+    "POUR LA TOUCHER À NOUVEAU"
    ],
    "texto3": [
     "╭━━🎁━🎁━🎁━━⬣",
-    "┃ ✨ 𝙏𝙐 𝙊𝘽𝙏𝙄𝙀𝙉𝙎 𝙐𝙉 𝘾𝘼𝘿𝙀𝘼𝙐 !!",
-    "🎟️ Récompense Premium",
-    "🆓 Récompense gratuite",
+    "┃ ✨ LA GUILDE TE PAIE AUJOURD'HUI !!",
+    "🎟️ Paie premium",
+    "🆓 Paie d'aventurier",
     "╰━━🎁━🎁━🎁━━⬣\n\n🎟️ 𝗣 𝗥 𝗘 𝗠 𝗜 𝗨 𝗠 ⇢ "
-   ]
+   ],
+   "texto4": "🎁 Paie supplémentaire pour ton rang"
   },
   "rpg_heal": {
-   "texto1": "*𝚃𝙰 𝚂𝙰𝙽𝚃𝙴 𝙴𝚂𝚃 𝙿𝙻𝙴𝙸𝙽𝙴 ❤️*\n\nSANTÉ :",
+   "texto1": "*TA SANTÉ EST AU MAXIMUM ❤️*\n\nSANTÉ :",
    "texto2": [
-    "𝙿𝙰𝚂 𝙳𝙴 𝙿𝙾𝚃𝙸𝙾𝙽𝚂",
-    "\n\n𝚃𝚄 𝙰𝚂 𝙱𝙴𝚂𝙾𝙸𝙽 𝙳𝙴 ",
-    "𝙿𝙾𝚃𝙸𝙾𝙽 🥤 𝙿𝙾𝚄𝚁 𝚃𝙴 𝚂𝙾𝙸𝙶𝙽𝙴𝚁",
-    "𝚂𝙰𝙽𝚃𝙴 » ",
-    "𝙿𝙾𝚃𝙸𝙾𝙽 » ",
-    "𝙰𝙲𝙷𝙴𝚃𝙴 𝚄𝙽𝙴 𝙿𝙾𝚃𝙸𝙾𝙽 𝙾𝚄 𝙳𝙴𝙼𝙰𝙽𝙳𝙴 𝙰 𝚀𝚄𝙴𝙻𝚀𝚄'𝚄𝙽 𝙳𝙴 𝚃'𝙴𝙽 𝙳𝙾𝙽𝙽𝙴𝚁"
+    "PAS DE POTIONS DANS TON SAC",
+    "\n\nTU AS BESOIN DE ",
+    "POTION 🥤 POUR TE SOIGNER",
+    "SANTÉ » ",
+    "POTION » ",
+    "ACHÈTE DES POTIONS À LA BOUTIQUE DE LA GUILDE OU DEMANDE À UN AUTRE AVENTURIER DE T'EN DONNER UNE"
    ],
    "texto3": [
-    "**━┈━《 ✅ 𝚂𝙰𝙽𝚃𝙴 𝙲𝙾𝙼𝙿𝙻𝙴𝚃𝙴 》━┈━*\n\n𝚃𝚄 𝙰𝚂 𝚄𝚃𝙸𝙻𝙸𝚂𝙴 𝙰𝚅𝙴𝙲 𝚂𝚄𝙲𝙲𝙴𝚂",
-    "𝚄𝙽𝙴 𝙿𝙾𝚃𝙸𝙾𝙽 🥤 𝙿𝙾𝚄𝚁 𝚁𝙴𝙲𝚄𝙿𝙴𝚁𝙴𝚁 𝚃𝙰 𝚂𝙰𝙽𝚃𝙴 \n𝚂𝙰𝙽𝚃𝙴 »",
-    "❤\n\nSANTE COMPLETE"
+    "**━┈━《 ✅ SANTÉ COMPLÈTE 》━┈━*\n\nTU AS UTILISÉ AVEC SUCCÈS",
+    "UNE POTION 🥤 POUR RÉCUPÉRER TA SANTÉ \nSANTÉ »",
+    "❤\n\nPRÊT POUR LA PROCHAINE EXPÉDITION"
    ]
   },
   "rpg_leaderboard": {
    "texto1": [
-    "Mène l'aventure et forge ton chemin vers le sommet.",
-    "Défie l'inconnu et atteins de nouveaux sommets !",
-    "Ton courage te guidera au sommet du classement.",
-    "À chaque pas, grave ta légende dans cette grande aventure.",
-    "Explore, rivalise et prouve ta grandeur dans ce classement.",
-    "Chaque pas compte dans ton voyage vers le sommet du classement.",
-    "L'excitation de la compétition te pousse vers l'avant.",
-    "Lance-toi dans l'aventure et conquiers les premières places avec détermination."
+    "Mène le tableau de la guilde et forge ta légende.",
+    "Accepte la quête la plus difficile et atteins le sommet.",
+    "Ton courage te mènera au sommet du tableau.",
+    "À chaque expédition, ton nom grandit dans la guilde.",
+    "Explore, rivalise et prouve que tu es le meilleur aventurier.",
+    "Chaque quête compte sur ton chemin vers le sommet.",
+    "La rivalité de la guilde te pousse à te surpasser.",
+    "Pars en expédition et conquiers les premières places avec détermination."
    ],
    "texto2": [
-    "*< TABLEAU DES AVENTURIERS LES PLUS REMARQUABLES />*",
+    "*< TABLEAU DES MEILLEURS AVENTURIERS DE LA GUILDE />*",
     "—◉ *TOP",
-    "*👤 Ta position :*",
+    "*👤 Ta place dans la guilde :*",
     "sur",
     "exp*",
     "diamants*",
@@ -3629,22 +3631,22 @@
     "🏰 *Guilde des Aventuriers*",
     "*Bienvenue,",
     "*◉ Niveau actuel :*",
-    "*◉ Rang actuel :*",
+    "*◉ Rang dans la guilde :*",
     "*◉ Points d'expérience :*",
-    "*—◉ Pour monter de niveau, tu dois obtenir",
-    "points d'expérience de plus. Continue à discuter avec le Bot !.*"
+    "*—◉ Pour monter dans la guilde, tu dois obtenir",
+    "points d'expérience de plus. Continue à faire des quêtes pour la guilde !.*"
    ],
    "texto2": [
     "🎉 Félicitations,",
-    "Tu es monté de niveau, tu es maintenant"
+    "La guilde te promeut au niveau"
    ],
    "texto3": [
-    "🚀 *Nouveau niveau atteint*",
+    "⚔️ *Promotion dans la guilde*",
     "*◉ Niveau précédent :*",
     "*◉ Nouveau niveau :*",
-    "*◉ Rang actuel :*",
-    "*—◉ Continue à explorer et à faire des missions pour atteindre de nouveaux sommets dans la Guilde des Aventuriers. Continue à discuter avec le Bot !.*",
-    "*🎁 Récompense de montée de niveau :*"
+    "*◉ Nouveau rang :*",
+    "*—◉ Continue à faire des quêtes et des expéditions pour monter dans la Guilde des Aventuriers.*",
+    "*🎁 Récompense de ta promotion :*"
    ]
   },
   "rpg_minar_mysticcoins": {
@@ -3688,27 +3690,27 @@
    "texto1": " *𝙽𝚄𝙼𝙴́𝚁𝙾 𝙳𝙴 𝚂𝙴́𝚁𝙸𝙴:*"
   },
   "rpg_perfil": {
-   "texto1": "L'utilisateur que tu mentionnes n'est pas inscrit dans ma base de données",
+   "texto1": "Cet aventurier n'est pas encore inscrit au registre de la guilde",
    "texto2": [
-    "*𝙽𝙾𝙼:*",
-    "*𝙽𝚄𝙼𝙴𝚁𝙾:*",
-    "*𝙻𝙸𝙴𝙽:* ",
-    "*𝙻𝙸𝙼𝙸𝚃𝙴:* ",
-    "*𝙸𝙽𝚂𝙲𝚁𝙸𝚃:* ",
-    "*𝙿𝚁𝙴𝙼𝙸𝚄𝙼:* ",
-    "*𝙽𝚄𝙼𝙴́𝚁𝙾 𝙳𝙴 𝚂𝙴́𝚁𝙸𝙴:*",
-    "\n*𝙰𝙶𝙴:*",
+    "*NOM :*",
+    "*NUMÉRO :*",
+    "*LIEN :* ",
+    "*GEMMES 💎 :* ",
+    "*INSCRIT :* ",
+    "*PREMIUM :* ",
+    "*NUMÉRO DE SÉRIE :*",
+    "\n*ÂGE :*",
     "ans",
-    "𝚄𝚃𝙸𝙻𝙸𝚂𝙰𝚃𝙸𝙾𝙽𝚂",
+    "gemmes",
     "Oui",
     "Non",
-    "*𝙽𝙸𝚅𝙴𝙰𝚄:*",
-    "*𝙴𝚇𝙿:*",
-    "*𝚁𝙰𝙽𝙶:*",
-    "*𝙼𝚈𝚂𝚃𝙸𝙲𝙲𝙾𝙸𝙽𝚂:*",
-    "*𝙱𝙰𝙽𝚀𝚄𝙴:*",
-    "*𝚂𝙰𝙽𝚃𝙴:*",
-    "*𝙿𝙾𝚃𝙸𝙾𝙽𝚂:*",
+    "*NIVEAU :*",
+    "*EXP :*",
+    "*RANG DE LA GUILDE :*",
+    "*MYSTICCOINS :*",
+    "*COFFRE :*",
+    "*SANTÉ :*",
+    "*POTIONS :*",
     "manquent"
    ]
   },
@@ -3733,23 +3735,26 @@
    "texto9": "▢ *Boost EXP ⚡ ×2 (1 h)*",
    "texto10": "⚡ Boost EXP ×2 (1 h)",
    "texto1": [
-    "┌─「 *NOTE DE PAIEMENT* 」",
-    "‣ *Achat nominal*",
-    "‣ *Dépensé* ",
+    "┌─「 *REÇU DE LA GUILDE* 」",
+    "‣ *Tu emportes*",
+    "‣ *Tu paies* ",
     "└──────────────"
    ],
-   "texto2": "❎ Désolé, tu n'as pas assez d'*XP* pour acheter",
+   "texto2": "❎ La guilde ne fait pas crédit : tu n'as pas assez d'*XP* pour acheter",
    "texto3": "Diamants💎",
    "texto4": [
-    "┌─「 *BOUTIQUE* 」",
+    "┌─「 *BOUTIQUE DE LA GUILDE* 」",
     "▢ *Potion 🧪*",
     "▢ *Diamant 💎*",
     "└──────────────",
     "Utilise : .buy potion <quantité> · .buy <quantité> · .buy limit <quantité> · .buy boost <quantité> · .buyall"
    ],
    "texto5": "🧪 Potion",
-   "texto6": "❎ Tu n'as pas assez de *mysticcoins* pour acheter",
-   "texto7": "Il te manque"
+   "texto6": "❎ Ta bourse est trop légère : tu n'as pas assez de *mysticcoins* pour acheter",
+   "texto7": "Il te manque",
+   "texto8": "⚠️ Mot du maître de guilde : tu pouvais déjà monter de niveau avec .levelup, et cette vente te fait passer en dessous. Regagne de l'EXP pour monter.",
+   "texto9": "▢ *Bénédiction EXP ⚡ ×2 (1 h)*",
+   "texto10": "⚡ Bénédiction EXP ×2 (1 h)"
   },
   "rpg_transfer": {
    "texto1": "*[❗] Il y a encore des fonds en cours de transfert, attends un moment.*",
@@ -3821,53 +3826,53 @@
   },
   "rpg_work": {
    "texto1": [
-    "Tu es un maître alchimiste, distillant de mystérieuses potions à la recherche de secrets perdus.",
-    "Tu deviens un intrépide chasseur de trésors, explorant des lieux oubliés à la recherche de richesses cachées.",
-    "Tu diriges une entreprise de transmutation des métaux, transformant le commun en trésors précieux.",
-    "Tu explores d'anciennes ruines et tu trouves une relique précieuse qui te donne des connaissances ancestrales.",
-    "Tu travailles comme mercenaire dans une guerre épique, affrontant les défis avec ton habileté et ton courage.",
-    "Tu es un enquêteur du paranormal, découvrant les secrets cachés du monde spirituel.",
-    "Tu entraînes des dragons pour des courses, créant des liens avec ces majestueuses créatures ailées.",
-    "Tu deviens le meilleur forgeron de la ville, forgeant des armes légendaires et de puissants artefacts.",
-    "Tu découvres une forêt enchantée pleine de créatures magiques, établissant un lien unique avec la nature.",
-    "Tu es un dompteur de bêtes féroces, contrôlant les créatures les plus sauvages avec ta maîtrise des animaux.",
-    "Tu voyages dans le temps et tu résous des problèmes historiques, influençant le destin des civilisations passées.",
-    "Tu es un conseiller royal, apportant sagesse et conseils aux souverains et aux dirigeants.",
-    "Tu développes des technologies futuristes, stimulant l'innovation et changeant le cours du monde.",
-    "Tu es un maître dans l'art de la persuasion, convaincant les autres avec ton éloquence et ta ruse.",
-    "Tu pilotes un mécha géant dans des batailles épiques, défendant la Terre avec ton habileté aux commandes de la machine de guerre.",
-    "Tu diriges une ferme de dragons, t'occupant de ces majestueuses créatures et élevant des dragons uniques.",
-    "Tu es un espion international, infiltrant des organisations secrètes et démasquant de sombres complots.",
-    "Tu explores l'espace et tu fais des découvertes étonnantes qui te donnent une vision unique de l'univers.",
-    "Tu es un magicien renommé, réalisant des tours impressionnants et lançant des sorts magiques.",
-    "Tu es un savant fou, créant des inventions extravagantes et des expériences insolites.",
-    "Tu défends le royaume contre une armée d'envahisseurs, menant des armées et prouvant ta bravoure au combat.",
-    "Tu es un navigateur audacieux, explorant des mers inconnues et découvrant des îles pleines de trésors.",
-    "Tu es un maître dans l'art de la discrétion, te déplaçant dans l'ombre et accomplissant des missions secrètes.",
-    "Tu es un chef renommé, créant de délicieux plats qui ravissent les palais du monde entier.",
-    "Tu enquêtes sur des crimes complexes comme un habile détective, résolvant des mystères fascinants.",
-    "Tu es un diplomate habile, négociant des traités et des alliances pour maintenir la paix entre les nations.",
-    "Tu es un puissant chaman, canalisant les énergies spirituelles pour guérir et protéger.",
-    "Tu développes des applications magiques pour des appareils enchantés, améliorant la vie des gens avec tes inventions.",
-    "Tu es un champion dans des tournois de combat, prouvant ton habileté au corps à corps.",
-    "Tu es un architecte visionnaire, concevant des villes futuristes et des structures impressionnantes.",
-    "Tu es un médium aux capacités surnaturelles, explorant les esprits et prédisant l'avenir.",
-    "Tu es un célèbre réalisateur, créant des histoires épiques qui captivent le public.",
-    "Tu es un astronome et tu découvres une nouvelle planète, élargissant notre connaissance du cosmos.",
-    "Tu es un expert en survie, affrontant les dangers du monde avec ingéniosité et courage.",
-    "Tu es un musicien talentueux qui joue dans des concerts géants, remplissant l'air de mélodies captivantes.",
-    "Tu es un explorateur sous-marin, plongeant dans les profondeurs pour découvrir des trésors oubliés.",
-    "Tu es un créateur de mode reconnu, créant des tendances et habillant les gens avec ton style unique.",
-    "Tu es un leader révolutionnaire, luttant pour un monde meilleur et guidant les masses vers la liberté."
+    "Tu prépares des potions pour la guilde dans l'atelier du maître alchimiste.",
+    "Tu suis une vieille carte jusqu'à des ruines et tu déterres un trésor caché.",
+    "Tu forges des épées et des armures à la forge de la guilde.",
+    "Tu explores des ruines anciennes et tu sauves une relique oubliée.",
+    "Tu escortes une caravane sur la route de la forêt et tu la défends contre les bandits.",
+    "Tu suis les traces des bêtes dans la forêt pour le tableau des quêtes.",
+    "Tu dresses de jeunes griffons pour les patrouilles de la guilde.",
+    "Tu chasses du gibier pour remplir la cuisine de la guilde.",
+    "Tu cueilles des herbes médicinales dans la forêt pour les potions de la guilde.",
+    "Tu gardes le mur de la ville pendant ton tour de garde.",
+    "Tu dessines des cartes de terres inexplorées pour la salle des cartes de la guilde.",
+    "Tu chantes les exploits de la guilde à la taverne et tout le monde trinque à ta santé.",
+    "Tu soignes les blessés à l'infirmerie de la guilde avec des bandages et des onguents.",
+    "Tu pêches dans la rivière à l'aube et tu remplis les paniers de la guilde.",
+    "Tu coupes du bois dans la forêt pour réparer les tables de la guilde.",
+    "Tu creuses dans la mine et tu remontes des filons de métal pour la forge.",
+    "Tu cuisines un festin pour les aventuriers qui reviennent d'expédition.",
+    "Tu portes des lettres et des colis entre les villages comme messager de la guilde.",
+    "Tu veilles depuis la tour et tu préviens quand une tempête approche.",
+    "Tu t'occupes des chevaux de l'écurie et tu les prépares pour la prochaine expédition.",
+    "Tu tannes les peaux chassées pour en faire des capes et des bottes solides.",
+    "Tu écris les exploits de chaque expédition dans les registres de la guilde.",
+    "Tu patrouilles la forêt comme garde forestier et tu chasses les nuisibles.",
+    "Tu sauves un aventurier perdu dans les grottes et tu le ramènes sain et sauf.",
+    "Tu plonges dans la rivière et tu remontes des perles que la guilde vend au marché.",
+    "Tu poses des pièges sur le sentier pour attraper les nuisibles qui volent les provisions.",
+    "Tu racontes des histoires près du feu et les recrues écoutent sans cligner des yeux.",
+    "Tu entraînes les recrues au tir à l'arc dans la cour de la guilde.",
+    "Tu répares les armures cabossées dans l'atelier de l'armurier.",
+    "Tu cultives des champignons dans la cave de la guilde pour les potions de l'alchimiste.",
+    "Tu fais la ronde de nuit dans la ville, ta lanterne allumée.",
+    "Tu vends le butin de la guilde au marché et tu marchandes un bon prix.",
+    "Tu répares le toit de la guilde avant que la pluie n'arrive.",
+    "Tu attrapes un bandit recherché et tu le remets au garde de la ville.",
+    "Tu explores une grotte sombre avec ta torche et tu marques le chemin du retour.",
+    "Tu gardes le troupeau dans les pâturages et tu le protèges des loups.",
+    "Tu t'occupes des ruches de la guilde et tu récoltes du miel pour la cuisine.",
+    "Tu lis les étoiles pour dire quels jours sont bons pour partir en expédition."
    ],
    "texto2": [
-    "⚔️ *Attends un moment, petit aventurier !* ⚔️\n\n*—◉ Reviens à l'aventure dans ",
+    "⚔️ *Du calme, aventurier ! La guilde n'a pas d'autre tâche pour toi pour l'instant.* ⚔️\n\n*—◉ Reviens au travail dans ",
     " ⏳*"
    ],
    "texto3": [
-    "🏞️ *Tu te lances dans une aventure palpitante :*\n\n🛠️ *",
-    "*\n\n*Tu as gagné ",
-    " exp grâce à ta bravoure !*"
+    "🏞️ *Le maître de guilde te confie une tâche :*\n\n🛠️ *",
+    "*\n\n*La guilde te paie ",
+    " EXP pour ton travail !*"
    ],
    "texto4": [
     " minutes ",
@@ -3984,51 +3989,51 @@
    "texto6": "*[ ✅ ] Configuration du groupe*\\n\\n*—◉* *_Langue définie sur Français 🇫🇷_*"
   },
   "_role": {
-   "texto1": "Guerrier V",
-   "texto2": "Guerrier IV",
-   "texto3": "Guerrier III",
-   "texto4": "Guerrier II",
-   "texto5": "Guerrier I",
-   "texto6": "Élite V",
-   "texto7": "Élite IV",
-   "texto8": "Élite III",
-   "texto9": "Élite II",
-   "texto10": "Élite I",
-   "texto11": "Maître V",
-   "texto12": "Maître IV",
-   "texto13": "Maître III",
-   "texto14": "Maître II",
-   "texto15": "Maître I",
-   "texto16": "Grand Maître V",
-   "texto17": "Grand Maître IV",
-   "texto18": "Grand Maître III",
-   "texto19": "Grand Maître II",
-   "texto20": "Grand Maître I",
-   "texto21": "Épique V",
-   "texto22": "Épique IV",
-   "texto23": "Épique III",
-   "texto24": "Épique II",
-   "texto25": "Épique I",
-   "texto26": "Légende V",
-   "texto27": "Légende IV",
-   "texto28": "Légende III",
-   "texto29": "Légende II",
-   "texto30": "Légende I",
-   "texto31": "Mythique V",
-   "texto32": "Mythique IV",
-   "texto33": "Mythique III",
-   "texto34": "Mythique II",
-   "texto35": "Mythique I",
-   "texto36": "Gloire mythique",
-   "texto37": "Émeraude V",
-   "texto38": "Émeraude IV",
-   "texto39": "Émeraude III",
-   "texto40": "Émeraude II",
-   "texto41": "Émeraude I",
-   "texto42": "Titan III",
-   "texto43": "Titan II",
-   "texto44": "Titan I",
-   "texto45": "Dragon roi étoile"
+   "texto1": "Novice V",
+   "texto2": "Novice IV",
+   "texto3": "Novice III",
+   "texto4": "Novice II",
+   "texto5": "Novice I",
+   "texto6": "Apprenti V",
+   "texto7": "Apprenti IV",
+   "texto8": "Apprenti III",
+   "texto9": "Apprenti II",
+   "texto10": "Apprenti I",
+   "texto11": "Aventurier V",
+   "texto12": "Aventurier IV",
+   "texto13": "Aventurier III",
+   "texto14": "Aventurier II",
+   "texto15": "Aventurier I",
+   "texto16": "Explorateur V",
+   "texto17": "Explorateur IV",
+   "texto18": "Explorateur III",
+   "texto19": "Explorateur II",
+   "texto20": "Explorateur I",
+   "texto21": "Vétéran V",
+   "texto22": "Vétéran IV",
+   "texto23": "Vétéran III",
+   "texto24": "Vétéran II",
+   "texto25": "Vétéran I",
+   "texto26": "Élite V",
+   "texto27": "Élite IV",
+   "texto28": "Élite III",
+   "texto29": "Élite II",
+   "texto30": "Élite I",
+   "texto31": "Maître V",
+   "texto32": "Maître IV",
+   "texto33": "Maître III",
+   "texto34": "Maître II",
+   "texto35": "Maître I",
+   "texto36": "Héros V",
+   "texto37": "Héros IV",
+   "texto38": "Héros III",
+   "texto39": "Héros II",
+   "texto40": "Héros I",
+   "texto41": "Légende V",
+   "texto42": "Légende IV",
+   "texto43": "Légende III",
+   "texto44": "Légende II",
+   "texto45": "Légende I"
   },
   "_simsimi": {
    "texto1": "*[❗] L'API de Simsimi rencontre des erreurs.*",
@@ -5041,6 +5046,14 @@
    "texto5": "✅ Boutons désactivés. Les commandes avec boutons seront envoyées en texte brut.",
    "texto6": "❌ Valeur invalide. Utilisez *.botones on* ou *.botones off*."
   },
+  "owner_limit": {
+   "texto1": "💎 *Paiement en limites :* ✅ ACTIVÉ",
+   "texto2": "💎 *Paiement en limites :* ❌ DÉSACTIVÉ",
+   "texto3": "Utilisation : *.limit on* pour activer le paiement, *.limit off* pour le désactiver. Sans argument, affiche l’état actuel.",
+   "texto4": "✅ Paiement en limites ACTIVÉ. Les commandes coûteuses (téléchargements, IA) coûtent 1 💎 par utilisation. Seuls les owners et real owners sont exemptés.",
+   "texto5": "✅ Paiement en limites DÉSACTIVÉ. Aucune commande ne coûte de 💎.",
+   "texto6": "❌ Valeur invalide. Utilisez *.limit on* ou *.limit off*."
+  },
   "owner_probar": {
    "texto1": "🧪 *Tests Baileys2027* (owner seulement)\n\n*Nouveau lot 2 (PR #6/#7/#8) :*\n• *.probar voip* — vérifie VoIP (WASM + wrtc)\n• *.probar voip <numéro>* — vrai appel (30 s, silencieux) ⚠️\n• *.probar voip colgar* — termine l'appel\n• *.probar store* — Store en mémoire\n• *.probar audiosticker* — répondez à une vidéo\n• *.probar flujos* — flux natifs Web/iOS\n• *.probar programado* — message programmé\n• *.probar moderno* — message moderne (question)\n• *.probar tema* — thèmes de chat\n• *.probar edicion* — modifications déchiffrées\n\n*Boutons :*\n• *.probar copy* — bouton copier (cta_copy)\n• *.probar call* — bouton appel (cta_call)\n• *.probar url* — bouton lien (cta_url)\n• *.probar webview* — bouton webview\n• *.probar botones* — quick-reply\n• *.probar lista* — liste\n• *.probar encuesta* — sondage (poll)\n• *.probar carrusel* — carrousel\n\n*Fakes (fausses citations) :*\n• *.probar fakedoc* — document\n• *.probar fakecontacto* — contact\n• *.probar fakeubicacion* — lieu\n• *.probar fakeimagen* — image\n• *.probar fakevideo* — vidéo\n• *.probar fakeaudio* — audio\n• *.probar fakesticker* — sticker\n• *.probar fakepedido* — commande\n• *.probar fakeproducto* — produit\n\n*Avant (PR #5) :*\n• *.probar airich* — message AIRich\n• *.probar html* — mini-app HTML\n• *.probar htmldoc* — HTML en document\n• *.probar htmlart* — HTML en artefact\n• *.probar metaai* — quiz style Meta AI\n\nNote : les auth stores sont un changement de configuration, pas une commande.",
    "texto2": "⚠️ Cette fonction n'est pas disponible dans le Baileys installé. Mettez à jour avec pull + `rm -rf node_modules/baileys && npm install` + redémarrage.",
@@ -5049,29 +5062,73 @@
   },
   "rpg_bank": {
    "texto1": [
-    "┌─「 *BANQUE* 」",
-    "▢ *En main :*",
-    "▢ *Épargné :*",
+    "┌─「 *COFFRE DE LA GUILDE* 」",
+    "▢ *Dans ta bourse :*",
+    "▢ *Dans le coffre :*",
     "└──────────────"
    ],
-   "texto2": "✅ Tu as déposé",
-   "texto3": "✅ Tu as retiré",
-   "texto4": "❎ Tu n'as pas assez de mysticcoins en main. Tu as",
-   "texto5": "❎ Tu n'as pas assez de mysticcoins épargnés. Tu as",
+   "texto2": "✅ Tu as mis au coffre",
+   "texto3": "✅ Tu as retiré du coffre",
+   "texto4": "❎ Tu n'as pas assez de mysticcoins dans ta bourse. Tu en as",
+   "texto5": "❎ Tu n'as pas assez de mysticcoins dans le coffre. Tu en as",
    "texto6": "Utilise : .depositar <quantité|all> · .retirar <quantité|all> · .banco"
   },
   "rpg_inventory": {
    "texto1": [
-    "┌─「 *INVENTAIRE* 」",
-    "🐾 *Animaux :*",
-    "🎒 *Objets :*",
+    "┌─「 *SAC DE L'AVENTURIER* 」",
+    "🐾 *Créatures chassées :*",
+    "🎒 *Butin :*",
     "└──────────────"
    ],
-   "texto2": "Tu n'as rien dans l'inventaire. Utilise .cazar, .aventura ou .minar2 pour obtenir des objets.",
-   "texto3": "✅ Tu as vendu",
-   "texto4": "❎ Tu n'as pas cet objet ni la quantité demandée. Tu as",
-   "texto5": "Cet objet ne peut pas être vendu : les mascottes ne se vendent pas.",
-   "texto6": "🛒 *Prix de vente* — utilise .vender <objet> [quantité] :"
+   "texto2": "Ton sac est vide. Sors faire .cazar, .aventura ou .minar2 pour rapporter du butin.",
+   "texto3": "✅ Tu as vendu à la guilde",
+   "texto4": "❎ Tu n'as pas cet objet ni la quantité demandée. Tu en as",
+   "texto5": "Ce compagnon n'est pas à vendre : les mascottes restent avec toi.",
+   "texto6": "🛒 *Ce que paie la guilde* — utilise .vender <objet> [quantité] :"
+  },
+  "rpg_missions": {
+   "texto1": [
+    "┌─「 *TABLEAU DES QUÊTES* 」",
+    "Le maître de guilde renouvelle les quêtes chaque jour.",
+    "└──────────────"
+   ],
+   "texto2": [
+    [
+     "Héraut de la guilde",
+     "Envoie 20 messages aujourd'hui"
+    ],
+    [
+     "Au travail",
+     "Termine 3 tâches avec .work aujourd'hui"
+    ],
+    [
+     "Défis du tableau",
+     "Joue à 3 jeux aujourd'hui"
+    ]
+   ],
+   "texto3": "🎁 Réclamée",
+   "texto4": "✅ Terminée",
+   "texto5": "⏳ En cours",
+   "texto6": "🎉 Récompense réclamée à la guilde !",
+   "texto7": "❎ Tu n'as pas de quêtes terminées à réclamer.",
+   "texto8": "❎ Cette quête n'existe pas, n'est pas terminée ou a déjà été réclamée.",
+   "texto9": "Utilise : .misiones · .misiones reclamar [numéro]"
+  },
+  "rpg_guild": {
+   "texto1": "┌─「 *LES MEILLEURS DE LA GUILDE* 」",
+   "texto2": "└──────────────",
+   "texto3": "❎ Les quêtes de la guilde ne se font qu'en groupe.",
+   "texto4": "Personne de cette guilde n'a encore d'EXP.",
+   "texto5": "Niveau",
+   "texto6": "Rang",
+   "texto7": "┌─「 *COFFRE COMMUN DE LA GUILDE* 」",
+   "texto8": "Fonds du coffre :",
+   "texto9": "Aventuriers qui ont le plus donné :",
+   "texto10": "Personne n'a encore donné au coffre.",
+   "texto11": "✅ Tu as donné au coffre",
+   "texto12": "❎ Tu n'as pas assez de mysticcoins. Tu en as",
+   "texto13": "Utilise : .cofregrupal · .cofregrupal aportar <quantité>",
+   "texto14": "❎ Quantité invalide. Utilise .cofregrupal aportar <quantité>"
   }
  },
  "handler": {
@@ -5083,16 +5140,16 @@
     "▢ *Raison :* Non précisée",
     "*[ ℹ️ ] Si tu penses que c'est une erreur et que tu as des preuves, tu peux contacter le propriétaire du bot pour contester la suspension.*"
    ],
-   "texto2": "*[ ℹ️ ] Tes diamants sont épuisés, tu peux en acheter plus avec la commande :*",
+   "texto2": "*[ ℹ️ ] Ta bourse de gemmes est vide : la guilde ne te confiera plus de quêtes. Procures-en avec la commande :*",
    "texto3": [
-    "*[ ℹ️ ] Il faut avoir le niveau",
-    "pour pouvoir utiliser la commande. Ton niveau actuel est",
+    "*[ ℹ️ ] Le maître de guilde exige le niveau",
+    "pour cette quête. Ton niveau actuel est",
     "utilise la commande",
-    "pour monter de niveau avec des XP.*"
+    "pour monter avec des XP.*"
    ],
    "texto4": [
-    "*[ ℹ️ ] Tu as utilisé",
-    "diamant(s) (limites).*"
+    "*[ ℹ️ ] La guilde a prélevé",
+    "gemme(s) pour la quête.*"
    ],
    "texto5": [
     "*[ ℹ️ ] Attends* _",
