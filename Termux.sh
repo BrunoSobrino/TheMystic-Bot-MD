@@ -1,8 +1,8 @@
 #!/bin/bash
 # ─────────────────────────────────────────────────────────────────
 #  Mystic Termux Installer — TheMystic-Bot-MD
-#  100% AUTOMÁTICO. Sin preguntas, sin s/n, sin y/n.
-#  El usuario solo pega UNA línea en Termux y el bot arranca solo.
+#  100% AUTOMÁTICO (salvo elegir 1 o 2 para vincular WhatsApp la
+#  primera vez). El usuario solo pega UNA línea en Termux.
 #  Muestra avisos y un spinner con el tiempo para que nadie se
 #  desespere mientras se instalan los módulos (lo más lento).
 #
@@ -10,9 +10,9 @@
 #    curl -fsSL <URL-del-script> | bash
 #
 #  Lo que hace solo:
-#    Termux + Node 20+ + herramientas + NDK + clona el bot +
+#    Termux + Node 20+ + herramientas + NDK + PM2 + clona el bot +
 #    npm install con verificación y reintento forzado de Baileys
-#    (GitHub) y aptoide + arranca el bot (npm start).
+#    (GitHub) y aptoide + arranca el bot (con menú 1/2 si no hay sesión).
 #
 #  Requisitos: Termux (F-Droid), Android 7+, ~2 GB libres.
 #  Nota: termux-setup-storage muestra UN diálogo del sistema para
@@ -22,8 +22,9 @@
 
 set -u
 export DEBIAN_FRONTEND=noninteractive
-# Nada en este script lee del teclado: todo es -y / --force / automático.
-# (Importante al correr con `curl ... | bash`, donde stdin es el script.)
+# Nada en este script lee del teclado salvo la elección 1/2 del primer
+# vínculo, que se lee de /dev/tty (no de stdin, porque al correr con
+# `curl ... | bash` stdin es el script). Todo lo demás es -y / --force.
 
 BOT_DIR="$HOME/mystic"
 BOT_REPO="https://github.com/BrunoSobrino/TheMystic-Bot-MD.git"
@@ -63,24 +64,29 @@ banner_listo() {
   echo -e '|_____|___|____/ |_| \___/ '
   echo -e "${C_RESET}"
 }
+# Recuadro para explicaciones importantes (p. ej. PM2).
+box() {
+  local title="$1"; shift
+  echo -e "${C_CYAN}┌────────────────────────────────────────┐${C_RESET}"
+  echo -e "${C_CYAN}│ ${C_YELLOW}$title${C_RESET}"
+  echo -e "${C_CYAN}├────────────────────────────────────────┤${C_RESET}"
+  for line in "$@"; do echo -e "${C_CYAN}│${C_RESET} $line"; done
+  echo -e "${C_CYAN}└────────────────────────────────────────┘${C_RESET}"
+}
 
-# ── Pasos numerados + avisos para no desesperarse ────────────────
-TOTAL_STEPS=9
+TOTAL_STEPS=10
 STEP_N=0
 step() {
   STEP_N=$((STEP_N + 1))
   echo -e "\n${C_BLUE}╭─ ${C_GREEN}[${STEP_N}/${TOTAL_STEPS}] ▶ $1${C_RESET}"
 }
-# Aviso tranquilizador antes de un paso lento.
 notice() { echo -e "${C_YELLOW}   ⏳ $1${C_RESET}"; }
 warn()   { echo -e "${C_YELLOW}⚠️  $1${C_RESET}"; }
 err()    { echo -e "${C_RED}❌ $1${C_RESET}"; }
 ok()     { echo -e "${C_GREEN}✅ $1${C_RESET}"; }
 info()   { echo -e "${C_CYAN}   $1${C_RESET}"; }
 
-# Ejecuta un comando largo mostrando un spinner + tiempo transcurrido,
-# para que se vea que sigue trabajando. La salida va al log.
-# Uso: run_with_spinner "mensaje" comando args...
+# Ejecuta un comando largo mostrando un spinner + tiempo transcurrido.
 run_with_spinner() {
   local msg="$1"; shift
   "$@" >>"$LOG" 2>&1 &
@@ -101,7 +107,6 @@ run_with_spinner() {
   printf "\r%*s\r" 70 ""
   return $rc
 }
-# Prueba de audio decorativa (solo adorno, no bloquea): un tono corto.
 audio_test() {
   (ffmpeg -y -v error -f lavfi -i "sine=frequency=880:duration=0.35" /tmp/mystic-beep.wav 2>/dev/null \
     && timeout 6 ffplay -nodisp -autoexit -v error /tmp/mystic-beep.wav 2>/dev/null; rm -f /tmp/mystic-beep.wav) >/dev/null 2>&1 &
@@ -121,8 +126,6 @@ if [ -n "$FREE_KB" ] && [ "$FREE_KB" -lt 1500000 ]; then
 fi
 
 step "Permisos y repositorios (todo automático)"
-# termux-setup-storage abre el diálogo del sistema (un toque en pantalla).
-# No bloquea la terminal: el script sigue solo.
 termux-setup-storage 2>/dev/null || true
 sleep 2
 termux-wake-lock 2>/dev/null || true
@@ -156,6 +159,12 @@ if [ "$NODE_MAJOR" -lt "$MIN_NODE_MAJOR" ]; then
   exit 1
 fi
 ok "Node OK"
+
+step "Instalando PM2 (para mantener el bot prendido)"
+notice "PM2 es el que mantiene el bot corriendo en segundo plano."
+run_with_spinner "Instalando PM2..." npm install -g pm2 --no-audit --no-fund \
+  && ok "PM2 instalado ($(pm2 --version 2>/dev/null || echo '?'))" \
+  || warn "PM2 no se pudo instalar. El bot arranca igual con bash ~/mystic.sh; PM2 es opcional."
 
 step "Preparando Android NDK ${NDK_VER} (para compilar módulos nativos)"
 export ANDROID_NDK_HOME="${NDK_DIR}/android-ndk-${NDK_VER}"
@@ -208,7 +217,6 @@ else
   fi
 fi
 
-# ── Verificar y forzar dependencias de GitHub ────────────────────
 verify_pkg() {
   local name="$1" want_major="$2"
   local pkg="$BOT_DIR/node_modules/$name/package.json"
@@ -284,16 +292,69 @@ else
   BAILEYS_OK=0
 fi
 
-cat > "$HOME/mystic.sh" <<'EOF'
+# ── Scripts de arranque ──────────────────────────────────────────
+# mystic.sh: arranca el bot. Si NO hay sesión, pregunta 1 (QR) o 2
+# (código) leyendo del terminal (/dev/tty) para que funcione aunque el
+# instalador se corra con `curl ... | bash` (donde stdin es el script
+# y el menú del bot no podría leer tu respuesta y caería al QR directo).
+cat > "$HOME/mystic.sh" <<'EOS'
 #!/bin/bash
-# Arranca TheMystic-Bot-MD en Termux (sin preguntas).
+# Arranca TheMystic-Bot-MD en Termux.
 cd ~/mystic || exit 1
 export ANDROID_NDK_HOME="$HOME/android-ndk/android-ndk-r29"
 export PATH="$ANDROID_NDK_HOME:$PATH"
 termux-wake-lock 2>/dev/null || true
-npm start
-EOF
+
+# Si ya hay sesión, arranca directo (sin preguntar nada).
+if [ -f "MysticSession.json" ] || [ -f "MysticSession/creds.json" ]; then
+  npm start
+  exit $?
+fi
+
+# Sin sesión: elegir cómo vincular WhatsApp (1 o 2).
+echo "—◉  Seleccione una opción (solo el numero):"
+echo "1. Con código QR"
+echo "2. Con código de texto de 8 dígitos"
+opcion=""
+if [ -r /dev/tty ]; then
+  read -p "—> " opcion < /dev/tty 2>/dev/null || opcion="1"
+else
+  read -p "—> " opcion 2>/dev/null || opcion="1"
+fi
+if [ "$opcion" = "2" ]; then
+  numero=""
+  if [ -r /dev/tty ]; then
+    read -p "Escriba su número de WhatsApp (ej. +5219996125657): " numero < /dev/tty 2>/dev/null || numero=""
+  else
+    read -p "Escriba su número de WhatsApp (ej. +5219996125657): " numero 2>/dev/null || numero=""
+  fi
+  numero="$(echo "$numero" | tr -d '[:space:]')"
+  node --max-http-header-size=131072 --trace-deprecation index.js code --phone="$numero"
+else
+  node --max-http-header-size=131072 --trace-deprecation index.js qr
+fi
+EOS
 chmod +x "$HOME/mystic.sh"
+# mystic-pm2.sh: arranca el bot con PM2 (en segundo plano).
+# Solo cuando YA hay sesión (el primer vínculo se hace con mystic.sh).
+cat > "$HOME/mystic-pm2.sh" <<'EOS'
+#!/bin/bash
+# Arranca TheMystic-Bot-MD con PM2 (segundo plano, sigue tras cerrar Termux).
+# Requiere que el bot YA esté vinculado (sesión existente).
+cd ~/mystic || exit 1
+export ANDROID_NDK_HOME="$HOME/android-ndk/android-ndk-r29"
+export PATH="$ANDROID_NDK_HOME:$PATH"
+if [ ! -f "MysticSession.json" ] && [ ! -f "MysticSession/creds.json" ]; then
+  echo "Primero vincula el bot con:  bash ~/mystic.sh  (elige 1 o 2)"
+  exit 1
+fi
+termux-wake-lock 2>/dev/null || true
+pm2 start npm --name mystic -- start
+pm2 save
+echo "Bot con PM2. Ver estado: pm2 list | Ver logs: pm2 logs mystic | Parar: pm2 stop mystic"
+EOS
+chmod +x "$HOME/mystic-pm2.sh"
+ok "Scripts listos: ~/mystic.sh (arranque normal) y ~/mystic-pm2.sh (con PM2)"
 
 echo ""
 echo -e "${C_MAG}════════ Resumen ═════════${C_RESET}"
@@ -302,14 +363,30 @@ echo -e "Node:     v$NODE_VER"
 if [ "$BAILEYS_OK" -eq 1 ]; then echo -e "Baileys:  ${C_GREEN}OK (GitHub/Baileys2027)${C_RESET}"; else echo -e "Baileys:  ${C_RED}FALLÓ — el bot puede no arrancar; revisa el log${C_RESET}"; fi
 if [ "$APTOIDE_OK" -eq 1 ]; then echo -e "Aptoide:  ${C_GREEN}OK${C_RESET}"; else echo -e "Aptoide:  ${C_RED}FALLÓ${C_RESET}"; fi
 echo ""
+box "¿Qué es PM2 y para qué sirve?" \
+  "PM2 mantiene el bot prendido en segundo plano," \
+  "aunque cierres Termux. Sin PM2, al cerrar" \
+  "Termux el bot se apaga." \
+  "" \
+  "Para usarlo (ya con el bot vinculado):" \
+  "  Arrancar con PM2:  bash ~/mystic-pm2.sh" \
+  "  Ver si está vivo:   pm2 list" \
+  "  Ver lo que hace:    pm2 logs mystic" \
+  "  Reiniciar:          pm2 restart mystic" \
+  "  Parar:              pm2 stop mystic" \
+  "" \
+  "Si cierras Termux y luego lo abres:" \
+  "  Arrancar normal:    bash ~/mystic.sh" \
+  "  Arrancar con PM2:   bash ~/mystic-pm2.sh" \
+  "  (Con PM2 el bot sigue solo tras cerrar.)"
+echo ""
 if [ "$BAILEYS_OK" -eq 1 ]; then
   banner_listo
-  echo -e "${C_GREEN}🎉 Todo listo. Arrancando el bot... (escanea el QR para vincular WhatsApp)${C_RESET}"
-  echo -e "${C_CYAN}Para arrancar de nuevo después:  bash ~/mystic.sh${C_RESET}"
+  echo -e "${C_GREEN}🎉 Todo listo. Arrancando el bot...${C_RESET}"
+  echo -e "${C_YELLOW}Si es la primera vez, elige 1 (QR) o 2 (código de 8 dígitos) para vincular WhatsApp.${C_RESET}"
   echo ""
   audio_test
-  cd "$BOT_DIR" || exit 1
-  npm start
+  bash "$HOME/mystic.sh"
 else
   err "Baileys no quedó bien. El bot no se arranca solo. Vuelve a correr este mismo script: reintenta solo lo que falta."
   exit 1
