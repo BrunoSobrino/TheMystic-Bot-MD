@@ -3,7 +3,7 @@ import { smsg } from './src/libraries/simple.js';
 import { canonicalUserJid, phoneOf, sameUserJid, learnLidMappingFromMessage } from './src/libraries/lid.js';
 import { canLevelUp, findLevel } from './src/libraries/levelling.js';
 import { format } from 'util';
-import { expMessageMultiplier, bumpMissionCounter, regenHealth, expBoostMultiplier } from './src/libraries/guild.js';
+import { expMessageMultiplier, bumpMissionCounter } from './src/libraries/guild.js';
 import { fileURLToPath } from 'url';
 import path, { join } from 'path';
 import { unwatchFile, watchFile } from 'fs';
@@ -12,6 +12,9 @@ import chalk from 'chalk';
 import mddd5 from 'md5';
 import ws from 'ws';
 import { chats, setttings, dick, gameGalaxy, akiSettings } from "./constants.js";
+// Fase 5: regen de salud e impulso de EXP (import aparte, lejos de
+// la línea de Fase 4, para que el merge no solape los imports).
+import { regenHealth, expBoostMultiplier } from './src/libraries/guild.js';
 let mconn;
 
 /**
