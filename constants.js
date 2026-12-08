@@ -302,6 +302,9 @@ export const dick = {
           lastsmancingclaim: 0,
           laststringclaim: 0,
           lastswordclaim: 0,
+          // Fase 2: última vez que un juego de solo texto dio +10
+          // mysticcoins (cooldown global de 60 s por usuario, anti-farmeo).
+          lastTextGameReward: 0,
           lastturu: 0,
           lastwarpet: 0,
           lastweaponclaim: 0,

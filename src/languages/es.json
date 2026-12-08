@@ -4,6 +4,58 @@
   "___Criador": "https://github.com/BrunoSobrino"
  },
  "plugins": {
+  "rpg_guild": {
+   "texto1": "┌─「 *TOP GREMIO* 」",
+   "texto2": "└──────────────",
+   "texto3": "❎ Este comando solo funciona en grupos.",
+   "texto4": "Nadie del grupo tiene EXP todavía.",
+   "texto5": "Nivel",
+   "texto6": "Rango",
+   "texto7": "┌─「 *COFRE DEL GRUPO* 」",
+   "texto8": "Saldo del cofre:",
+   "texto9": "Mayores aportantes:",
+   "texto10": "Nadie ha aportado todavía.",
+   "texto11": "✅ Aportaste",
+   "texto12": "❎ No tienes suficientes mysticcoins. Tienes",
+   "texto13": "Usa: .cofregrupal · .cofregrupal aportar <cantidad>",
+   "texto14": "❎ Cantidad no válida. Usa .cofregrupal aportar <cantidad>"
+  },
+  "rpg_missions": {
+   "texto1": [
+    "┌─「 *MISIONES DEL GREMIO* 」",
+    "Las misiones se reinician cada día.",
+    "└──────────────"
+   ],
+   "texto2": [
+    [
+     "Aventurero activo",
+     "Envía 20 mensajes hoy"
+    ],
+    [
+     "Trabajador",
+     "Usa .work 3 veces hoy"
+    ],
+    [
+     "Jugador",
+     "Juega 3 juegos hoy"
+    ]
+   ],
+   "texto3": "🎁 Reclamada",
+   "texto4": "✅ Completada",
+   "texto5": "⏳ En curso",
+   "texto6": "🎉 ¡Recompensa reclamada!",
+   "texto7": "❎ No tienes misiones completadas para reclamar.",
+   "texto8": "❎ Esa misión no existe, no está completa o ya la reclamaste.",
+   "texto9": "Usa: .misiones · .misiones reclamar [número]"
+  },
+  "owner_limit": {
+   "texto1": "💎 *Cobro de límites:* ✅ ACTIVADO",
+   "texto2": "💎 *Cobro de límites:* ❌ DESACTIVADO",
+   "texto3": "Uso: *.limit on* para activar el cobro, *.limit off* para desactivarlo. Sin argumento muestra el estado actual.",
+   "texto4": "✅ Cobro de límites ACTIVADO. Los comandos con coste (descargas, IA) descuentan 1 💎 por uso. Solo owners y rowners están exentos.",
+   "texto5": "✅ Cobro de límites DESACTIVADO. Ningún comando cobra 💎.",
+   "texto6": "❌ Valor no válido. Usa *.limit on* o *.limit off*."
+  },
   "_antiarab": {
    "texto1": "_*< ANTI-ÁRABES />*_\n\n*[ ℹ️ ] En este grupo no se permiten números que comiencen con +212. Por lo tanto, serás eliminado del grupo.*",
    "texto2": "_*< ANTI-ÁRABES />*_\n\n*[ ℹ️ ] En este grupo no se permiten números que comiencen con +265. Por lo tanto, serás eliminado del grupo.*",
@@ -3423,6 +3475,7 @@
    ]
   },
   "rpg_balance": {
+   "texto2": "💎 *Cómo ganar diamantes:* .buy (350 XP = 1 💎) · .cofre · sopa de letras · .crime · .daily según tu rango · subir de nivel (+5 💎)",
    "texto1": [
     "┌───⊷ 𝐁𝐀𝐋𝐀𝐍𝐂𝐄 ⊶",
     "▢ *𝙽𝚘𝚖𝚋𝚛𝚎:* ",
@@ -3435,8 +3488,7 @@
     "▢ *𝙱𝚊𝚗𝚌𝚘:*",
     "▢ *𝙴𝚡𝚙𝚎𝚛𝚒𝚎𝚗𝚌𝚒𝚊:*",
     "*𝙼𝚢𝚜𝚝𝚒𝚌𝙲𝚘𝚒𝚗𝚜 = moneda de la tienda · 💎 = moneda de uso de comandos · 𝙴𝚇𝙿 = progresión y rango.*"
-   ],
-   "texto2": "💎 *Cómo ganar diamantes:* .buy (350 XP = 1 💎) · .cofre · sopa de letras · .crime · .daily según tu rango · subir de nivel (+5 💎)"
+   ]
   },
   "rpg_berburu_casar": {
    "texto1": "𝙿𝙾𝚁 𝙵𝙰𝚅𝙾𝚁 𝙳𝙴𝚂𝙲𝙰𝙽𝚂𝙰 𝚄𝙽 𝙼𝙾𝙼𝙴𝙽𝚃𝙾 𝙿𝙰𝚁𝙰 𝚂𝙴𝙶𝚄𝙸𝚁 𝙲𝙰𝚉𝙰𝙽𝙳𝙾\n\n⫹⫺ 𝚃𝙸𝙴𝙼𝙿𝙾",
@@ -3519,6 +3571,7 @@
    ]
   },
   "rpg_daily": {
+   "texto4": "🎁 Bono de rango",
    "texto1": [
     "𝙔𝘼 𝙍𝙀𝘾𝙇𝘼𝙈𝘼𝙎𝙏𝙀 𝙏𝙐 𝙍𝙀𝙂𝘼𝙇𝙊 🎁\n𝙑𝙐𝙀𝙇𝙑𝙀 𝙀𝙉",
     "𝙋𝘼𝙍𝘼 𝙑𝙊𝙇𝙑𝙀𝙍 𝘼 𝙍𝙀𝘾𝙇𝘼𝙈𝘼𝙍"
@@ -3529,8 +3582,7 @@
     "🎟️ Recompensa Premium",
     "🆓 Recompensa Gratis",
     "╰━━🎁━🎁━🎁━━⬣\n\n🎟️ 𝗣 𝗥 𝗘 𝗠 𝗜 𝗨 𝗠 ⇢ "
-   ],
-   "texto4": "🎁 Bono de rango"
+   ]
   },
   "rpg_heal": {
    "texto1": "*𝚃𝚄 𝚂𝙰𝙻𝚄𝙳 𝙴𝚂𝚃𝙰 𝙻𝙻𝙴𝙽𝙰 ❤️*\n\nSALUD:",
@@ -3677,6 +3729,7 @@
    ]
   },
   "rpg_shop": {
+   "texto8": "⚠️ Aviso: ya podías subir de nivel con .levelup y con esta venta pierdes la subida. Vuelve a juntar EXP para subir.",
    "texto1": [
     "┌─「 *NOTA DE PAGO* 」",
     "‣ *Compra nominal*",
@@ -3694,8 +3747,7 @@
    ],
    "texto5": "🧪 Poción",
    "texto6": "❎ No tienes suficientes *mysticcoins* para comprar",
-   "texto7": "Te faltan",
-   "texto8": "⚠️ Aviso: ya podías subir de nivel con .levelup y con esta venta pierdes la subida. Vuelve a juntar EXP para subir."
+   "texto7": "Te faltan"
   },
   "rpg_transfer": {
    "texto1": "*[❗] Aun hay fondos en transferencia, aguarda un momento.*",
@@ -4987,14 +5039,6 @@
    "texto5": "✅ Botones desactivados. Los comandos con botones se mandarán como texto plano.",
    "texto6": "❌ Valor no válido. Usa *.botones on* o *.botones off*."
   },
-  "owner_limit": {
-   "texto1": "💎 *Cobro de límites:* ✅ ACTIVADO",
-   "texto2": "💎 *Cobro de límites:* ❌ DESACTIVADO",
-   "texto3": "Uso: *.limit on* para activar el cobro, *.limit off* para desactivarlo. Sin argumento muestra el estado actual.",
-   "texto4": "✅ Cobro de límites ACTIVADO. Los comandos con coste (descargas, IA) descuentan 1 💎 por uso. Solo owners y rowners están exentos.",
-   "texto5": "✅ Cobro de límites DESACTIVADO. Ningún comando cobra 💎.",
-   "texto6": "❌ Valor no válido. Usa *.limit on* o *.limit off*."
-  },
   "owner_probar": {
    "texto1": "🧪 *Pruebas Baileys2027* (solo owner)\n\n*Nuevo lote 2 (PR #6/#7/#8):*\n• *.probar voip* — revisa VoIP (WASM + wrtc)\n• *.probar voip <número>* — llamada real (30 s, en silencio) ⚠️\n• *.probar voip colgar* — termina la llamada\n• *.probar store* — Store en memoria\n• *.probar audiosticker* — responde a un vídeo\n• *.probar flujos* — flujos nativos Web/iOS\n• *.probar programado* — mensaje programado\n• *.probar moderno* — mensaje moderno (pregunta)\n• *.probar tema* — temas de chat\n• *.probar edicion* — edición descifrada\n\n*Botones:*\n• *.probar copy* — botón de copiar (cta_copy)\n• *.probar call* — botón de llamada (cta_call)\n• *.probar url* — botón de enlace (cta_url)\n• *.probar webview* — botón webview\n• *.probar botones* — quick-reply\n• *.probar lista* — lista\n• *.probar encuesta* — encuesta\n• *.probar carrusel* — carrusel\n\n*Fakes (citas falsas):*\n• *.probar fakedoc* — documento\n• *.probar fakecontacto* — contacto\n• *.probar fakeubicacion* — ubicación\n• *.probar fakeimagen* — imagen\n• *.probar fakevideo* — vídeo\n• *.probar fakeaudio* — audio\n• *.probar fakesticker* — sticker\n• *.probar fakepedido* — pedido\n• *.probar fakeproducto* — producto\n\n*Lo anterior (PR #5):*\n• *.probar airich* — mensaje AIRich\n• *.probar html* — mini-app HTML\n• *.probar htmldoc* — HTML como documento\n• *.probar htmlart* — HTML como artefacto\n• *.probar metaai* — quiz estilo Meta AI\n\nNota: los auth stores son cambio de configuración, no comando.",
    "texto2": "⚠️ Esta función no está disponible en el Baileys instalado. Actualiza con pull + `rm -rf node_modules/baileys && npm install` + reinicio.",
@@ -5026,50 +5070,6 @@
    "texto4": "❎ No tienes ese ítem o la cantidad que pides. Tienes",
    "texto5": "Ese ítem no se puede vender: las mascotas no se venden.",
    "texto6": "🛒 *Precios de venta* — usa .vender <ítem> [cantidad]:"
-  },
-  "rpg_missions": {
-   "texto1": [
-    "┌─「 *MISIONES DEL GREMIO* 」",
-    "Las misiones se reinician cada día.",
-    "└──────────────"
-   ],
-   "texto2": [
-    [
-     "Aventurero activo",
-     "Envía 20 mensajes hoy"
-    ],
-    [
-     "Trabajador",
-     "Usa .work 3 veces hoy"
-    ],
-    [
-     "Jugador",
-     "Juega 3 juegos hoy"
-    ]
-   ],
-   "texto3": "🎁 Reclamada",
-   "texto4": "✅ Completada",
-   "texto5": "⏳ En curso",
-   "texto6": "🎉 ¡Recompensa reclamada!",
-   "texto7": "❎ No tienes misiones completadas para reclamar.",
-   "texto8": "❎ Esa misión no existe, no está completa o ya la reclamaste.",
-   "texto9": "Usa: .misiones · .misiones reclamar [número]"
-  },
-  "rpg_guild": {
-   "texto1": "┌─「 *TOP GREMIO* 」",
-   "texto2": "└──────────────",
-   "texto3": "❎ Este comando solo funciona en grupos.",
-   "texto4": "Nadie del grupo tiene EXP todavía.",
-   "texto5": "Nivel",
-   "texto6": "Rango",
-   "texto7": "┌─「 *COFRE DEL GRUPO* 」",
-   "texto8": "Saldo del cofre:",
-   "texto9": "Mayores aportantes:",
-   "texto10": "Nadie ha aportado todavía.",
-   "texto11": "✅ Aportaste",
-   "texto12": "❎ No tienes suficientes mysticcoins. Tienes",
-   "texto13": "Usa: .cofregrupal · .cofregrupal aportar <cantidad>",
-   "texto14": "❎ Cantidad no válida. Usa .cofregrupal aportar <cantidad>"
   }
  },
  "handler": {

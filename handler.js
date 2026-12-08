@@ -2,8 +2,8 @@ import { jidNormalizedUser, areJidsSameUser } from "baileys";
 import { smsg } from './src/libraries/simple.js';
 import { canonicalUserJid, phoneOf, sameUserJid, learnLidMappingFromMessage } from './src/libraries/lid.js';
 import { canLevelUp, findLevel } from './src/libraries/levelling.js';
-import { expMessageMultiplier, bumpMissionCounter } from './src/libraries/guild.js';
 import { format } from 'util';
+import { expMessageMultiplier, bumpMissionCounter } from './src/libraries/guild.js';
 import { fileURLToPath } from 'url';
 import path, { join } from 'path';
 import { unwatchFile, watchFile } from 'fs';
@@ -303,16 +303,6 @@ export async function handler(chatUpdate) {
         || phoneOf(m.sender) === String(num).replace(/[^0-9]/g, ''));
     const isPrems = isROwner || isOwner || isMods || (global.db.data.users[senderJid]?.premiumTime || 0) > Date.now(); // || global.db.data.users[m.sender].premium = 'true'.replace(/[^0-9]/g, '').replace(/[^0-9]/g, '')
 
-    // Fase 3: interruptor GLOBAL del cobro de límite (.limit on/off, solo
-    // owner; default false). Vive en settings[bot].limitEnabled (DB, se
-    // rellena desde `setttings` en constants.js) y se lee con botSetting,
-    // como el resto de ajustes del bot. Con el interruptor apagado nada
-    // cobra (como hoy); encendido, los comandos con `handler.limit`
-    // descuentan 1 💎 por uso. La única exención es owner/rowner
-    // (isOwner ya incluye a isROwner): los premium SÍ pagan.
-    let limitEnabled = false;
-    try { limitEnabled = botSetting(this, 'limitEnabled') === true; } catch {}
-
     if (opts['queque'] && m.text && !(isMods || isPrems)) {
       const queque = this.msgqueque; const time = 1000 * 5;
       const previousID = queque[queque.length - 1];
@@ -334,6 +324,16 @@ export async function handler(chatUpdate) {
     // del gremio; src/libraries/guild.js). Solo aplica al EXP por
     // mensaje, no al EXP por comando (+17) ni a recompensas de juegos.
     m.exp += Math.ceil(Math.random() * 10 * expMessageMultiplier(global.db.data.users[senderJid]?.level || 0));
+
+    // Fase 3: interruptor GLOBAL del cobro de límite (.limit on/off, solo
+    // owner; default false). Vive en settings[bot].limitEnabled (DB, se
+    // rellena desde `setttings` en constants.js) y se lee con botSetting,
+    // como el resto de ajustes del bot. Con el interruptor apagado nada
+    // cobra (como hoy); encendido, los comandos con `handler.limit`
+    // descuentan 1 💎 por uso. La única exención es owner/rowner
+    // (isOwner ya incluye a isROwner): los premium SÍ pagan.
+    let limitEnabled = false;
+    try { limitEnabled = botSetting(this, 'limitEnabled') === true; } catch {}
 
     // Fase 4: misiones del gremio — contar el mensaje de hoy (misión 1).
     // Solo mensajes del usuario, no los del propio bot. El helper
