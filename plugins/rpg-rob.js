@@ -1,5 +1,6 @@
 
 import { canonicalUserJid } from '../src/libraries/lid.js';
+import fs from 'fs';
 
 const ro = 3000;
 const handler = async (m, {conn, usedPrefix, command}) => {
@@ -13,7 +14,10 @@ const handler = async (m, {conn, usedPrefix, command}) => {
   if (new Date - global.db.data.users[m.sender].lastrob < 7200000) throw `${tradutor.texto1[0]} ${msToTime(time - new Date())} ${tradutor.texto1[1]}`;
   let who;
   if (m.isGroup) who = (await m.mentionedJid)[0] || (m.quoted ? await m?.quoted?.sender : false);
-  else who = m.chat;
+  // En privado no hay a quién robar: antes `who = m.chat` era el propio
+  // JID y el usuario se robaba a sí mismo (neto 0) consumiendo el
+  // cooldown de 2 h. Se rechaza antes de tocar nada.
+  else throw tradutor.texto2;
   if (!who) throw tradutor.texto2;
   // Canonizar a la víctima antes de tocar la DB: si llega como LID sin
   // resolver pero su registro está bajo el teléfono, el `in` fallaría y
