@@ -1,6 +1,6 @@
 import { jidNormalizedUser, areJidsSameUser } from "baileys";
 import { smsg } from './src/libraries/simple.js';
-import { canonicalUserJid, phoneOf, sameUserJid } from './src/libraries/lid.js';
+import { canonicalUserJid, phoneOf, sameUserJid, learnLidMappingFromMessage } from './src/libraries/lid.js';
 import { format } from 'util';
 import { fileURLToPath } from 'url';
 import path, { join } from 'path';
@@ -93,6 +93,17 @@ export async function handler(chatUpdate) {
     if (!m) {
       return;
     }
+    // LID opaco: el registro real del usuario está bajo su teléfono,
+    // pero m.sender es un getter que puede devolver el LID o el
+    // teléfono según la caché, y si cambia entre la creación del
+    // registro y la comprobación de nivel, `_user` llega undefined
+    // y el handler se rompe al leer `.level` (error con `.play`).
+    // Se aprende el mapeo LID -> teléfono de este mensaje (queda
+    // persistido en la DB) y se calcula UNA clave canónica estable
+    // (senderJid) para el registro del usuario en toda esta
+    // ejecución, en vez de llamar a m.sender en cada punto.
+    try { learnLidMappingFromMessage(this, m); } catch {}
+    const senderJid = canonicalUserJid(this, m.sender) || m.sender;
     global.mconn = m
     mconn = m
     m.exp = 0;
@@ -117,14 +128,14 @@ export async function handler(chatUpdate) {
       // rob/crime, afk, balance, verificar/myns/unreg, antitoxic, etc.
       const usersDb = global.db.data.users;
       const rawSender = this.decodeJid?.(m.key?.participant || m.key?.remoteJid || '') || '';
-      const senderForms = [rawSender, m.sender, canonicalUserJid(this, m.sender)].filter(Boolean);
+      const senderForms = [rawSender, m.sender, senderJid].filter(Boolean);
       // Cualquier otra clave de la DB que sea el mismo usuario (otra forma
       // del JID) se fusiona en la entrada de m.sender y se borra.
       const dupKeys = Object.keys(usersDb).filter((k) =>
-        k !== m.sender && senderForms.some((s) => sameUserJid(k, s)));
+        k !== senderJid && senderForms.some((s) => sameUserJid(k, s)));
       if (dupKeys.length) {
-        if (typeof usersDb[m.sender] !== 'object' || usersDb[m.sender] === null) usersDb[m.sender] = {};
-        const target = usersDb[m.sender];
+        if (typeof usersDb[senderJid] !== 'object' || usersDb[senderJid] === null) usersDb[senderJid] = {};
+        const target = usersDb[senderJid];
         for (const k of dupKeys) {
           const src = usersDb[k] || {};
           for (const f of ['exp', 'money', 'limit']) {
@@ -145,10 +156,10 @@ export async function handler(chatUpdate) {
       // TODO: use loop to insert data instead of this
       // El registro se lee DESPUÉS de crearlo: antes `user` quedaba
       // undefined en el primer mensaje y el bucle de defaults no corría.
-      if (typeof global.db.data.users[m.sender] !== 'object' || global.db.data.users[m.sender] === null) {
-        global.db.data.users[m.sender] = {};
+      if (typeof global.db.data.users[senderJid] !== 'object' || global.db.data.users[senderJid] === null) {
+        global.db.data.users[senderJid] = {};
       }
-      const user = global.db.data.users[m.sender];
+      const user = global.db.data.users[senderJid];
       if (user) {
         // im gona cook this
         // why the fuck nobody put the code like this in 3 years??????
@@ -160,10 +171,10 @@ export async function handler(chatUpdate) {
           user[dicks] = dick[dicks] // god pls forgive me
         }
       }}
-      if (typeof global.db.data.users[m.sender].akinator !== 'object' || global.db.data.users[m.sender].akinator === null) {
-        global.db.data.users[m.sender].akinator = {};
+      if (typeof global.db.data.users[senderJid].akinator !== 'object' || global.db.data.users[senderJid].akinator === null) {
+        global.db.data.users[senderJid].akinator = {};
       }
-      const akinator = global.db.data.users[m.sender].akinator;
+      const akinator = global.db.data.users[senderJid].akinator;
       if (akinator) {
                 for (const aki in akiSettings) {
           if (akinator[aki] === undefined || !akinator.hasOwnProperty(aki)) {
@@ -171,10 +182,10 @@ export async function handler(chatUpdate) {
           }
         }
       }
-      if (typeof global.db.data.users[m.sender].gameglx !== 'object' || global.db.data.users[m.sender].gameglx === null) {
-        global.db.data.users[m.sender].gameglx = {}
+      if (typeof global.db.data.users[senderJid].gameglx !== 'object' || global.db.data.users[senderJid].gameglx === null) {
+        global.db.data.users[senderJid].gameglx = {}
       }
-      let gameglx = global.db.data.users[m.sender].gameglx
+      let gameglx = global.db.data.users[senderJid].gameglx
       if (gameglx) {
         
         for (const game in gameGalaxy) {
@@ -215,7 +226,7 @@ export async function handler(chatUpdate) {
       console.error(e);
     }
 
-    const idioma = global.db.data.users[m.sender]?.language || global.defaultLenguaje; // is null? np the operator ?? fix that (i hope)
+    const idioma = global.db.data.users[senderJid]?.language || global.defaultLenguaje; // is null? np the operator ?? fix that (i hope)
     const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
     const tradutor = _translate.handler.handler
 
@@ -278,7 +289,7 @@ export async function handler(chatUpdate) {
       .some((num) => identityMatches(resolvedIdentity(num))
         || areJidsSameUser(m.sender, num + '@s.whatsapp.net')
         || phoneOf(m.sender) === String(num).replace(/[^0-9]/g, ''));
-    const isPrems = isROwner || isOwner || isMods || global.db.data.users[m.sender].premiumTime > 0; // || global.db.data.users[m.sender].premium = 'true'.replace(/[^0-9]/g, '').replace(/[^0-9]/g, '')
+    const isPrems = isROwner || isOwner || isMods || (global.db.data.users[senderJid]?.premiumTime || 0) > 0; // || global.db.data.users[m.sender].premium = 'true'.replace(/[^0-9]/g, '').replace(/[^0-9]/g, '')
 
     if (opts['queque'] && m.text && !(isMods || isPrems)) {
       const queque = this.msgqueque; const time = 1000 * 5;
@@ -300,7 +311,7 @@ export async function handler(chatUpdate) {
     m.exp += Math.ceil(Math.random() * 10);
 
     let usedPrefix;
-    const _user = global.db.data && global.db.data.users && global.db.data.users[m.sender];
+    const _user = global.db.data && global.db.data.users && global.db.data.users[senderJid];
     //const groupMetadata = m.isGroup ? { ...(conn.chats[m.chat]?.metadata || await this.groupMetadata(m.chat).catch(_ => null) || {}), ...(((conn.chats[m.chat]?.metadata || await this.groupMetadata(m.chat).catch(_ => null) || {}).participants) && { participants: ((conn.chats[m.chat]?.metadata || await this.groupMetadata(m.chat).catch(_ => null) || {}).participants || []).map(p => ({ ...p, id: p.jid, jid: p.jid, lid: p.lid })) }) } : {};
     const groupMetadata = (m.isGroup ? ((conn.chats[m.chat] || {}).metadata || await this.groupMetadata(m.chat).catch((_) => null)) : {}) || {};
     //const participants = ((m.isGroup ? groupMetadata.participants : []) || []).map(participant => ({ id: participant.jid, jid: participant.jid, lid: participant.lid, admin: participant.admin }));
@@ -435,16 +446,16 @@ export async function handler(chatUpdate) {
        if (m.id.startsWith('EVO') || m.id.startsWith('Lyru-') || (m.id.startsWith('BAE5') && m.id.length === 16) || m.id.startsWith('B24E') || (m.id.startsWith('8SCO') && m.id.length === 20) || m.id.startsWith('FizzxyTheGreat-')) return
 
         m.plugin = name;
-        if (m.chat in global.db.data.chats || m.sender in global.db.data.users) {
+        if (m.chat in global.db.data.chats || senderJid in global.db.data.users) {
           const chat = global.db.data.chats[m.chat];
-          const user = global.db.data.users[m.sender];
+          const user = global.db.data.users[senderJid];
           const botSpam = global.db.data.settings[this.user?.id] || {};
 
           if (!['owner-unbanchat.js', 'info-creator.js'].includes(name) && chat && chat?.isBanned && !isROwner) return; // Except this
           if (name != 'owner-unbanchat.js' && name != 'owner-exec.js' && name != 'owner-exec2.js' && chat?.isBanned && !isROwner) return; // Except this
           //if ((name != 'owner-unbanchat.js' || name != 'owner-exec.js' || name != 'owner-exec2.js') && chat?.isBanned && !isROwner) return; // Except this
                     
-          if (m.text && user.banned && !isROwner) {
+          if (m.text && user?.banned && !isROwner) {
             if (typeof user.bannedMessageCount === 'undefined') {
               user.bannedMessageCount = 0;
             }
@@ -534,12 +545,12 @@ ${tradutor.texto1[1]} ${messageNumber}/3
         else {
           m.exp += xp;
         }
-        if (!isPrems && plugin.limit && global.db.data.users[m.sender].limit < plugin.limit * 1) {
+        if (!isPrems && plugin.limit && (global.db.data.users[senderJid]?.limit ?? 0) < plugin.limit * 1) {
           m.reply(`${tradutor.texto2} _${usedPrefix}buyall_`);
           continue;
         }
-        if (plugin.level > _user.level) {
-          m.reply(`${tradutor.texto3[0]} ${plugin.level} ${tradutor.texto3[1]} ${_user.level}, ${tradutor.texto3[2]} ${usedPrefix}lvl ${tradutor.texto3[3]}`);
+        if (plugin.level > (_user?.level ?? 0)) {
+          m.reply(`${tradutor.texto3[0]} ${plugin.level} ${tradutor.texto3[1]} ${_user?.level ?? 0}, ${tradutor.texto3[2]} ${usedPrefix}lvl ${tradutor.texto3[3]}`);
           continue;
         }
         const chatPrim = global.db.data.chats[m.chat] || {};
@@ -639,7 +650,7 @@ ${tradutor.texto1[1]} ${messageNumber}/3
     }
     let user; const stats = global.db.data.stats;
     if (m) {
-      if (m.sender && (user = global.db.data.users[m.sender])) {
+      if (senderJid && (user = global.db.data.users[senderJid])) {
         user.exp += m.exp;
         user.limit -= m.limit * 1;
       }
@@ -874,7 +885,8 @@ ${tradutor.texto1[5]}`.trim();
 
 global.dfail = (type, m, conn) => {
   const datas = global
-  const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje;
+  const _sid = canonicalUserJid(conn, m.sender) || m.sender;
+  const idioma = datas.db.data.users[_sid]?.language || datas.db.data.users[m.sender]?.language || global.defaultLenguaje;
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.handler.dfail
 
