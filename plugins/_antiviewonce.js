@@ -1,8 +1,9 @@
 // Anti-viewonce: cuando en un chat está activado (chat.antiviewonce,
 // comando .enable antiviewonce) y llega un mensaje view-once, el bot
 // lo descarga y lo vuelve a mandar al chat para que no se pueda ocultar.
-// El medio también queda guardado por plugins/_viewonce-save.js para
-// que .readviewonce (.rvo) lo pueda mandar después.
+// (2026-12-08: ya no se guarda copia en disco; .rvo baja el medio del
+// original en el store en memoria, que trae las claves con el fix de
+// Android. Ver plugins/tools-readviewonce.js.)
 //
 // Fix spam (2026-12-07): el handler procesaba CUALQUIER medio (no solo
 // view-once) y no saltaba los mensajes del propio bot, así que revelaba
