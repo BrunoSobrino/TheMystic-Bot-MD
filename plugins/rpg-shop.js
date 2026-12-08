@@ -3,6 +3,11 @@ import { canonicalUserJid } from '../src/libraries/lid.js';
 const xpperlimit = 350;
 const potionPrice = 100; // mysticcoins por poción
 const handler = async (m, {conn, command, args}) => {
+  // Fase 4: precio con descuento de rango; sombrea el precio base
+  // para que mostrarTienda y la compra usen el descuento sin tocar
+  // sus líneas (zona reescrita por Fase 2). Lookup directo porque
+  // `user` aún no existe aquí; null-safe si no hay registro.
+  const potionPrice = precioPocion(global.db.data.users[canonicalUserJid(conn, m.sender)] || {});
   const datas = global
   const who = canonicalUserJid(conn, m.sender);
   const user = datas.db.data.users[who];
@@ -86,4 +91,12 @@ function avisoSubida(user, count, tradutor) {
     }
   } catch {}
   return '';
+}
+
+// Fase 4: descuento de rango en la tienda (src/libraries/guild.js).
+// Solo afecta a las pociones (mysticcoins); el cambio EXP -> 💎 no
+// lleva descuento. precioPocion es null-safe (user puede no existir).
+import { shopPrice } from '../src/libraries/guild.js';
+function precioPocion(user) {
+  return shopPrice(potionPrice, (user?.level || 0));
 }

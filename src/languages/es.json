@@ -17,6 +17,50 @@
    "texto2": "_*< ANTI-ÁRABES />*_\n\n*[ ℹ️ ] En este grupo no se permiten números que comiencen con +265. Por lo tanto, serás eliminado del grupo.*",
    "texto3": "_*< ANTI-ÁRABES />*_\n\n*[ ℹ️ ] En este grupo no se permiten números que comiencen con +92. Por lo tanto, serás eliminado del grupo.*"
   },
+  "rpg_missions": {
+   "texto1": [
+    "┌─「 *MISIONES DEL GREMIO* 」",
+    "Las misiones se reinician cada día.",
+    "└──────────────"
+   ],
+   "texto2": [
+    [
+     "Aventurero activo",
+     "Envía 20 mensajes hoy"
+    ],
+    [
+     "Trabajador",
+     "Usa .work 3 veces hoy"
+    ],
+    [
+     "Jugador",
+     "Juega 3 juegos hoy"
+    ]
+   ],
+   "texto3": "🎁 Reclamada",
+   "texto4": "✅ Completada",
+   "texto5": "⏳ En curso",
+   "texto6": "🎉 ¡Recompensa reclamada!",
+   "texto7": "❎ No tienes misiones completadas para reclamar.",
+   "texto8": "❎ Esa misión no existe, no está completa o ya la reclamaste.",
+   "texto9": "Usa: .misiones · .misiones reclamar [número]"
+  },
+  "rpg_guild": {
+   "texto1": "┌─「 *TOP GREMIO* 」",
+   "texto2": "└──────────────",
+   "texto3": "❎ Este comando solo funciona en grupos.",
+   "texto4": "Nadie del grupo tiene EXP todavía.",
+   "texto5": "Nivel",
+   "texto6": "Rango",
+   "texto7": "┌─「 *COFRE DEL GRUPO* 」",
+   "texto8": "Saldo del cofre:",
+   "texto9": "Mayores aportantes:",
+   "texto10": "Nadie ha aportado todavía.",
+   "texto11": "✅ Aportaste",
+   "texto12": "❎ No tienes suficientes mysticcoins. Tienes",
+   "texto13": "Usa: .cofregrupal · .cofregrupal aportar <cantidad>",
+   "texto14": "❎ Cantidad no válida. Usa .cofregrupal aportar <cantidad>"
+  },
   "_antilink": {
    "texto1": "*< ANTI-LINK />*_\n\n*[ ℹ️ ] El antilink está habilitado, pero el participante que envió el enlace es un administrador.*",
    "texto2": "_*< ANTI-LINK />*_\n\n*[ ℹ️ ] El participante @user envió un enlace de un grupo de WhatsApp, por lo que será eliminado.*",

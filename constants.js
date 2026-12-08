@@ -25,6 +25,11 @@ export const chats = { // i want to assign dick instead chats
           expired: 0,
           language: 'es',
           setPrimaryBot: '',
+          // Fase 4: cofre común del grupo (rpg-guild.js, `.cofregrupal`):
+          // fondo en mysticcoins aportado por los miembros del grupo.
+          // Los aportantes viven en `chat.guildChestDonors` (objeto
+          // creado bajo demanda por el plugin, no en defaults).
+          guildChest: 0,
         }
 
 export const setttings = { // yk the drill 
@@ -332,6 +337,16 @@ export const dick = {
           mana: 20,
           mangga: 0,
           misi: '',
+          // Fase 4: misiones diarias del gremio (src/libraries/guild.js).
+          // `missionsDate` es el día ('YYYY-MM-DD', UTC) al que
+          // pertenecen los contadores; `missionsClaimed` es un bitmask
+          // (bit N = misión N reclamada). Los contadores los llevan el
+          // handler (mensajes y juegos) y rpg-work.js (.work).
+          missionsClaimed: 0,
+          missionsDate: '',
+          missionsGames: 0,
+          missionsMsg: 0,
+          missionsWork: 0,
           money: 15,
           monyet: 0,
           mythic: 0,

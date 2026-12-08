@@ -3,6 +3,7 @@ import { smsg } from './src/libraries/simple.js';
 import { canonicalUserJid, phoneOf, sameUserJid, learnLidMappingFromMessage } from './src/libraries/lid.js';
 import { canLevelUp, findLevel } from './src/libraries/levelling.js';
 import { format } from 'util';
+import { expMessageMultiplier, bumpMissionCounter } from './src/libraries/guild.js';
 import { fileURLToPath } from 'url';
 import path, { join } from 'path';
 import { unwatchFile, watchFile } from 'fs';
@@ -319,7 +320,17 @@ export async function handler(chatUpdate) {
       return;
     }
 
-    m.exp += Math.ceil(Math.random() * 10);
+    // Fase 4: multiplicador de EXP por mensaje según el nivel (rango
+    // del gremio; src/libraries/guild.js). Solo aplica al EXP por
+    // mensaje, no al EXP por comando (+17) ni a recompensas de juegos.
+    m.exp += Math.ceil(Math.random() * 10 * expMessageMultiplier(global.db.data.users[senderJid]?.level || 0));
+
+    // Fase 4: misiones del gremio — contar el mensaje de hoy (misión 1).
+    // Solo mensajes del usuario, no los del propio bot. El helper
+    // reinicia los contadores si cambió el día.
+    if (!m.fromMe) {
+      try { bumpMissionCounter(global.db.data.users[senderJid], 'missionsMsg'); } catch {}
+    }
 
     // Fase 3: interruptor GLOBAL del cobro de límite (.limit on/off, solo
     // owner; default false). Vive en settings[bot].limitEnabled (DB, se
@@ -617,6 +628,13 @@ ${tradutor.texto1[1]} ${messageNumber}/3
           // (isOwner ya incluye a isROwner); los premium sí pagan.
           if (limitEnabled && !isOwner) {
             m.limit = m.limit || plugin.limit || false;
+          }
+          // Fase 4: misiones del gremio — jugar cuenta para la misión 3
+          // ("juega 3 juegos hoy"). Solo si el comando se ejecutó sin
+          // error (estamos tras el await) y el plugin es un juego
+          // (tag 'game'). No se toca ningún juego.
+          if (plugin.tags && plugin.tags.includes('game')) {
+            try { bumpMissionCounter(global.db.data.users[senderJid], 'missionsGames'); } catch {}
           }
         } catch (e) {
           m.error = e;

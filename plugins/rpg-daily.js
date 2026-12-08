@@ -1,3 +1,4 @@
+import { dailyLimitBonus } from '../src/libraries/guild.js';
 import fetch from 'node-fetch';
 import { canonicalUserJid } from '../src/libraries/lid.js';
 
@@ -50,16 +51,10 @@ const handler = async (m, {isPrems, conn}) => {
     umpan: premium ? umpanpremium : umpan,
   };
 
-  // Fase 3: bono diario de límite según el nivel (el nivel es lo que
-  // determina el rango): a mayor rango, más 💎 al reclamar. Nivel 0-9:
-  // +0; 10-19: +2; 20-29: +4; 30-49: +6; 50 o más: +10.
-  const dailyLimitBonus = (level) => {
-    if (level >= 50) return 10;
-    if (level >= 30) return 6;
-    if (level >= 20) return 4;
-    if (level >= 10) return 2;
-    return 0;
-  };
+  // Fase 4: bono diario de límite según el nivel (el nivel es lo que
+  // determina el rango): a mayor rango, más 💎 al reclamar. La tabla
+  // vive en src/libraries/guild.js (una sola fuente de verdad para
+  // todos los beneficios por nivel); aquí solo se usa.
   const limitBonus = dailyLimitBonus(user.level || 0);
 
   const time = user.lastclaim + 7200000; // 2 Horas 7200000

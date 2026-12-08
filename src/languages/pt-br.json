@@ -17,6 +17,50 @@
    "texto2": "_*< ANTI-ÁRABES />*_\n\n*[ ℹ️ ] Neste grupo, números que começam com +265 não são permitidos. Por isso, você será removido do grupo.*",
    "texto3": "_*< ANTI-ÁRABES />*_\n\n*[ ℹ️ ] Neste grupo, números que começam com +92 não são permitidos. Por isso, você será removido do grupo.*"
   },
+  "rpg_missions": {
+   "texto1": [
+    "┌─「 *MISSÕES DA GUILDA* 」",
+    "As missões são reiniciadas todos os dias.",
+    "└──────────────"
+   ],
+   "texto2": [
+    [
+     "Aventureiro ativo",
+     "Envie 20 mensagens hoje"
+    ],
+    [
+     "Trabalhador",
+     "Use .work 3 vezes hoje"
+    ],
+    [
+     "Jogador",
+     "Jogue 3 jogos hoje"
+    ]
+   ],
+   "texto3": "🎁 Resgatada",
+   "texto4": "✅ Concluída",
+   "texto5": "⏳ Em andamento",
+   "texto6": "🎉 Recompensa resgatada!",
+   "texto7": "❎ Você não tem missões concluídas para resgatar.",
+   "texto8": "❎ Essa missão não existe, não está concluída ou já foi resgatada.",
+   "texto9": "Use: .misiones · .misiones reclamar [número]"
+  },
+  "rpg_guild": {
+   "texto1": "┌─「 *TOP DA GUILDA* 」",
+   "texto2": "└──────────────",
+   "texto3": "❎ Este comando só funciona em grupos.",
+   "texto4": "Ninguém do grupo tem EXP ainda.",
+   "texto5": "Nível",
+   "texto6": "Patente",
+   "texto7": "┌─「 *BAÚ DO GRUPO* 」",
+   "texto8": "Saldo do baú:",
+   "texto9": "Maiores doadores:",
+   "texto10": "Ninguém doou ainda.",
+   "texto11": "✅ Você doou",
+   "texto12": "❎ Você não tem mysticcoins suficientes. Você tem",
+   "texto13": "Use: .cofregrupal · .cofregrupal aportar <quantidade>",
+   "texto14": "❎ Quantidade inválida. Use .cofregrupal aportar <quantidade>"
+  },
   "_antilink": {
    "texto1": "*< ANTI-LINK />*_\n\n*[ ℹ️ ] O antilink está ativado, mas o participante que enviou o link é um administrador.*",
    "texto2": "_*< ANTI-LINK />*_\n\n*[ ℹ️ ] O participante @user enviou um link de um grupo de WhatsApp e, por isso, será removido.*",
