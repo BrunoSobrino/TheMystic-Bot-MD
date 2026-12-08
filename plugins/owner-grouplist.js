@@ -1,7 +1,13 @@
+import { canonicalUserJid } from '../src/libraries/lid.js';
 
 const handler = async (m, { conn }) => {
   const datas = global
-  const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
+  // LID: el registro del usuario vive bajo la clave canónica (teléfono);
+  // `users[m.sender]` directo no lo encuentra cuando el remitente es un
+  // LID opaco y `.language` revienta (TypeError). El resto del comando ya
+  // era LID-aware (botIds compara todas las formas del id del bot) y no
+  // muestra números de participantes, así que este era el único punto LID.
+  const idioma = datas.db.data.users[canonicalUserJid(conn, m.sender)]?.language || global.defaultLenguaje
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.plugins.owner_grouplist
 

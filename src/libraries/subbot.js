@@ -58,23 +58,30 @@ const pendingSubBots = new Map();
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Avisa al dueño por WhatsApp y deja el motivo en la sección Errores
-// del panel cuando algo pasa con un sub-bot (se desconecta, se conecta,
-// no auto-conecta al arrancar). La consola del panel no guarda
+// del panel cuando algo pasa con un sub-bot (se desconecta, no
+// auto-conecta al arrancar). La consola del panel no guarda
 // historial, así que sin esto el motivo de una caída se pierde.
 // `logError`: además del aviso, guarda la entrada en Errores (para
 // revisarla después); en una conexión exitosa solo se avisa, no es error.
+// `whatsapp`: si es false, NO se manda el aviso por WhatsApp al dueño
+// (solo queda el registro en Errores). Los avisos de activado
+// (conectado) y desactivado (detenido con .stop / desde el panel) ya no
+// van por WhatsApp: solo quedan en Errores. Las desconexiones
+// inesperadas SÍ siguen avisando por WhatsApp.
 // Nunca rompe el flujo del sub-bot: todo va en try/catch y el envío
 // por WhatsApp no se espera (si el bot principal no está conectado, se
 // salta el aviso pero el registro en Errores sigue).
-function notifySubBotEvent({ number, title, detail, kind, statusCode, logError = true }) {
+function notifySubBotEvent({ number, title, detail, kind, statusCode, logError = true, whatsapp = true }) {
   const text = `\u{1F916} *Sub-bot ${number}*\n${title}${detail ? `\n${detail}` : ''}`;
-  try {
-    const ownerNumber = global.owner?.[0]?.[0];
-    const mainConn = global.conn;
-    if (ownerNumber && mainConn?.user) {
-      mainConn.sendMessage(ownerNumber + '@s.whatsapp.net', { text }).catch(() => {});
-    }
-  } catch {}
+  if (whatsapp) {
+    try {
+      const ownerNumber = global.owner?.[0]?.[0];
+      const mainConn = global.conn;
+      if (ownerNumber && mainConn?.user) {
+        mainConn.sendMessage(ownerNumber + '@s.whatsapp.net', { text }).catch(() => {});
+      }
+    } catch {}
+  }
   if (!logError) return;
   try {
     reportError({
@@ -353,23 +360,17 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
         // multi-archivo (jadibts/) se reusa tal cual, así que reconecta
         // sin reescanear. Si la búsqueda falla, se sigue con la versión
         // que ya se tenía (no se lanza error: un reintento con la vieja
-        // es mejor que no reconectar).
+        // es mejor que no reconectar). Sin logs: ya se corroboró que el
+        // refresco funciona y los avisos eran ruido.
         try {
           const fresh = await fetchLatestWaVersion();
           if (fresh && Array.isArray(fresh)) {
-            const oldV = (connectionOptions.version || []).join('.');
-            const newV = fresh.join('.');
-            if (newV !== oldV) {
-              console.log(`[ ℹ️ ] Versión de WhatsApp Web actualizada: ${oldV} -> ${newV}`);
+            if (fresh.join('.') !== (connectionOptions.version || []).join('.')) {
               connectionOptions.version = fresh;
               version = fresh;
             }
-          } else {
-            console.log('[ ⚠️ ] No se pudo actualizar la versión de WhatsApp Web al reconectar; se sigue con la actual.');
           }
-        } catch (e) {
-          console.log('[ ⚠️ ] No se pudo actualizar la versión de WhatsApp Web al reconectar; se sigue con la actual.', e?.message || e);
-        }
+        } catch {}
         conn = makeWASocket(connectionOptions);
         conn.isInit = false;
         conn.uptime = Date.now();
@@ -507,7 +508,7 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
           await creloadHandler(true).catch(console.error);
         } else if (statusCode === DisconnectReason.connectionClosed) {
           if (conn.fstop) {
-            notifySubBotEvent({ number: uniqid, title: '\u23F8\uFE0F Detenido', detail: 'Se detuvo con .stop o desde el panel. Usa .serbot para reconectarlo.', kind: 'stopped', statusCode });
+            notifySubBotEvent({ number: uniqid, title: '\u23F8\uFE0F Detenido', detail: 'Se detuvo con .stop o desde el panel. Usa .serbot para reconectarlo.', kind: 'stopped', statusCode, whatsapp: false });
             await emit({ type: 'closed', kind: 'stopped', statusCode, retries });
             finishPending();
           } else {
@@ -542,7 +543,10 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
         global.conns.push(conn);
         finishPending();
         await emit({ type: 'connected', viaToken: !!currentToken });
-        notifySubBotEvent({ number: uniqid, title: '\u2705 Conectado', detail: '', logError: false });
+        // Conectado (activado): ya NO se avisa por WhatsApp al dueño
+        // (antes: '✅ Conectado', solo WhatsApp, sin registro en
+        // Errores). El estado en vivo del panel sigue mostrando el
+        // sub-bot conectado; solo se quita el mensaje de WhatsApp.
         // Clave del panel del sub-usuario: se genera sola la primera
         // vez que el sub-bot se conecta (si ya tiene, no hace nada) y
         // se le manda a su dueño por WhatsApp con el bot principal.
@@ -632,7 +636,7 @@ export async function initializeSubBots() {
       continue;
     }
     if (creds.fstop === true) {
-      notifySubBotEvent({ number: dir.name, title: '\u23F8\uFE0F No se auto-conectó', detail: 'Está detenido (.stop). Usa .serbot para reconectarlo.', kind: 'stopped' });
+      notifySubBotEvent({ number: dir.name, title: '\u23F8\uFE0F No se auto-conectó', detail: 'Está detenido (.stop). Usa .serbot para reconectarlo.', kind: 'stopped', whatsapp: false });
       notice(`Sub-bot ${dir.name}: detenido, no se auto-conecta (usa Reconectar).`);
       skipped++;
       continue;
