@@ -325,16 +325,6 @@ export async function handler(chatUpdate) {
     // mensaje, no al EXP por comando (+17) ni a recompensas de juegos.
     m.exp += Math.ceil(Math.random() * 10 * expMessageMultiplier(global.db.data.users[senderJid]?.level || 0));
 
-    // Fase 3: interruptor GLOBAL del cobro de límite (.limit on/off, solo
-    // owner; default false). Vive en settings[bot].limitEnabled (DB, se
-    // rellena desde `setttings` en constants.js) y se lee con botSetting,
-    // como el resto de ajustes del bot. Con el interruptor apagado nada
-    // cobra (como hoy); encendido, los comandos con `handler.limit`
-    // descuentan 1 💎 por uso. La única exención es owner/rowner
-    // (isOwner ya incluye a isROwner): los premium SÍ pagan.
-    let limitEnabled = false;
-    try { limitEnabled = botSetting(this, 'limitEnabled') === true; } catch {}
-
     // Fase 4: misiones del gremio — contar el mensaje de hoy (misión 1).
     // Solo mensajes del usuario, no los del propio bot. El helper
     // reinicia los contadores si cambió el día.
