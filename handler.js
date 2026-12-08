@@ -1,6 +1,7 @@
 import { jidNormalizedUser, areJidsSameUser } from "baileys";
 import { smsg } from './src/libraries/simple.js';
 import { canonicalUserJid, phoneOf, sameUserJid, learnLidMappingFromMessage } from './src/libraries/lid.js';
+import { canLevelUp, findLevel } from './src/libraries/levelling.js';
 import { format } from 'util';
 import { fileURLToPath } from 'url';
 import path, { join } from 'path';
@@ -174,7 +175,13 @@ export async function handler(chatUpdate) {
         if (user[dicks] === undefined || !user.hasOwnProperty(dicks)) {
           user[dicks] = dick[dicks] // god pls forgive me
         }
-      }}
+      }
+      // Fase 1: `premiumTime` manda y `user.premium` se deriva de él
+      // (timestamp en ms; 0 = nunca fue premium). Antes había dos
+      // flags que podían contradecirse: `.daily`/`.mine2` leen
+      // `user.premium` y el handler/`isPrems` leía `premiumTime`.
+      user.premium = (user.premiumTime || 0) > Date.now();
+      }
       if (typeof global.db.data.users[senderJid].akinator !== 'object' || global.db.data.users[senderJid].akinator === null) {
         global.db.data.users[senderJid].akinator = {};
       }
@@ -293,7 +300,7 @@ export async function handler(chatUpdate) {
       .some((num) => identityMatches(resolvedIdentity(num))
         || areJidsSameUser(m.sender, num + '@s.whatsapp.net')
         || phoneOf(m.sender) === String(num).replace(/[^0-9]/g, ''));
-    const isPrems = isROwner || isOwner || isMods || (global.db.data.users[senderJid]?.premiumTime || 0) > 0; // || global.db.data.users[m.sender].premium = 'true'.replace(/[^0-9]/g, '').replace(/[^0-9]/g, '')
+    const isPrems = isROwner || isOwner || isMods || (global.db.data.users[senderJid]?.premiumTime || 0) > Date.now(); // || global.db.data.users[m.sender].premium = 'true'.replace(/[^0-9]/g, '').replace(/[^0-9]/g, '')
 
     if (opts['queque'] && m.text && !(isMods || isPrems)) {
       const queque = this.msgqueque; const time = 1000 * 5;
@@ -657,6 +664,19 @@ ${tradutor.texto1[1]} ${messageNumber}/3
       if (senderJid && (user = global.db.data.users[senderJid])) {
         user.exp += m.exp;
         user.limit -= m.limit * 1;
+        // Fase 1: aviso "ya puedes subir" (una sola vez por nivel
+        // alcanzable). El nivel solo sube con `.levelup` manual; sin
+        // aviso el usuario no se entera de que ya puede subir.
+        // A prueba de fallos: nunca rompe el handler ni el `finally`.
+        try {
+          if (!m.fromMe && canLevelUp(user.level, user.exp, global.multiplier)) {
+            const reachableLevel = findLevel(user.exp, global.multiplier);
+            if (reachableLevel > (user.lastLevelNotice || 0)) {
+              user.lastLevelNotice = reachableLevel;
+              if (typeof m.reply === 'function') await m.reply('¡Ya puedes subir de nivel! Usa `.levelup`');
+            }
+          }
+        } catch {}
       }
 
       let stat;
