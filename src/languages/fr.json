@@ -3430,7 +3430,11 @@
     "└──────────────",
     "*𝙽𝙾𝚃𝙴:*",
     "*𝚃𝚞 𝚙𝚎𝚞𝚡 𝚊𝚌𝚑𝚎𝚝𝚎𝚛 𝚍𝚎𝚜 𝚍𝚒𝚊𝚖𝚊𝚗𝚝𝚜 💎 𝚊𝚟𝚎𝚌 𝚕𝚎𝚜 𝚌𝚘𝚖𝚖𝚊𝚗𝚍𝚎𝚜*",
-    "<quantité>*"
+    "<quantité>*",
+    "▢ *𝙼𝚢𝚜𝚝𝚒𝚌𝙲𝚘𝚒𝚗𝚜:*",
+    "▢ *𝙱𝚊𝚗𝚚𝚞𝚎:*",
+    "▢ *𝙴𝚡𝚙𝚎𝚛𝚒𝚎𝚗𝚌𝚎:*",
+    "*𝙼𝚢𝚜𝚝𝚒𝚌𝙲𝚘𝚒𝚗𝚜 = monnaie de la boutique · 💎 = monnaie d’utilisation des commandes · 𝙴𝚇𝙿 = progression et rang.*"
    ]
   },
   "rpg_berburu_casar": {
@@ -3585,7 +3589,8 @@
     "*◉ Niveau précédent :*",
     "*◉ Nouveau niveau :*",
     "*◉ Rang actuel :*",
-    "*—◉ Continue à explorer et à faire des missions pour atteindre de nouveaux sommets dans la Guilde des Aventuriers. Continue à discuter avec le Bot !.*"
+    "*—◉ Continue à explorer et à faire des missions pour atteindre de nouveaux sommets dans la Guilde des Aventuriers. Continue à discuter avec le Bot !.*",
+    "*🎁 Récompense de montée de niveau :*"
    ]
   },
   "rpg_minar_mysticcoins": {
@@ -3642,7 +3647,15 @@
     "ans",
     "𝚄𝚃𝙸𝙻𝙸𝚂𝙰𝚃𝙸𝙾𝙽𝚂",
     "Oui",
-    "Non"
+    "Non",
+    "*𝙽𝙸𝚅𝙴𝙰𝚄:*",
+    "*𝙴𝚇𝙿:*",
+    "*𝚁𝙰𝙽𝙶:*",
+    "*𝙼𝚈𝚂𝚃𝙸𝙲𝙲𝙾𝙸𝙽𝚂:*",
+    "*𝙱𝙰𝙽𝚀𝚄𝙴:*",
+    "*𝚂𝙰𝙽𝚃𝙴:*",
+    "*𝙿𝙾𝚃𝙸𝙾𝙽𝚂:*",
+    "manquent"
    ]
   },
   "rpg_rob": {
@@ -3941,7 +3954,7 @@
    "texto35": "Mythique I",
    "texto36": "Gloire mythique",
    "texto37": "Émeraude V",
-   "texto38": "Émeraude VI",
+   "texto38": "Émeraude IV",
    "texto39": "Émeraude III",
    "texto40": "Émeraude II",
    "texto41": "Émeraude I",
