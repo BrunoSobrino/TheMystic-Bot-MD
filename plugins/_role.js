@@ -1,5 +1,23 @@
 import fs from 'fs';
 
+// Rangos por nivel (Fase 4, "Gremio de Aventureros").
+//
+// Este `before` solo pone la etiqueta de rango (`user.role`) según el
+// nivel; los BENEFICIOS del rango no viven aquí sino en
+// src/libraries/guild.js (una sola fuente de verdad), con los mismos
+// tramos de nivel en las tres tablas:
+//
+//   Nivel    EXP por mensaje   Descuento en tienda   Bono diario de 💎
+//   0-9      ×1                0%                    +0
+//   10-19    ×1.2              5%                    +2
+//   20-29    ×1.5              10%                   +4
+//   30-49    ×1.8              15%                   +6
+//   50 o más ×2                20%                   +10
+//
+// Los usan handler.js (EXP por mensaje), rpg-shop.js (pociones) y
+// rpg-daily.js (bono de 💎). El nombre del rango es solo cosmético:
+// ningún código desbloquea nada por `role`.
+
 let handler = m => m
 
 handler.before = function (m) {
@@ -49,7 +67,7 @@ handler.before = function (m) {
       : ((user.level >= 170) && (user.level <= 185)) ? tradutor.texto40
       : ((user.level >= 185) && (user.level <= 200)) ? tradutor.texto41
       : ((user.level >= 200) && (user.level <= 400)) ? tradutor.texto42
-      : ((user.level >= 405) && (user.level <= 700)) ? tradutor.texto43
+      : ((user.level >= 400) && (user.level <= 700)) ? tradutor.texto43
       : ((user.level >= 700) && (user.level <= 1000)) ? tradutor.texto44
       : tradutor.texto45
 
