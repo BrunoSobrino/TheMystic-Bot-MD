@@ -129,6 +129,37 @@ export function learnLidMappingFromMessage(conn, m) {
   }
 }
 
+// Busca el teléfono de un LID opaco en el servidor (USYNC) y lo guarda
+// en el mapeo persistido. Fire-and-forget: NO bloquea el handler.
+// Se llama cuando llega un mensaje de un LID opaco que aún no está
+// mapeado. En privado los mensajes no traen LID + teléfono juntos, así
+// que `learnLidMappingFromMessage` nunca lo aprende solo y
+// `canonicalUserJid` resolvía a una clave distinta por mensaje
+// (registro partido: `.work` acreditaba al teléfono y `.levelup` leía
+// un registro vacío bajo el LID). Con el USYNC, a partir del primer
+// mensaje con LID el mapeo queda guardado y los mensajes siguientes
+// resuelven al teléfono de forma determinista, aunque vengan sin `alt`
+// y con la caché fría. Si no hay `getPNForLID`, si falla o si no hay
+// teléfono, simplemente no hace nada (el próximo mensaje lo reintenta).
+export function ensureLidMapping(conn, lidJid) {
+  try {
+    if (!conn || !lidJid) return false;
+    const lid = jidNormalizedUser(lidJid);
+    if (!isLidJid(lid)) return false; // no es LID: nada que mapear
+    // Ya resuelto (caché en memoria o mapeo persistido): no hace falta buscar.
+    if (phoneForLid(conn, lid)) return false;
+    const getPN = conn.signalRepository?.lidMapping?.getPNForLID;
+    if (typeof getPN !== 'function') return false;
+    Promise.resolve()
+      .then(() => getPN.call(conn.signalRepository.lidMapping, lid))
+      .then((phone) => { if (phone) learnLidMapping(lid, phone); })
+      .catch(() => { /* sin teléfono: el próximo mensaje lo reintenta */ });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // JID canónico de un usuario para usarlo como clave de DB / sesión /
 // historial: el teléfono si se puede resolver, si no la clave que ya
 // existe en la DB para ese usuario (para no crear un segundo registro),
