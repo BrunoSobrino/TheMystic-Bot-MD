@@ -264,9 +264,6 @@ export const dick = {
           // Fase 1: último nivel alcanzable del que ya se avisó
           // "ya puedes subir" (handler.js). 0 = nunca se avisó.
           lastLevelNotice: 0,
-          // Fase 2: última vez que un juego de solo texto dio +10
-          // mysticcoins (cooldown global de 60 s por usuario, anti-farmeo).
-          lastTextGameReward: 0,
           lastlink: 0,
           lastlumber: 0,
           lastmancingeasy: 0,
@@ -295,6 +292,9 @@ export const dick = {
           lastsmancingclaim: 0,
           laststringclaim: 0,
           lastswordclaim: 0,
+          // Fase 2: última vez que un juego de solo texto dio +10
+          // mysticcoins (cooldown global de 60 s por usuario, anti-farmeo).
+          lastTextGameReward: 0,
           lastturu: 0,
           lastwarpet: 0,
           lastweaponclaim: 0,
