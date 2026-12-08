@@ -1,10 +1,13 @@
+import { canonicalUserJid } from '../src/libraries/lid.js';
+import { grantTextGameReward } from '../src/libraries/gameReward.js';
+
 // Número limpio para mostrar: quita el dominio y el sufijo LID (:5).
 // Sin esto, un JID LID (5219833079450:5@lid) se muestra como @5219833079450:5.
 const num = (j) => String(j ?? '').split('@')[0].split(':')[0];
 
 const handler = async (m, { conn, command, text }) => {
   const datas = global
-  const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
+  const idioma = datas.db.data.users[canonicalUserJid(conn, m.sender)]?.language || global.defaultLenguaje
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.plugins.fun_love
 
@@ -36,7 +39,9 @@ var hawemod = [
   }
   await conn.sendMessage(m.chat, {text: response, edit: key, mentions: conn.parseMention(response)}, {quoted: m});         
  }
-loading()    
+loading()
+// Fase 2: jugar da +10 mysticcoins (con cooldown de 60 s por usuario).
+grantTextGameReward(conn, m.sender);
 };
 handler.help = ['love'];
 handler.tags = ['game'];

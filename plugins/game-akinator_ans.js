@@ -1,4 +1,6 @@
 import fetch from 'node-fetch';
+import { canonicalUserJid } from '../src/libraries/lid.js';
+import { grantTextGameReward } from '../src/libraries/gameReward.js';
 
 
 import translate from '@vitalets/google-translate-api';
@@ -7,9 +9,9 @@ import translate from '@vitalets/google-translate-api';
 // Sin esto, un JID LID (5219833079450:5@lid) se muestra como @5219833079450:5.
 const num = (j) => String(j ?? '').split('@')[0].split(':')[0];
 
-export async function before(m) {
+export async function before(m, { conn }) {
   const datas = global
-  const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
+  const idioma = datas.db.data.users[canonicalUserJid(conn || this, m.sender)]?.language || global.defaultLenguaje
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.plugins.game_akinator_ans
   const teks = tradutor.texto1;
@@ -37,6 +39,9 @@ export async function before(m) {
       await this.sendMessage(m.chat, {image: {url: anu.image}, caption: `${tradutor.texto5} ${anu.name}*\n_${anu.description}_`, mentions: [m.sender]}, {quoted: m});
       aki.sesi = false;
       aki.soal = null;
+      // Fase 2: al completarse (Akinator adivina), +10 mysticcoins
+      // (con cooldown de 60 s por usuario). Al invocarse no se premia.
+      grantTextGameReward(conn || this, m.sender);
     } else {
       const resultes = await translate(`${anu.question}`, {to: 'es', autoCorrect: true});
       soal = await this.sendMessage(m.chat, {text: `${tradutor.texto6[0]} ${anu.step} (${anu.progression.toFixed(2)} %)*\n\n${tradutor.texto6[1]} @${num(m.sender)}*\n${tradutor.texto6[2]} ${resultes.text}*\n\n${teks}`, mentions: [m.sender]}, {quoted: m});

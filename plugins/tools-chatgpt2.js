@@ -44,6 +44,8 @@ let handler = async (m, { conn, text, command }) => {
 
 handler.help = ['exploit', 'delmemoryia'];
 handler.tags = ['ai'];
+// Fase 3: con el interruptor global activado (.limit on), cada uso cuesta 1 💎.
+handler.limit = 1;
 handler.command = /^(xexploit|ia2|exploit|delmemoryia|borrarmemoriaai)$/i;
 export default handler;
 

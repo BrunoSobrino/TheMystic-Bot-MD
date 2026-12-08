@@ -1,8 +1,15 @@
 
+import { canonicalUserJid } from '../src/libraries/lid.js';
+import { bumpMissionCounter } from '../src/libraries/guild.js';
 
 const handler = async (m, { conn, isPrems }) => {
   const datas = global
-  const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
+  // Clave canónica (LID -> teléfono): en master se leía
+  // `users[m.sender]` directo y con LID el registro no se encontraba
+  // (cooldown y EXP partidos). Igual que el resto de plugins RPG.
+  const who = canonicalUserJid(conn, m.sender);
+  const user = datas.db.data.users[who];
+  const idioma = user?.language || global.defaultLenguaje
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.plugins.rpg_work
 
@@ -13,11 +20,14 @@ const handler = async (m, { conn, isPrems }) => {
   if (enviando) return
   enviando = true
   const hasil = Math.floor(Math.random() * 5000);
-  const time = global.db.data.users[m.sender].lastwork + 600000;
-  if (new Date - global.db.data.users[m.sender].lastwork < 600000) throw `${tradutor.texto2[0]}${msToTime(time - new Date(), tradutor)}${tradutor.texto2[1]}`;
+  const time = user.lastwork + 600000;
+  if (new Date - user.lastwork < 600000) throw `${tradutor.texto2[0]}${msToTime(time - new Date(), tradutor)}${tradutor.texto2[1]}`;
   conn.sendMessage(m.chat, { text: `${tradutor.texto3[0]}${pickRandom(global.work)}${tradutor.texto3[1]}${hasil}${tradutor.texto3[2]}` }, { quoted: m });
-  global.db.data.users[m.sender].exp += hasil;
-  global.db.data.users[m.sender].lastwork = new Date() * 1;
+  user.exp += hasil;
+  user.lastwork = new Date() * 1;
+  // Fase 4: misiones del gremio — usar .work cuenta para la misión 2
+  // ("usa .work 3 veces hoy"). El helper reinicia el día si cambió.
+  try { bumpMissionCounter(user, 'missionsWork'); } catch {}
   enviando = false
 };
 handler.help = ['work'];

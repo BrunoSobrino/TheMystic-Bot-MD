@@ -28,5 +28,7 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
 
 handler.help = ['nanobanana <prompt>'];
 handler.tags = ['ai'];
+// Fase 3: con el interruptor global activado (.limit on), cada uso cuesta 1 💎.
+handler.limit = 1;
 handler.command = ['nanobanana'];
 export default handler;
