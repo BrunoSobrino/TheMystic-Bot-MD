@@ -302,16 +302,6 @@ export async function handler(chatUpdate) {
         || phoneOf(m.sender) === String(num).replace(/[^0-9]/g, ''));
     const isPrems = isROwner || isOwner || isMods || (global.db.data.users[senderJid]?.premiumTime || 0) > Date.now(); // || global.db.data.users[m.sender].premium = 'true'.replace(/[^0-9]/g, '').replace(/[^0-9]/g, '')
 
-    // Fase 3: interruptor GLOBAL del cobro de límite (.limit on/off, solo
-    // owner; default false). Vive en settings[bot].limitEnabled (DB, se
-    // rellena desde `setttings` en constants.js) y se lee con botSetting,
-    // como el resto de ajustes del bot. Con el interruptor apagado nada
-    // cobra (como hoy); encendido, los comandos con `handler.limit`
-    // descuentan 1 💎 por uso. La única exención es owner/rowner
-    // (isOwner ya incluye a isROwner): los premium SÍ pagan.
-    let limitEnabled = false;
-    try { limitEnabled = botSetting(this, 'limitEnabled') === true; } catch {}
-
     if (opts['queque'] && m.text && !(isMods || isPrems)) {
       const queque = this.msgqueque; const time = 1000 * 5;
       const previousID = queque[queque.length - 1];
@@ -330,6 +320,16 @@ export async function handler(chatUpdate) {
     }
 
     m.exp += Math.ceil(Math.random() * 10);
+
+    // Fase 3: interruptor GLOBAL del cobro de límite (.limit on/off, solo
+    // owner; default false). Vive en settings[bot].limitEnabled (DB, se
+    // rellena desde `setttings` en constants.js) y se lee con botSetting,
+    // como el resto de ajustes del bot. Con el interruptor apagado nada
+    // cobra (como hoy); encendido, los comandos con `handler.limit`
+    // descuentan 1 💎 por uso. La única exención es owner/rowner
+    // (isOwner ya incluye a isROwner): los premium SÍ pagan.
+    let limitEnabled = false;
+    try { limitEnabled = botSetting(this, 'limitEnabled') === true; } catch {}
 
     let usedPrefix;
     const _user = global.db.data && global.db.data.users && global.db.data.users[senderJid];

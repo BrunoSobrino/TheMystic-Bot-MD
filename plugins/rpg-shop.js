@@ -1,5 +1,4 @@
 import { canonicalUserJid } from '../src/libraries/lid.js';
-import { canLevelUp } from '../src/libraries/levelling.js';
 
 const xpperlimit = 350;
 const potionPrice = 100; // mysticcoins por poción
@@ -19,23 +18,13 @@ const handler = async (m, {conn, command, args}) => {
   const comprarLimit = (count) => {
     count = Math.max(1, count);
     if (user.exp >= xpperlimit * count) {
-      // Fase 3: aviso anti-abuso (no bloquea) — si esta venta deja el
-      // EXP por debajo del umbral para subir de nivel, se avisa: el
-      // usuario ya podía subir con .levelup y perdería la subida.
-      const cost = xpperlimit * count;
-      let aviso = '';
-      try {
-        if (canLevelUp(user.level, user.exp, global.multiplier) && !canLevelUp(user.level, user.exp - cost, global.multiplier)) {
-          aviso = `\n${tradutor.texto8}`;
-        }
-      } catch {}
-      user.exp -= cost;
+      user.exp -= xpperlimit * count;
       user.limit += count;
       conn.reply(m.chat, `
 ${tradutor.texto1[0]}
 ${tradutor.texto1[1]} : + ${count}💎 
-${tradutor.texto1[2]} -${cost} XP
-${tradutor.texto1[3]}${aviso}`, m);
+${tradutor.texto1[2]} -${xpperlimit * count} XP${avisoSubida(user, count, tradutor)}
+${tradutor.texto1[3]}`, m);
     } else conn.reply(m.chat, `${tradutor.texto2} *${count}* ${tradutor.texto3}`, m);
   };
 
@@ -83,3 +72,18 @@ handler.command = ['buy', 'buyall'];
 handler.disabled = false;
 
 export default handler;
+
+// Fase 3: aviso anti-abuso en .buyall (helper al final para no solapar
+// con los cambios de Fase 2 al inicio del archivo). Si esta venta deja
+// el EXP por debajo del umbral para subir de nivel, se avisa: el usuario
+// ya podía subir con .levelup y perdería la subida.
+import { canLevelUp } from '../src/libraries/levelling.js';
+function avisoSubida(user, count, tradutor) {
+  try {
+    const cost = xpperlimit * count;
+    if (canLevelUp(user.level, user.exp, global.multiplier) && !canLevelUp(user.level, user.exp - cost, global.multiplier)) {
+      return `\n${tradutor.texto8}`;
+    }
+  } catch {}
+  return '';
+}

@@ -4,6 +4,14 @@
   "___Criador": "https://github.com/BrunoSobrino"
  },
  "plugins": {
+  "owner_limit": {
+   "texto1": "💎 *Limit charging:* ✅ ENABLED",
+   "texto2": "💎 *Limit charging:* ❌ DISABLED",
+   "texto3": "Usage: *.limit on* to enable charging, *.limit off* to disable it. Without an argument it shows the current state.",
+   "texto4": "✅ Limit charging ENABLED. Costly commands (downloads, AI) cost 1 💎 per use. Only owners and real owners are exempt.",
+   "texto5": "✅ Limit charging DISABLED. No command costs 💎.",
+   "texto6": "❌ Invalid value. Use *.limit on* or *.limit off*."
+  },
   "_antiarab": {
    "texto1": "_*< ANTI-ARABS />*_\n\n*[ ℹ️ ] In this group, numbers starting with +212 are not allowed. Therefore, you will be removed from the group.*",
    "texto2": "_*< ANTI-ARABS />*_\n\n*[ ℹ️ ] In this group, numbers starting with +265 are not allowed. Therefore, you will be removed from the group.*",
@@ -3409,6 +3417,7 @@
    ]
   },
   "rpg_balance": {
+   "texto2": "💎 *How to earn diamonds:* .buy (350 XP = 1 💎) · .cofre · word soup · .crime · .daily by rank · leveling up (+5 💎)",
    "texto1": [
     "┌───⊷ 𝐁𝐀𝐋𝐀𝐍𝐂𝐄 ⊶",
     "▢ *Name:* ",
@@ -3421,8 +3430,7 @@
     "▢ *Bank:*",
     "▢ *Experience:*",
     "*MysticCoins = shop currency · 💎 = command-use currency · EXP = progression and rank.*"
-   ],
-   "texto2": "💎 *How to earn diamonds:* .buy (350 XP = 1 💎) · .cofre · word soup · .crime · .daily by rank · leveling up (+5 💎)"
+   ]
   },
   "rpg_berburu_casar": {
    "texto1": "PLEASE REST A MOMENT BEFORE CONTINUING HUNTING\n\n⫹⫺ TIME",
@@ -3505,6 +3513,7 @@
    ]
   },
   "rpg_daily": {
+   "texto4": "🎁 Rank bonus",
    "texto1": [
     "YOU'VE ALREADY CLAIMED YOUR GIFT 🎁\nRETURN IN",
     "TO CLAIM AGAIN"
@@ -3515,8 +3524,7 @@
     "🎟️ Premium Reward",
     "🆓 Free Reward",
     "╰━━🎁━🎁━🎁━━⬣\n\n🎟️ 𝗣 𝗥 𝗘 𝗠 𝗜 𝗨 𝗠 ⇢ "
-   ],
-   "texto4": "🎁 Rank bonus"
+   ]
   },
   "rpg_heal": {
    "texto1": "*YOUR HEALTH IS FULL ❤️*\n\nHEALTH:",
@@ -3663,6 +3671,7 @@
    ]
   },
   "rpg_shop": {
+   "texto8": "⚠️ Heads up: you could already level up with .levelup, and this sale drops you below it. Earn the EXP back to level up.",
    "texto1": [
     "┌─「 *PAYMENT NOTE* 」",
     "‣ *Nominal Purchase*",
@@ -3680,8 +3689,7 @@
    ],
    "texto5": "🧪 Potion",
    "texto6": "❎ You don't have enough *mysticcoins* to buy",
-   "texto7": "You're missing",
-   "texto8": "⚠️ Heads up: you could already level up with .levelup, and this sale drops you below it. Earn the EXP back to level up."
+   "texto7": "You're missing"
   },
   "rpg_transfer": {
    "texto1": "*[❗] There are still funds in transfer, please wait a moment.*",
@@ -4986,14 +4994,6 @@
    "texto4": "✅ Buttons enabled. Commands with buttons will be sent as buttons again.",
    "texto5": "✅ Buttons disabled. Commands with buttons will be sent as plain text.",
    "texto6": "❌ Invalid value. Use *.botones on* or *.botones off*."
-  },
-  "owner_limit": {
-   "texto1": "💎 *Limit charging:* ✅ ENABLED",
-   "texto2": "💎 *Limit charging:* ❌ DISABLED",
-   "texto3": "Usage: *.limit on* to enable charging, *.limit off* to disable it. Without an argument it shows the current state.",
-   "texto4": "✅ Limit charging ENABLED. Costly commands (downloads, AI) cost 1 💎 per use. Only owners and real owners are exempt.",
-   "texto5": "✅ Limit charging DISABLED. No command costs 💎.",
-   "texto6": "❌ Invalid value. Use *.limit on* or *.limit off*."
   },
   "owner_probar": {
    "texto1": "🧪 *Baileys2027 tests* (owner only)\n\n*New batch 2 (PR #6/#7/#8):*\n• *.probar voip* — check VoIP (WASM + wrtc)\n• *.probar voip <number>* — real call (30 s, silent) ⚠️\n• *.probar voip colgar* — end the call\n• *.probar store* — in-memory Store\n• *.probar audiosticker* — reply to a video\n• *.probar flujos* — native flows Web/iOS\n• *.probar programado* — scheduled message\n• *.probar moderno* — modern message (question)\n• *.probar tema* — chat themes\n• *.probar edicion* — decrypted edits\n\n*Buttons:*\n• *.probar copy* — copy button (cta_copy)\n• *.probar call* — call button (cta_call)\n• *.probar url* — link button (cta_url)\n• *.probar webview* — webview button\n• *.probar botones* — quick-reply\n• *.probar lista* — list\n• *.probar encuesta* — poll\n• *.probar carrusel* — carousel\n\n*Fakes (fake quotes):*\n• *.probar fakedoc* — document\n• *.probar fakecontacto* — contact\n• *.probar fakeubicacion* — location\n• *.probar fakeimagen* — image\n• *.probar fakevideo* — video\n• *.probar fakeaudio* — audio\n• *.probar fakesticker* — sticker\n• *.probar fakepedido* — order\n• *.probar fakeproducto* — product\n\n*Earlier (PR #5):*\n• *.probar airich* — AIRich message\n• *.probar html* — HTML mini-app\n• *.probar htmldoc* — HTML as document\n• *.probar htmlart* — HTML as artifact\n• *.probar metaai* — Meta AI style quiz\n\nNote: auth stores are a config change, not a command.",

@@ -4,6 +4,14 @@
   "___Criador": "https://github.com/BrunoSobrino"
  },
  "plugins": {
+  "owner_limit": {
+   "texto1": "💎 *Paiement en limites :* ✅ ACTIVÉ",
+   "texto2": "💎 *Paiement en limites :* ❌ DÉSACTIVÉ",
+   "texto3": "Utilisation : *.limit on* pour activer le paiement, *.limit off* pour le désactiver. Sans argument, affiche l’état actuel.",
+   "texto4": "✅ Paiement en limites ACTIVÉ. Les commandes coûteuses (téléchargements, IA) coûtent 1 💎 par utilisation. Seuls les owners et real owners sont exemptés.",
+   "texto5": "✅ Paiement en limites DÉSACTIVÉ. Aucune commande ne coûte de 💎.",
+   "texto6": "❌ Valeur invalide. Utilisez *.limit on* ou *.limit off*."
+  },
   "_antiarab": {
    "texto1": "_*< ANTI-ARABES />*_\n\n*[ ℹ️ ] Dans ce groupe, les numéros qui commencent par +212 ne sont pas autorisés. Tu seras donc expulsé du groupe.*",
    "texto2": "_*< ANTI-ARABES />*_\n\n*[ ℹ️ ] Dans ce groupe, les numéros qui commencent par +265 ne sont pas autorisés. Tu seras donc expulsé du groupe.*",
@@ -3423,6 +3431,7 @@
    ]
   },
   "rpg_balance": {
+   "texto2": "💎 *Comment gagner des diamants :* .buy (350 XP = 1 💎) · .cofre · mots mêlés · .crime · .daily selon ton rang · monter de niveau (+5 💎)",
    "texto1": [
     "┌───⊷ 𝐒𝐎𝐋𝐃𝐄 ⊶",
     "▢ *𝙽𝚘𝚖:* ",
@@ -3435,8 +3444,7 @@
     "▢ *𝙱𝚊𝚗𝚚𝚞𝚎:*",
     "▢ *𝙴𝚡𝚙𝚎𝚛𝚒𝚎𝚗𝚌𝚎:*",
     "*𝙼𝚢𝚜𝚝𝚒𝚌𝙲𝚘𝚒𝚗𝚜 = monnaie de la boutique · 💎 = monnaie d’utilisation des commandes · 𝙴𝚇𝙿 = progression et rang.*"
-   ],
-   "texto2": "💎 *Comment gagner des diamants :* .buy (350 XP = 1 💎) · .cofre · mots mêlés · .crime · .daily selon ton rang · monter de niveau (+5 💎)"
+   ]
   },
   "rpg_berburu_casar": {
    "texto1": "𝚁𝙴𝙿𝙾𝚂𝙴-𝚃𝙾𝙸 𝚄𝙽 𝙼𝙾𝙼𝙴𝙽𝚃 𝙰𝚅𝙰𝙽𝚃 𝙳𝙴 𝙲𝙾𝙽𝚃𝙸𝙽𝚄𝙴𝚁 𝙰 𝙲𝙷𝙰𝚂𝚂𝙴𝚁\n\n⫹⫺ 𝚃𝙴𝙼𝙿𝚂",
@@ -3519,6 +3527,7 @@
    ]
   },
   "rpg_daily": {
+   "texto4": "🎁 Bonus de rang",
    "texto1": [
     "𝙏𝙐 𝘼𝙎 𝘿𝙀𝙅𝘼 𝙍𝙀𝘾𝙇𝘼𝙈𝙀 𝙏𝙊𝙉 𝘾𝘼𝘿𝙀𝘼𝙐 🎁\n𝙍𝙀𝙑𝙄𝙀𝙉𝙎 𝘿𝘼𝙉𝙎",
     "𝙋𝙊𝙐𝙍 𝙇𝙀 𝙍𝙀𝘾𝙇𝘼𝙈𝙀𝙍 𝘼 𝙉𝙊𝙐𝙑𝙀𝘼𝙐"
@@ -3529,8 +3538,7 @@
     "🎟️ Récompense Premium",
     "🆓 Récompense gratuite",
     "╰━━🎁━🎁━🎁━━⬣\n\n🎟️ 𝗣 𝗥 𝗘 𝗠 𝗜 𝗨 𝗠 ⇢ "
-   ],
-   "texto4": "🎁 Bonus de rang"
+   ]
   },
   "rpg_heal": {
    "texto1": "*𝚃𝙰 𝚂𝙰𝙽𝚃𝙴 𝙴𝚂𝚃 𝙿𝙻𝙴𝙸𝙽𝙴 ❤️*\n\nSANTÉ :",
@@ -3677,6 +3685,7 @@
    ]
   },
   "rpg_shop": {
+   "texto8": "⚠️ Attention : tu pouvais déjà monter de niveau avec .levelup, et cette vente te fait passer en dessous. Regagne de l'EXP pour monter.",
    "texto1": [
     "┌─「 *NOTE DE PAIEMENT* 」",
     "‣ *Achat nominal*",
@@ -3694,8 +3703,7 @@
    ],
    "texto5": "🧪 Potion",
    "texto6": "❎ Tu n'as pas assez de *mysticcoins* pour acheter",
-   "texto7": "Il te manque",
-   "texto8": "⚠️ Attention : tu pouvais déjà monter de niveau avec .levelup, et cette vente te fait passer en dessous. Regagne de l'EXP pour monter."
+   "texto7": "Il te manque"
   },
   "rpg_transfer": {
    "texto1": "*[❗] Il y a encore des fonds en cours de transfert, attends un moment.*",
@@ -4986,14 +4994,6 @@
    "texto4": "✅ Boutons activés. Les commandes avec boutons seront de nouveau envoyées comme des boutons.",
    "texto5": "✅ Boutons désactivés. Les commandes avec boutons seront envoyées en texte brut.",
    "texto6": "❌ Valeur invalide. Utilisez *.botones on* ou *.botones off*."
-  },
-  "owner_limit": {
-   "texto1": "💎 *Paiement en limites :* ✅ ACTIVÉ",
-   "texto2": "💎 *Paiement en limites :* ❌ DÉSACTIVÉ",
-   "texto3": "Utilisation : *.limit on* pour activer le paiement, *.limit off* pour le désactiver. Sans argument, affiche l’état actuel.",
-   "texto4": "✅ Paiement en limites ACTIVÉ. Les commandes coûteuses (téléchargements, IA) coûtent 1 💎 par utilisation. Seuls les owners et real owners sont exemptés.",
-   "texto5": "✅ Paiement en limites DÉSACTIVÉ. Aucune commande ne coûte de 💎.",
-   "texto6": "❌ Valeur invalide. Utilisez *.limit on* ou *.limit off*."
   },
   "owner_probar": {
    "texto1": "🧪 *Tests Baileys2027* (owner seulement)\n\n*Nouveau lot 2 (PR #6/#7/#8) :*\n• *.probar voip* — vérifie VoIP (WASM + wrtc)\n• *.probar voip <numéro>* — vrai appel (30 s, silencieux) ⚠️\n• *.probar voip colgar* — termine l'appel\n• *.probar store* — Store en mémoire\n• *.probar audiosticker* — répondez à une vidéo\n• *.probar flujos* — flux natifs Web/iOS\n• *.probar programado* — message programmé\n• *.probar moderno* — message moderne (question)\n• *.probar tema* — thèmes de chat\n• *.probar edicion* — modifications déchiffrées\n\n*Boutons :*\n• *.probar copy* — bouton copier (cta_copy)\n• *.probar call* — bouton appel (cta_call)\n• *.probar url* — bouton lien (cta_url)\n• *.probar webview* — bouton webview\n• *.probar botones* — quick-reply\n• *.probar lista* — liste\n• *.probar encuesta* — sondage (poll)\n• *.probar carrusel* — carrousel\n\n*Fakes (fausses citations) :*\n• *.probar fakedoc* — document\n• *.probar fakecontacto* — contact\n• *.probar fakeubicacion* — lieu\n• *.probar fakeimagen* — image\n• *.probar fakevideo* — vidéo\n• *.probar fakeaudio* — audio\n• *.probar fakesticker* — sticker\n• *.probar fakepedido* — commande\n• *.probar fakeproducto* — produit\n\n*Avant (PR #5) :*\n• *.probar airich* — message AIRich\n• *.probar html* — mini-app HTML\n• *.probar htmldoc* — HTML en document\n• *.probar htmlart* — HTML en artefact\n• *.probar metaai* — quiz style Meta AI\n\nNote : les auth stores sont un changement de configuration, pas une commande.",
