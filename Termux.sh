@@ -34,7 +34,16 @@ NDK_VER="r29"
 NDK_URL="https://github.com/lzhiyong/termux-ndk/releases/download/android-ndk/android-ndk-${NDK_VER}-aarch64.tar.xz"
 NDK_DIR="$HOME/android-ndk"
 MIN_NODE_MAJOR=20
-LOG="/tmp/mystic-install.log"
+# En Termux /tmp NO se puede escribir (Termux usa $PREFIX/tmp). Elegimos un
+# directorio temporal que sí se pueda escribir: $TMPDIR si existe y es
+# escribible; si no, $HOME (en Termux siempre se puede escribir).
+MYSTIC_TMP="${TMPDIR:-}"
+if [ -n "$MYSTIC_TMP" ] && [ -d "$MYSTIC_TMP" ] && [ -w "$MYSTIC_TMP" ]; then
+  MYSTIC_TMP="${MYSTIC_TMP%/}"
+else
+  MYSTIC_TMP="$HOME"
+fi
+LOG="$MYSTIC_TMP/mystic-install.log"
 : > "$LOG" 2>/dev/null || true
 
 C_RESET='\e[0m'; C_CYAN='\e[1;36m'; C_GREEN='\e[1;32m'
@@ -108,8 +117,8 @@ run_with_spinner() {
   return $rc
 }
 audio_test() {
-  (ffmpeg -y -v error -f lavfi -i "sine=frequency=880:duration=0.35" /tmp/mystic-beep.wav 2>/dev/null \
-    && timeout 6 ffplay -nodisp -autoexit -v error /tmp/mystic-beep.wav 2>/dev/null; rm -f /tmp/mystic-beep.wav) >/dev/null 2>&1 &
+  (ffmpeg -y -v error -f lavfi -i "sine=frequency=880:duration=0.35" "$MYSTIC_TMP/mystic-beep.wav" 2>/dev/null \
+    && timeout 6 ffplay -nodisp -autoexit -v error "$MYSTIC_TMP/mystic-beep.wav" 2>/dev/null; rm -f "$MYSTIC_TMP/mystic-beep.wav") >/dev/null 2>&1 &
 }
 
 banner
@@ -242,7 +251,7 @@ force_github_pkg() {
     if eval "$verify_fn"; then ok "$name instalado por npm desde GitHub"; return 0; fi
   fi
   warn "npm no pudo con $name. Plan B: clonar, compilar e instalar local."
-  local build_dir="/tmp/${name}-build"
+  local build_dir="$MYSTIC_TMP/${name}-build"
   rm -rf "$build_dir"
   git clone --depth 1 "https://github.com/${repo#github:}.git" "$build_dir" >>"$LOG" 2>&1 \
     || { err "No se pudo clonar $repo"; return 1; }
