@@ -3430,7 +3430,11 @@
     "└──────────────",
     "*𝙽𝙾𝚃𝙰:*",
     "*𝙿𝚞𝚎𝚍𝚎𝚜 𝚌𝚘𝚖𝚙𝚛𝚊𝚛 𝚍𝚒𝚊𝚖𝚊𝚗𝚝𝚎𝚜 💎 𝚞𝚜𝚊𝚗𝚍𝚘 𝚕𝚘𝚜 𝚌𝚘𝚖𝚊𝚗𝚍𝚘𝚜*",
-    "<cantidad>*"
+    "<cantidad>*",
+    "▢ *𝙼𝚢𝚜𝚝𝚒𝚌𝙲𝚘𝚒𝚗𝚜:*",
+    "▢ *𝙱𝚊𝚗𝚌𝚘:*",
+    "▢ *𝙴𝚡𝚙𝚎𝚛𝚒𝚎𝚗𝚌𝚒𝚊:*",
+    "*𝙼𝚢𝚜𝚝𝚒𝚌𝙲𝚘𝚒𝚗𝚜 = moneda de la tienda · 💎 = moneda de uso de comandos · 𝙴𝚇𝙿 = progresión y rango.*"
    ]
   },
   "rpg_berburu_casar": {
@@ -3585,7 +3589,8 @@
     "*◉ Nivel anterior:*",
     "*◉ Nuevo nivel:*",
     "*◉ Rango actual:*",
-    "*—◉ Continúa explorando y realizando misiones para alcanzar nuevas alturas en el Gremio de Aventureros. Sigue interactuando con el Bot!.*"
+    "*—◉ Continúa explorando y realizando misiones para alcanzar nuevas alturas en el Gremio de Aventureros. Sigue interactuando con el Bot!.*",
+    "*🎁 𝚁𝚎𝚌𝚘𝚖𝚙𝚎𝚗𝚜𝚊 𝚙𝚘𝚛 𝚜𝚞𝚋𝚒𝚛 𝚍𝚎 𝚗𝚒𝚟𝚎𝚕:*"
    ]
   },
   "rpg_minar_mysticcoins": {
@@ -3642,7 +3647,15 @@
     "años",
     "𝚄𝚂𝙾𝚂",
     "Si",
-    "No"
+    "No",
+    "*𝙽𝙸𝚅𝙴𝙻:*",
+    "*𝙴𝚇𝙿:*",
+    "*𝚁𝙰𝙽𝙶𝙾:*",
+    "*𝙼𝚈𝚂𝚃𝙸𝙲𝙲𝙾𝙸𝙽𝚂:*",
+    "*𝙱𝙰𝙽𝙲𝙾:*",
+    "*𝚂𝙰𝙻𝚄𝙳:*",
+    "*𝙿𝙾𝙲𝙸𝙾𝙽𝙴𝚂:*",
+    "faltan"
    ]
   },
   "rpg_rob": {
@@ -3669,7 +3682,17 @@
     "└──────────────"
    ],
    "texto2": "❎ Lo siento, no tienes suficientes *XP* para comprar",
-   "texto3": "Diamantes💎"
+   "texto3": "Diamantes💎",
+   "texto4": [
+    "┌─「 *TIENDA* 」",
+    "▢ *Poción 🧪*",
+    "▢ *Diamante 💎*",
+    "└──────────────",
+    "Usa: .buy potion <cantidad> · .buy <cantidad> · .buy limit <cantidad> · .buyall"
+   ],
+   "texto5": "🧪 Poción",
+   "texto6": "❎ No tienes suficientes *mysticcoins* para comprar",
+   "texto7": "Te faltan"
   },
   "rpg_transfer": {
    "texto1": "*[❗] Aun hay fondos en transferencia, aguarda un momento.*",
@@ -3941,7 +3964,7 @@
    "texto35": "Mítico I",
    "texto36": "Gloria Mítica",
    "texto37": "Esmeralda V",
-   "texto38": "Esmeralda VI",
+   "texto38": "Esmeralda IV",
    "texto39": "Esmeralda III",
    "texto40": "Esmeralda II",
    "texto41": "Esmeralda I",
@@ -4966,6 +4989,32 @@
    "texto2": "⚠️ Esta función no está disponible en el Baileys instalado. Actualiza con pull + `rm -rf node_modules/baileys && npm install` + reinicio.",
    "texto3": "❌ Sub-comando no válido. Usa *.probar* para ver la lista.",
    "texto4": "✅ Prueba enviada:"
+  },
+  "rpg_bank": {
+   "texto1": [
+    "┌─「 *BANCO* 」",
+    "▢ *En mano:*",
+    "▢ *Guardado:*",
+    "└──────────────"
+   ],
+   "texto2": "✅ Depositaste",
+   "texto3": "✅ Retiraste",
+   "texto4": "❎ No tienes suficientes mysticcoins en mano. Tienes",
+   "texto5": "❎ No tienes suficientes mysticcoins guardados. Tienes",
+   "texto6": "Usa: .depositar <cantidad|all> · .retirar <cantidad|all> · .banco"
+  },
+  "rpg_inventory": {
+   "texto1": [
+    "┌─「 *INVENTARIO* 」",
+    "🐾 *Animales:*",
+    "🎒 *Ítems:*",
+    "└──────────────"
+   ],
+   "texto2": "No tienes nada en el inventario. Usa .cazar, .aventura o .minar2 para conseguir ítems.",
+   "texto3": "✅ Vendiste",
+   "texto4": "❎ No tienes ese ítem o la cantidad que pides. Tienes",
+   "texto5": "Ese ítem no se puede vender: las mascotas no se venden.",
+   "texto6": "🛒 *Precios de venta* — usa .vender <ítem> [cantidad]:"
   }
  },
  "handler": {
