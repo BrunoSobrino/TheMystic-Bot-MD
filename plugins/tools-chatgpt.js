@@ -31,5 +31,7 @@ let handler = async (m, { conn, args, usedPrefix, command, text }) => {
 
 handler.help = ['openai <texto>'];
 handler.tags = ['ai'];
+// Fase 3: con el interruptor global activado (.limit on), cada uso cuesta 1 💎.
+handler.limit = 1;
 handler.command = /^(openai|chatgpt|ia|mystic|mysticbot)$/i;
 export default handler;
