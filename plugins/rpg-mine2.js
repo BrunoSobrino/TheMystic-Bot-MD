@@ -1,3 +1,5 @@
+import fs from 'fs';
+
 let handler = async (m, {conn, isPrems}) => {
   const datas = global
   const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
@@ -20,13 +22,17 @@ let handler = async (m, {conn, isPrems}) => {
   const time = user.lastcoins + 600000; // 10 min
   if (new Date - user.lastcoins < 600000) return await conn.reply(m.chat, `${tradutor.texto2[0]} ${msToTime(time - new Date())} ${tradutor.texto2[1]}  ${global.rpgshopp.emoticon('money')}⛏️*`, m);
   user.money += premium ? moneypremium : money;
+  // Mostrar lo que realmente se acredita: antes el texto mostraba el
+  // rollo normal (`money`) aunque a premium se le acreditara
+  // `moneypremium`.
+  const moneyShown = premium ? moneypremium : money;
   let texto = '';
   for (const reward of Object.keys(recompensas)) {
     if (!(reward in user)) continue;
     user[reward] += recompensas[reward];
     texto += `+${recompensas[reward]} ${global.rpgshop.emoticon(reward)}\n`;
   }
-  const text = `*${premium ? tradutor.texto3[0] : tradutor.texto3[1]}*\n*${minar} ${money} ${global.rpgshop.emoticon('money')}*\n\n${tradutor.texto3[2]}\n${texto}\n\n${tradutor.texto3[3]} ${premium ? '✅' : '❌'}\n${wm}`;
+  const text = `*${premium ? tradutor.texto3[0] : tradutor.texto3[1]}*\n*${minar} ${moneyShown} ${global.rpgshop.emoticon('money')}*\n\n${tradutor.texto3[2]}\n${texto}\n\n${tradutor.texto3[3]} ${premium ? '✅' : '❌'}\n${wm}`;
   await conn.sendFile(m.chat, pp, 'mystic.jpg', text, m);
   user.lastcoins = new Date * 1;
 };

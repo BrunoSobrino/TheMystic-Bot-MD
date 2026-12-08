@@ -1,4 +1,5 @@
 import fetch from 'node-fetch';
+import fs from 'fs';
 
 
 const cooldown = 1500000; // 25 minutos
@@ -375,7 +376,9 @@ function reward(user = {}) {
       pet: [0, 1, 0, 0, 0],
       phonix: [0, 1, 0, 0, 0],
       rhinoceros: [0, 1, 0, 0, 0],
-      robo: [0, 1, 0, 0, 0],
+      // (La recompensa `robo` se eliminó: no existe como campo de
+      // usuario, así que el guarda `in user` la silenciaba siempre y
+      // nunca se aplicaba. Código muerto.)
       wolf: [0, 1, 0, 0, 0],
       iron: [0, 0, 0, 1, 0, 0],
       gold: [0, 0, 0, 0, 0, 1, 0],
@@ -386,8 +389,11 @@ function reward(user = {}) {
       ),
     },
     lost: {
-      health: 101 - user.cat * 4,
-      armordurability: (15 - user.armor) * 7,
+      // Las pérdidas nunca son negativas: con `cat > 25` la salud o
+      // con `armor > 15` la durabilidad salían negativas y el `user[x]
+      // -= total` del handler las REGENERABA en vez de gastarlas.
+      health: Math.max(0, 101 - user.cat * 4),
+      armordurability: Math.max(0, (15 - user.armor) * 7),
     },
   };
   return rewards;

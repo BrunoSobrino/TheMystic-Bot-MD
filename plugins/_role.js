@@ -49,7 +49,7 @@ handler.before = function (m) {
       : ((user.level >= 170) && (user.level <= 185)) ? tradutor.texto40
       : ((user.level >= 185) && (user.level <= 200)) ? tradutor.texto41
       : ((user.level >= 200) && (user.level <= 400)) ? tradutor.texto42
-      : ((user.level >= 405) && (user.level <= 700)) ? tradutor.texto43
+      : ((user.level >= 400) && (user.level <= 700)) ? tradutor.texto43
       : ((user.level >= 700) && (user.level <= 1000)) ? tradutor.texto44
       : tradutor.texto45
 

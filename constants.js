@@ -366,6 +366,10 @@ export const dick = {
           ramuanrubahlast: 0,
           ramuanserigalalast: 0,
           registered: false,
+          // Marcador persistente: el usuario ya se registró alguna vez.
+          // `unreg` NO lo reinicia: el bono de registro (10k money/EXP)
+          // solo se otorga la primera vez, nunca al re-registrarse.
+          everRegistered: false,
           reglast: 0,
           regTime: -1,
           rendang: 0,

@@ -1,6 +1,7 @@
 //CÓDIGO CREADO POR elrebelde21 : https://github.com/elrebelde21
 
 import { canonicalUserJid } from '../src/libraries/lid.js';
+import fs from 'fs';
 
 let crime = 500
 let diamante = 10
@@ -44,9 +45,9 @@ const handler = async (m, { conn, usedPrefix, command, groupMetadata, participan
     const me = global.db.data.users[m.sender]
     me.crime = new Date * 1;
     if (media === 'text') { me.exp = (me.exp || 0) + exp; return m.reply(`《💰》${pickRandom(global.robar)} ${exp} XP`) }
-    if (media === 'text2') { me.exp = (me.exp || 0) - crime; return m.reply(`《🚓》${pickRandom(global.robmal)} ${exp} XP`) }
+    if (media === 'text2') { me.exp = (me.exp || 0) - crime; return m.reply(`《🚓》${pickRandom(global.robmal)} ${crime} XP`) }
     if (media === 'text3') { me.limit = (me.limit || 0) + diamond; me.money = (me.money || 0) + money; return m.reply(`《💰》*${pickRandom(global.robar)}*\n\n${diamond} ${tradutor.texto2[0]}\n${money} ${tradutor.texto2[1]}`) }
-    if (media === 'text4') { me.limit = (me.limit || 0) - diamante; me.money = (me.money || 0) - crime; return m.reply(`《🚓》${pickRandom(global.robmal)}\n\n${diamond} ${tradutor.texto2[0]}\n${money} ${tradutor.texto2[1]}`) }
+    if (media === 'text4') { me.limit = (me.limit || 0) - diamante; me.money = (me.money || 0) - crime; return m.reply(`《🚓》${pickRandom(global.robmal)}\n\n${diamante} ${tradutor.texto2[0]}\n${crime} ${tradutor.texto2[1]}`) }
     if (media === 'text5') { me.exp = (me.exp || 0) + exp; if (users) users.exp = (users.exp || 0) - crime; return conn.reply(m.chat, `${tradutor.texto3[0]} @${randow.split`@`[0]} ${tradutor.texto3[1]} ${exp} XP`, m, { contextInfo: { mentionedJid: [randow] } }) }
   } catch (e) {
     console.log(e)
