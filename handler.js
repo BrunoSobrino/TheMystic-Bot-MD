@@ -86,8 +86,12 @@ export async function handler(chatUpdate) {
     return;
   }
   if (global.db.data == null) await global.loadDatabase();
-  
+
   /* ------------------------------------------------*/
+  // senderJid se declara aquí (ámbito de función) porque también se usa
+  // en el bloque finally (XP); si se declarara con const dentro del try,
+  // el finally no lo vería (ReferenceError). Se asigna tras smsg().
+  let senderJid;
   try {
     m = smsg(this, m) || m;
     if (!m) {
@@ -103,7 +107,7 @@ export async function handler(chatUpdate) {
     // (senderJid) para el registro del usuario en toda esta
     // ejecución, en vez de llamar a m.sender en cada punto.
     try { learnLidMappingFromMessage(this, m); } catch {}
-    const senderJid = canonicalUserJid(this, m.sender) || m.sender;
+    senderJid = canonicalUserJid(this, m.sender) || m.sender;
     global.mconn = m
     mconn = m
     m.exp = 0;
