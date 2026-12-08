@@ -123,6 +123,8 @@ let handler = async (m, { conn, command, args }) => {
 handler.command = ['dalle', 'dall-e']
 handler.help = ['dalle', 'dall-e'];
 handler.tags = ['ai'];
+// Fase 3: con el interruptor global activado (.limit on), cada uso cuesta 1 💎.
+handler.limit = 1;
 export default handler
 
 const imagen = {
