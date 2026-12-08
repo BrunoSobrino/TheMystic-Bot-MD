@@ -1,6 +1,6 @@
 import { jidNormalizedUser, areJidsSameUser } from "baileys";
 import { smsg } from './src/libraries/simple.js';
-import { canonicalUserJid, phoneOf, sameUserJid, learnLidMappingFromMessage } from './src/libraries/lid.js';
+import { canonicalUserJid, phoneOf, sameUserJid, learnLidMappingFromMessage, ensureLidMapping, lidMap } from './src/libraries/lid.js';
 import { canLevelUp, findLevel } from './src/libraries/levelling.js';
 import { format } from 'util';
 import { expMessageMultiplier, bumpMissionCounter } from './src/libraries/guild.js';
@@ -112,6 +112,13 @@ export async function handler(chatUpdate) {
     // (senderJid) para el registro del usuario en toda esta
     // ejecución, en vez de llamar a m.sender en cada punto.
     try { learnLidMappingFromMessage(this, m); } catch {}
+    // LID opaco sin mapeo: buscar el teléfono en el servidor (USYNC,
+    // fire-and-forget) y persistirlo. En privado los mensajes no traen
+    // LID + teléfono juntos, así que el mapeo nunca se aprendía solo y
+    // `canonicalUserJid` resolvía a una clave distinta por mensaje
+    // (registro partido: `.work` acreditaba al teléfono y `.levelup`
+    // leía un registro vacío bajo el LID).
+    try { ensureLidMapping(this, m.sender); } catch {}
     senderJid = canonicalUserJid(this, m.sender) || m.sender;
     global.mconn = m
     mconn = m
@@ -140,8 +147,14 @@ export async function handler(chatUpdate) {
       const senderForms = [rawSender, m.sender, senderJid].filter(Boolean);
       // Cualquier otra clave de la DB que sea el mismo usuario (otra forma
       // del JID) se fusiona en la entrada de m.sender y se borra.
+      // Además de `sameUserJid` (dígitos), fusionar por el mapeo LID ->
+      // teléfono persistido: un LID opaco nunca iguala a su teléfono por
+      // dígitos, así que sin esto el registro vacío bajo el LID nunca se
+      // fusionaba en el real (que está bajo el teléfono).
+      const map = lidMap();
       const dupKeys = Object.keys(usersDb).filter((k) =>
-        k !== senderJid && senderForms.some((s) => sameUserJid(k, s)));
+        k !== senderJid && (senderForms.some((s) => sameUserJid(k, s)) ||
+          map[k] === senderJid || map[senderJid] === k));
       if (dupKeys.length) {
         if (typeof usersDb[senderJid] !== 'object' || usersDb[senderJid] === null) usersDb[senderJid] = {};
         const target = usersDb[senderJid];
