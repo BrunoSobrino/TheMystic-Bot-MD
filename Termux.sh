@@ -1,0 +1,235 @@
+#!/bin/bash
+# ─────────────────────────────────────────────────────────────────
+#  Mystic Termux Installer — TheMystic-Bot-MD
+#  100% AUTOMÁTICO. Sin preguntas, sin s/n, sin y/n.
+#  El usuario solo pega UNA línea en Termux y el bot arranca solo.
+#
+#  Uso (una sola línea):
+#    curl -fsSL <URL-del-script> | bash
+#
+#  Lo que hace solo:
+#    Termux + Node 20+ + herramientas + NDK + clona el bot +
+#    npm install con verificación y reintento forzado de Baileys
+#    (GitHub) y aptoide + arranca el bot (npm start).
+#
+#  Requisitos: Termux (F-Droid), Android 7+, ~2 GB libres.
+#  Nota: termux-setup-storage muestra UN diálogo del sistema para
+#  permitir el almacenamiento (se toca una vez en pantalla, no es
+#  una pregunta en la terminal). Todo lo demás es automático.
+# ─────────────────────────────────────────────────────────────────
+
+set -u
+export DEBIAN_FRONTEND=noninteractive
+# Nada en este script lee del teclado: todo es -y / --force / automático.
+# (Importante al correr con `curl ... | bash`, donde stdin es el script.)
+
+BOT_DIR="$HOME/mystic"
+BOT_REPO="https://github.com/BrunoSobrino/TheMystic-Bot-MD.git"
+BAILEYS_REPO="github:BrunoSobrino/Baileys2027"
+APTOIDE_REPO="github:DIEGO-OFC/dv-aptoide-scraper"
+NDK_VER="r29"
+NDK_URL="https://github.com/lzhiyong/termux-ndk/releases/download/android-ndk/android-ndk-${NDK_VER}-aarch64.tar.xz"
+NDK_DIR="$HOME/android-ndk"
+MIN_NODE_MAJOR=20
+
+C_RESET='\e[0m'; C_CYAN='\e[1;36m'; C_GREEN='\e[1;32m'
+C_YELLOW='\e[1;33m'; C_RED='\e[1;31m'; C_MAG='\e[1;35m'
+
+banner() { echo -e "${C_CYAN}┌────────────────────────────────┐${C_RESET}"; echo -e "${C_CYAN}│ ${C_GREEN}🔮 Mystic Termux Installer ${C_CYAN}│${C_RESET}"; echo -e "${C_CYAN}│ ${C_YELLOW}100% automático, sin preguntas${C_CYAN} │${C_RESET}"; echo -e "${C_CYAN}└────────────────────────────────┘${C_RESET}"; }
+step()   { echo -e "\n${C_GREEN}▶ $1${C_RESET}"; }
+warn()   { echo -e "${C_YELLOW}⚠️  $1${C_RESET}"; }
+err()    { echo -e "${C_RED}❌ $1${C_RESET}"; }
+ok()     { echo -e "${C_GREEN}✅ $1${C_RESET}"; }
+info()   { echo -e "${C_CYAN}   $1${C_RESET}"; }
+
+banner
+step "Comprobando Termux"
+if [ ! -d "$PREFIX/bin" ]; then
+  err "Esto no parece Termux. Instala Termux desde F-Droid y vuelve a correr el script."
+  exit 1
+fi
+ARCH="$(uname -m)"
+[ "$ARCH" = "aarch64" ] || warn "Arquitectura: $ARCH (el NDK de este script es aarch64; sin él, el bot arranca igual pero sin VoIP)."
+FREE_KB="$(df -k "$HOME" 2>/dev/null | awk 'NR==2 {print $4}')"
+if [ -n "$FREE_KB" ] && [ "$FREE_KB" -lt 1500000 ]; then
+  warn "Poco espacio libre (~$((FREE_KB/1024)) MB). Se recomienda 2 GB libres."
+fi
+
+step "Permisos y repositorios (todo automático)"
+# termux-setup-storage abre el diálogo del sistema (un toque en pantalla).
+# No bloquea la terminal: el script sigue solo.
+termux-setup-storage 2>/dev/null || true
+sleep 2
+termux-wake-lock 2>/dev/null || true
+pkg update -y || { err "pkg update falló. Revisa tu conexión y vuelve a correr el script."; exit 1; }
+pkg install -y tur-repo x11-repo 2>/dev/null || true
+pkg update -y || true
+# Actualizar todo sin preguntar; si falla, no bloquea la instalación.
+pkg upgrade -y 2>/dev/null || true
+
+step "Instalando herramientas (git, node, python, compilador, ffmpeg...)"
+pkg install -y git nodejs-lts python nano clang make ffmpeg pkg-config \
+  libxml2 libxslt rust imagemagick binutils wget build-essential \
+  libvips python-pip glib openjdk-21 file libsqlite sqlite tar unzip \
+  || warn "Algún paquete del sistema falló; seguimos con lo que haya."
+
+step "Comprobando Node.js (mínimo v${MIN_NODE_MAJOR}, lo exige Baileys2027)"
+if ! command -v node >/dev/null 2>&1; then
+  err "Node no quedó instalado. No se puede seguir."
+  exit 1
+fi
+NODE_VER="$(node --version | tr -d 'v')"
+NODE_MAJOR="${NODE_VER%%.*}"
+info "Node: v$NODE_VER"
+if [ "$NODE_MAJOR" -lt "$MIN_NODE_MAJOR" ]; then
+  err "Node v$NODE_VER es viejo para Baileys2027 (pide >= ${MIN_NODE_MAJOR}). Actualiza Termux y vuelve a correr el script."
+  exit 1
+fi
+ok "Node OK"
+
+step "Preparando Android NDK ${NDK_VER} (para compilar módulos nativos)"
+export ANDROID_NDK_HOME="${NDK_DIR}/android-ndk-${NDK_VER}"
+export PATH="$ANDROID_NDK_HOME:$PATH"
+if [ -d "$ANDROID_NDK_HOME" ]; then
+  ok "NDK ya estaba en $ANDROID_NDK_HOME"
+else
+  mkdir -p "$NDK_DIR"
+  info "Descargando NDK ${NDK_VER} (puede tardar)..."
+  if wget -q --show-progress -O "$HOME/android-ndk.tar.xz" "$NDK_URL" 2>/dev/null || wget -O "$HOME/android-ndk.tar.xz" "$NDK_URL"; then
+    tar -xf "$HOME/android-ndk.tar.xz" -C "$NDK_DIR" \
+      && rm -f "$HOME/android-ndk.tar.xz" \
+      && ok "NDK ${NDK_VER} listo" \
+      || warn "No se pudo descomprimir el NDK. El bot arranca sin VoIP; el resto sigue."
+  else
+    warn "No se pudo descargar el NDK. El bot arranca sin VoIP; el resto sigue."
+  fi
+fi
+grep -q "ANDROID_NDK_HOME" "$HOME/.bashrc" 2>/dev/null || {
+  echo "export ANDROID_NDK_HOME=$ANDROID_NDK_HOME" >> "$HOME/.bashrc"
+  echo "export PATH=\$ANDROID_NDK_HOME:\$PATH" >> "$HOME/.bashrc"
+}
+
+step "Descargando TheMystic-Bot-MD"
+if [ -d "$BOT_DIR/.git" ]; then
+  info "Ya existe ~/mystic, actualizando..."
+  (cd "$BOT_DIR" && git pull --ff-only 2>/dev/null) || true
+else
+  rm -rf "$BOT_DIR"
+  git clone "$BOT_REPO" "$BOT_DIR" || { err "No se pudo clonar el bot. Revisa tu conexión."; exit 1; }
+fi
+cd "$BOT_DIR" || exit 1
+ok "Bot en $BOT_DIR"
+
+step "Instalando dependencias con npm (puede tardar varios minutos)"
+npm install --no-audit --no-fund 2>&1 | tail -5
+if [ "${PIPESTATUS[0]}" -ne 0 ]; then
+  warn "npm install falló por la vía normal. Reintentando con --force..."
+  npm install --force --no-audit --no-fund 2>&1 | tail -5
+  [ "${PIPESTATUS[0]}" -ne 0 ] && warn "npm install --force también falló. El verificador de abajo repara paquete por paquete."
+fi
+
+# ── Verificar y forzar dependencias de GitHub ────────────────────
+verify_pkg() {
+  local name="$1" want_major="$2"
+  local pkg="$BOT_DIR/node_modules/$name/package.json"
+  [ -f "$pkg" ] || return 1
+  if [ -n "$want_major" ]; then
+    local ver
+    ver="$(node -p "require('$pkg').version" 2>/dev/null || echo "")"
+    case "$ver" in "$want_major".*) ;; *) return 1;; esac
+  fi
+  return 0
+}
+verify_baileys() {
+  verify_pkg "baileys" "7" || return 1
+  [ -f "$BOT_DIR/node_modules/baileys/lib/index.js" ] || return 1
+  return 0
+}
+# Fuerza un paquete de GitHub: 1) npm install <repo> --force;
+# 2) si sigue mal, clonar + compilar + instalar desde copia local.
+force_github_pkg() {
+  local name="$1" repo="$2" verify_fn="$3"
+  step "Forzando $name desde $repo"
+  rm -rf "$BOT_DIR/node_modules/$name"
+  if (cd "$BOT_DIR" && npm install "$repo" --force --no-audit --no-fund 2>&1 | tail -3); then
+    if eval "$verify_fn"; then ok "$name instalado por npm desde GitHub"; return 0; fi
+  fi
+  warn "npm no pudo con $name. Plan B: clonar, compilar e instalar local."
+  local build_dir="/tmp/${name}-build"
+  rm -rf "$build_dir"
+  git clone --depth 1 "https://github.com/${repo#github:}.git" "$build_dir" \
+    || { err "No se pudo clonar $repo"; return 1; }
+  (cd "$build_dir" && npm install --force --no-audit --no-fund >/dev/null 2>&1 && npm run build >/dev/null 2>&1) || true
+  if (cd "$BOT_DIR" && npm install "$build_dir" --force --no-audit --no-fund 2>&1 | tail -3); then
+    if eval "$verify_fn"; then ok "$name instalado desde copia local compilada"; return 0; fi
+  fi
+  err "$name SIGUE sin instalarse bien. Revisa el log de arriba."
+  return 1
+}
+
+step "Verificando dependencias de GitHub (Baileys2027, aptoide)"
+BAILEYS_OK=1; APTOIDE_OK=1
+if verify_baileys; then
+  ok "Baileys2027 OK ($(node -p "require('$BOT_DIR/node_modules/baileys/package.json').version" 2>/dev/null), con lib/ compilado)"
+else
+  warn "Baileys NO está bien instalado (falta, es el de npm, o sin compilar)."
+  force_github_pkg "baileys" "$BAILEYS_REPO" verify_baileys || BAILEYS_OK=0
+fi
+if verify_pkg "aptoide-scraper" "1" && [ -f "$BOT_DIR/node_modules/aptoide-scraper/app.js" ]; then
+  ok "aptoide-scraper OK"
+else
+  warn "aptoide-scraper NO está bien instalado."
+  force_github_pkg "aptoide-scraper" "$APTOIDE_REPO" "verify_pkg aptoide-scraper 1" || APTOIDE_OK=0
+fi
+
+step "Verificación final"
+CRITICAL="axios @distube/ytdl-core cheerio lowdb qrcode ws"
+MISSING=""
+for p in $CRITICAL; do
+  [ -f "$BOT_DIR/node_modules/$p/package.json" ] || MISSING="$MISSING $p"
+done
+if [ -n "$MISSING" ]; then
+  warn "Faltan paquetes:$MISSING — reinstalando..."
+  (cd "$BOT_DIR" && npm install --force --no-audit --no-fund 2>&1 | tail -3)
+fi
+for opt in "@roamhq/wrtc" "puppeteer"; do
+  [ -d "$BOT_DIR/node_modules/$opt" ] || warn "Opcional no instalado: $opt (el bot arranca sin él; VoIP/navegador no estarán)."
+done
+[ -f "$BOT_DIR/index.js" ] || { err "No está index.js en ~/mystic. Algo salió mal."; exit 1; }
+if verify_baileys; then
+  node -e "const b=require('./node_modules/baileys/package.json'); console.log('Baileys', b.version, 'OK')" 2>/dev/null \
+    && ok "Baileys carga correctamente" \
+    || warn "Baileys está pero no cargó en la prueba rápida."
+else
+  BAILEYS_OK=0
+fi
+
+# ── Script de arranque (para próximos inicios) ───────────────────
+cat > "$HOME/mystic.sh" <<'EOF'
+#!/bin/bash
+# Arranca TheMystic-Bot-MD en Termux (sin preguntas).
+cd ~/mystic || exit 1
+export ANDROID_NDK_HOME="$HOME/android-ndk/android-ndk-r29"
+export PATH="$ANDROID_NDK_HOME:$PATH"
+termux-wake-lock 2>/dev/null || true
+npm start
+EOF
+chmod +x "$HOME/mystic.sh"
+
+echo ""
+echo -e "${C_MAG}════════ Resumen ═════════${C_RESET}"
+echo -e "Bot:      $BOT_DIR"
+echo -e "Node:     v$NODE_VER"
+if [ "$BAILEYS_OK" -eq 1 ]; then echo -e "Baileys:  ${C_GREEN}OK (GitHub/Baileys2027)${C_RESET}"; else echo -e "Baileys:  ${C_RED}FALLÓ — el bot puede no arrancar; revisa el log${C_RESET}"; fi
+if [ "$APTOIDE_OK" -eq 1 ]; then echo -e "Aptoide:  ${C_GREEN}OK${C_RESET}"; else echo -e "Aptoide:  ${C_RED}FALLÓ${C_RESET}"; fi
+echo ""
+if [ "$BAILEYS_OK" -eq 1 ]; then
+  echo -e "${C_GREEN}🎉 Todo listo. Arrancando el bot... (escanea el QR para vincular WhatsApp)${C_RESET}"
+  echo -e "${C_CYAN}Para arrancar de nuevo después:  bash ~/mystic.sh${C_RESET}"
+  echo ""
+  cd "$BOT_DIR" || exit 1
+  npm start
+else
+  err "Baileys no quedó bien. El bot no se arranca solo. Vuelve a correr este mismo script: reintenta solo lo que falta."
+  exit 1
+fi
