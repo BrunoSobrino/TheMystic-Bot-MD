@@ -4,21 +4,18 @@
   "___Criador": "https://github.com/BrunoSobrino"
  },
  "plugins": {
-  "rpg_guild": {
-   "texto1": "┌─「 *TOP DA GUILDA* 」",
-   "texto2": "└──────────────",
-   "texto3": "❎ Este comando só funciona em grupos.",
-   "texto4": "Ninguém do grupo tem EXP ainda.",
-   "texto5": "Nível",
-   "texto6": "Patente",
-   "texto7": "┌─「 *BAÚ DO GRUPO* 」",
-   "texto8": "Saldo do baú:",
-   "texto9": "Maiores doadores:",
-   "texto10": "Ninguém doou ainda.",
-   "texto11": "✅ Você doou",
-   "texto12": "❎ Você não tem mysticcoins suficientes. Você tem",
-   "texto13": "Use: .cofregrupal · .cofregrupal aportar <quantidade>",
-   "texto14": "❎ Quantidade inválida. Use .cofregrupal aportar <quantidade>"
+  "owner_limit": {
+   "texto1": "💎 *Cobrança de limites:* ✅ ATIVADA",
+   "texto2": "💎 *Cobrança de limites:* ❌ DESATIVADA",
+   "texto3": "Uso: *.limit on* para ativar a cobrança, *.limit off* para desativar. Sem argumento mostra o estado atual.",
+   "texto4": "✅ Cobrança de limites ATIVADA. Comandos com custo (downloads, IA) custam 1 💎 por uso. Só owners e real owners estão isentos.",
+   "texto5": "✅ Cobrança de limites DESATIVADA. Nenhum comando custa 💎.",
+   "texto6": "❌ Valor inválido. Use *.limit on* ou *.limit off*."
+  },
+  "_antiarab": {
+   "texto1": "_*< ANTI-ÁRABES />*_\n\n*[ ℹ️ ] Neste grupo, números que começam com +212 não são permitidos. Por isso, você será removido do grupo.*",
+   "texto2": "_*< ANTI-ÁRABES />*_\n\n*[ ℹ️ ] Neste grupo, números que começam com +265 não são permitidos. Por isso, você será removido do grupo.*",
+   "texto3": "_*< ANTI-ÁRABES />*_\n\n*[ ℹ️ ] Neste grupo, números que começam com +92 não são permitidos. Por isso, você será removido do grupo.*"
   },
   "rpg_missions": {
    "texto1": [
@@ -48,18 +45,21 @@
    "texto8": "❎ Essa missão não existe, não está concluída ou já foi resgatada.",
    "texto9": "Use: .misiones · .misiones reclamar [número]"
   },
-  "owner_limit": {
-   "texto1": "💎 *Cobrança de limites:* ✅ ATIVADA",
-   "texto2": "💎 *Cobrança de limites:* ❌ DESATIVADA",
-   "texto3": "Uso: *.limit on* para ativar a cobrança, *.limit off* para desativar. Sem argumento mostra o estado atual.",
-   "texto4": "✅ Cobrança de limites ATIVADA. Comandos com custo (downloads, IA) custam 1 💎 por uso. Só owners e real owners estão isentos.",
-   "texto5": "✅ Cobrança de limites DESATIVADA. Nenhum comando custa 💎.",
-   "texto6": "❌ Valor inválido. Use *.limit on* ou *.limit off*."
-  },
-  "_antiarab": {
-   "texto1": "_*< ANTI-ÁRABES />*_\n\n*[ ℹ️ ] Neste grupo, números que começam com +212 não são permitidos. Por isso, você será removido do grupo.*",
-   "texto2": "_*< ANTI-ÁRABES />*_\n\n*[ ℹ️ ] Neste grupo, números que começam com +265 não são permitidos. Por isso, você será removido do grupo.*",
-   "texto3": "_*< ANTI-ÁRABES />*_\n\n*[ ℹ️ ] Neste grupo, números que começam com +92 não são permitidos. Por isso, você será removido do grupo.*"
+  "rpg_guild": {
+   "texto1": "┌─「 *TOP DA GUILDA* 」",
+   "texto2": "└──────────────",
+   "texto3": "❎ Este comando só funciona em grupos.",
+   "texto4": "Ninguém do grupo tem EXP ainda.",
+   "texto5": "Nível",
+   "texto6": "Patente",
+   "texto7": "┌─「 *BAÚ DO GRUPO* 」",
+   "texto8": "Saldo do baú:",
+   "texto9": "Maiores doadores:",
+   "texto10": "Ninguém doou ainda.",
+   "texto11": "✅ Você doou",
+   "texto12": "❎ Você não tem mysticcoins suficientes. Você tem",
+   "texto13": "Use: .cofregrupal · .cofregrupal aportar <quantidade>",
+   "texto14": "❎ Quantidade inválida. Use .cofregrupal aportar <quantidade>"
   },
   "_antilink": {
    "texto1": "*< ANTI-LINK />*_\n\n*[ ℹ️ ] O antilink está ativado, mas o participante que enviou o link é um administrador.*",

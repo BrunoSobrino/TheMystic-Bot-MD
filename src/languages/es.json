@@ -4,21 +4,18 @@
   "___Criador": "https://github.com/BrunoSobrino"
  },
  "plugins": {
-  "rpg_guild": {
-   "texto1": "┌─「 *TOP GREMIO* 」",
-   "texto2": "└──────────────",
-   "texto3": "❎ Este comando solo funciona en grupos.",
-   "texto4": "Nadie del grupo tiene EXP todavía.",
-   "texto5": "Nivel",
-   "texto6": "Rango",
-   "texto7": "┌─「 *COFRE DEL GRUPO* 」",
-   "texto8": "Saldo del cofre:",
-   "texto9": "Mayores aportantes:",
-   "texto10": "Nadie ha aportado todavía.",
-   "texto11": "✅ Aportaste",
-   "texto12": "❎ No tienes suficientes mysticcoins. Tienes",
-   "texto13": "Usa: .cofregrupal · .cofregrupal aportar <cantidad>",
-   "texto14": "❎ Cantidad no válida. Usa .cofregrupal aportar <cantidad>"
+  "owner_limit": {
+   "texto1": "💎 *Cobro de límites:* ✅ ACTIVADO",
+   "texto2": "💎 *Cobro de límites:* ❌ DESACTIVADO",
+   "texto3": "Uso: *.limit on* para activar el cobro, *.limit off* para desactivarlo. Sin argumento muestra el estado actual.",
+   "texto4": "✅ Cobro de límites ACTIVADO. Los comandos con coste (descargas, IA) descuentan 1 💎 por uso. Solo owners y rowners están exentos.",
+   "texto5": "✅ Cobro de límites DESACTIVADO. Ningún comando cobra 💎.",
+   "texto6": "❌ Valor no válido. Usa *.limit on* o *.limit off*."
+  },
+  "_antiarab": {
+   "texto1": "_*< ANTI-ÁRABES />*_\n\n*[ ℹ️ ] En este grupo no se permiten números que comiencen con +212. Por lo tanto, serás eliminado del grupo.*",
+   "texto2": "_*< ANTI-ÁRABES />*_\n\n*[ ℹ️ ] En este grupo no se permiten números que comiencen con +265. Por lo tanto, serás eliminado del grupo.*",
+   "texto3": "_*< ANTI-ÁRABES />*_\n\n*[ ℹ️ ] En este grupo no se permiten números que comiencen con +92. Por lo tanto, serás eliminado del grupo.*"
   },
   "rpg_missions": {
    "texto1": [
@@ -48,18 +45,21 @@
    "texto8": "❎ Esa misión no existe, no está completa o ya la reclamaste.",
    "texto9": "Usa: .misiones · .misiones reclamar [número]"
   },
-  "owner_limit": {
-   "texto1": "💎 *Cobro de límites:* ✅ ACTIVADO",
-   "texto2": "💎 *Cobro de límites:* ❌ DESACTIVADO",
-   "texto3": "Uso: *.limit on* para activar el cobro, *.limit off* para desactivarlo. Sin argumento muestra el estado actual.",
-   "texto4": "✅ Cobro de límites ACTIVADO. Los comandos con coste (descargas, IA) descuentan 1 💎 por uso. Solo owners y rowners están exentos.",
-   "texto5": "✅ Cobro de límites DESACTIVADO. Ningún comando cobra 💎.",
-   "texto6": "❌ Valor no válido. Usa *.limit on* o *.limit off*."
-  },
-  "_antiarab": {
-   "texto1": "_*< ANTI-ÁRABES />*_\n\n*[ ℹ️ ] En este grupo no se permiten números que comiencen con +212. Por lo tanto, serás eliminado del grupo.*",
-   "texto2": "_*< ANTI-ÁRABES />*_\n\n*[ ℹ️ ] En este grupo no se permiten números que comiencen con +265. Por lo tanto, serás eliminado del grupo.*",
-   "texto3": "_*< ANTI-ÁRABES />*_\n\n*[ ℹ️ ] En este grupo no se permiten números que comiencen con +92. Por lo tanto, serás eliminado del grupo.*"
+  "rpg_guild": {
+   "texto1": "┌─「 *TOP GREMIO* 」",
+   "texto2": "└──────────────",
+   "texto3": "❎ Este comando solo funciona en grupos.",
+   "texto4": "Nadie del grupo tiene EXP todavía.",
+   "texto5": "Nivel",
+   "texto6": "Rango",
+   "texto7": "┌─「 *COFRE DEL GRUPO* 」",
+   "texto8": "Saldo del cofre:",
+   "texto9": "Mayores aportantes:",
+   "texto10": "Nadie ha aportado todavía.",
+   "texto11": "✅ Aportaste",
+   "texto12": "❎ No tienes suficientes mysticcoins. Tienes",
+   "texto13": "Usa: .cofregrupal · .cofregrupal aportar <cantidad>",
+   "texto14": "❎ Cantidad no válida. Usa .cofregrupal aportar <cantidad>"
   },
   "_antilink": {
    "texto1": "*< ANTI-LINK />*_\n\n*[ ℹ️ ] El antilink está habilitado, pero el participante que envió el enlace es un administrador.*",

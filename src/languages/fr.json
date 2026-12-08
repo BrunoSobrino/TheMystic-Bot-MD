@@ -4,21 +4,18 @@
   "___Criador": "https://github.com/BrunoSobrino"
  },
  "plugins": {
-  "rpg_guild": {
-   "texto1": "┌─「 *TOP GUILDE* 」",
-   "texto2": "└──────────────",
-   "texto3": "❎ Cette commande ne fonctionne que dans les groupes.",
-   "texto4": "Personne du groupe n'a encore d'EXP.",
-   "texto5": "Niveau",
-   "texto6": "Rang",
-   "texto7": "┌─「 *COFFRE DU GROUPE* 」",
-   "texto8": "Solde du coffre :",
-   "texto9": "Plus gros donateurs :",
-   "texto10": "Personne n'a encore donné.",
-   "texto11": "✅ Tu as donné",
-   "texto12": "❎ Tu n'as pas assez de mysticcoins. Tu en as",
-   "texto13": "Utilise : .cofregrupal · .cofregrupal aportar <quantité>",
-   "texto14": "❎ Quantité invalide. Utilise .cofregrupal aportar <quantité>"
+  "owner_limit": {
+   "texto1": "💎 *Paiement en limites :* ✅ ACTIVÉ",
+   "texto2": "💎 *Paiement en limites :* ❌ DÉSACTIVÉ",
+   "texto3": "Utilisation : *.limit on* pour activer le paiement, *.limit off* pour le désactiver. Sans argument, affiche l’état actuel.",
+   "texto4": "✅ Paiement en limites ACTIVÉ. Les commandes coûteuses (téléchargements, IA) coûtent 1 💎 par utilisation. Seuls les owners et real owners sont exemptés.",
+   "texto5": "✅ Paiement en limites DÉSACTIVÉ. Aucune commande ne coûte de 💎.",
+   "texto6": "❌ Valeur invalide. Utilisez *.limit on* ou *.limit off*."
+  },
+  "_antiarab": {
+   "texto1": "_*< ANTI-ARABES />*_\n\n*[ ℹ️ ] Dans ce groupe, les numéros qui commencent par +212 ne sont pas autorisés. Tu seras donc expulsé du groupe.*",
+   "texto2": "_*< ANTI-ARABES />*_\n\n*[ ℹ️ ] Dans ce groupe, les numéros qui commencent par +265 ne sont pas autorisés. Tu seras donc expulsé du groupe.*",
+   "texto3": "_*< ANTI-ARABES />*_\n\n*[ ℹ️ ] Dans ce groupe, les numéros qui commencent par +92 ne sont pas autorisés. Tu seras donc expulsé du groupe.*"
   },
   "rpg_missions": {
    "texto1": [
@@ -48,18 +45,21 @@
    "texto8": "❎ Cette mission n'existe pas, n'est pas terminée ou a déjà été réclamée.",
    "texto9": "Utilise : .misiones · .misiones reclamar [numéro]"
   },
-  "owner_limit": {
-   "texto1": "💎 *Paiement en limites :* ✅ ACTIVÉ",
-   "texto2": "💎 *Paiement en limites :* ❌ DÉSACTIVÉ",
-   "texto3": "Utilisation : *.limit on* pour activer le paiement, *.limit off* pour le désactiver. Sans argument, affiche l’état actuel.",
-   "texto4": "✅ Paiement en limites ACTIVÉ. Les commandes coûteuses (téléchargements, IA) coûtent 1 💎 par utilisation. Seuls les owners et real owners sont exemptés.",
-   "texto5": "✅ Paiement en limites DÉSACTIVÉ. Aucune commande ne coûte de 💎.",
-   "texto6": "❌ Valeur invalide. Utilisez *.limit on* ou *.limit off*."
-  },
-  "_antiarab": {
-   "texto1": "_*< ANTI-ARABES />*_\n\n*[ ℹ️ ] Dans ce groupe, les numéros qui commencent par +212 ne sont pas autorisés. Tu seras donc expulsé du groupe.*",
-   "texto2": "_*< ANTI-ARABES />*_\n\n*[ ℹ️ ] Dans ce groupe, les numéros qui commencent par +265 ne sont pas autorisés. Tu seras donc expulsé du groupe.*",
-   "texto3": "_*< ANTI-ARABES />*_\n\n*[ ℹ️ ] Dans ce groupe, les numéros qui commencent par +92 ne sont pas autorisés. Tu seras donc expulsé du groupe.*"
+  "rpg_guild": {
+   "texto1": "┌─「 *TOP GUILDE* 」",
+   "texto2": "└──────────────",
+   "texto3": "❎ Cette commande ne fonctionne que dans les groupes.",
+   "texto4": "Personne du groupe n'a encore d'EXP.",
+   "texto5": "Niveau",
+   "texto6": "Rang",
+   "texto7": "┌─「 *COFFRE DU GROUPE* 」",
+   "texto8": "Solde du coffre :",
+   "texto9": "Plus gros donateurs :",
+   "texto10": "Personne n'a encore donné.",
+   "texto11": "✅ Tu as donné",
+   "texto12": "❎ Tu n'as pas assez de mysticcoins. Tu en as",
+   "texto13": "Utilise : .cofregrupal · .cofregrupal aportar <quantité>",
+   "texto14": "❎ Quantité invalide. Utilise .cofregrupal aportar <quantité>"
   },
   "_antilink": {
    "texto1": "*< ANTI-LIEN />*_\n\n*[ ℹ️ ] L'anti-lien est activé, mais le participant qui a envoyé le lien est un administrateur.*",

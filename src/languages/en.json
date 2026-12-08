@@ -4,21 +4,18 @@
   "___Criador": "https://github.com/BrunoSobrino"
  },
  "plugins": {
-  "rpg_guild": {
-   "texto1": "┌─「 *GUILD TOP* 」",
-   "texto2": "└──────────────",
-   "texto3": "❎ This command only works in groups.",
-   "texto4": "Nobody in the group has EXP yet.",
-   "texto5": "Level",
-   "texto6": "Rank",
-   "texto7": "┌─「 *GROUP CHEST* 」",
-   "texto8": "Chest balance:",
-   "texto9": "Top contributors:",
-   "texto10": "Nobody has donated yet.",
-   "texto11": "✅ You donated",
-   "texto12": "❎ You don't have enough mysticcoins. You have",
-   "texto13": "Use: .cofregrupal · .cofregrupal aportar <amount>",
-   "texto14": "❎ Invalid amount. Use .cofregrupal aportar <amount>"
+  "owner_limit": {
+   "texto1": "💎 *Limit charging:* ✅ ENABLED",
+   "texto2": "💎 *Limit charging:* ❌ DISABLED",
+   "texto3": "Usage: *.limit on* to enable charging, *.limit off* to disable it. Without an argument it shows the current state.",
+   "texto4": "✅ Limit charging ENABLED. Costly commands (downloads, AI) cost 1 💎 per use. Only owners and real owners are exempt.",
+   "texto5": "✅ Limit charging DISABLED. No command costs 💎.",
+   "texto6": "❌ Invalid value. Use *.limit on* or *.limit off*."
+  },
+  "_antiarab": {
+   "texto1": "_*< ANTI-ARABS />*_\n\n*[ ℹ️ ] In this group, numbers starting with +212 are not allowed. Therefore, you will be removed from the group.*",
+   "texto2": "_*< ANTI-ARABS />*_\n\n*[ ℹ️ ] In this group, numbers starting with +265 are not allowed. Therefore, you will be removed from the group.*",
+   "texto3": "_*< ANTI-ARABS />*_\n\n*[ ℹ️ ] In this group, numbers starting with +92 are not allowed. Therefore, you will be removed from the group.*"
   },
   "rpg_missions": {
    "texto1": [
@@ -48,18 +45,21 @@
    "texto8": "❎ That mission doesn't exist, isn't complete, or was already claimed.",
    "texto9": "Use: .misiones · .misiones reclamar [number]"
   },
-  "owner_limit": {
-   "texto1": "💎 *Limit charging:* ✅ ENABLED",
-   "texto2": "💎 *Limit charging:* ❌ DISABLED",
-   "texto3": "Usage: *.limit on* to enable charging, *.limit off* to disable it. Without an argument it shows the current state.",
-   "texto4": "✅ Limit charging ENABLED. Costly commands (downloads, AI) cost 1 💎 per use. Only owners and real owners are exempt.",
-   "texto5": "✅ Limit charging DISABLED. No command costs 💎.",
-   "texto6": "❌ Invalid value. Use *.limit on* or *.limit off*."
-  },
-  "_antiarab": {
-   "texto1": "_*< ANTI-ARABS />*_\n\n*[ ℹ️ ] In this group, numbers starting with +212 are not allowed. Therefore, you will be removed from the group.*",
-   "texto2": "_*< ANTI-ARABS />*_\n\n*[ ℹ️ ] In this group, numbers starting with +265 are not allowed. Therefore, you will be removed from the group.*",
-   "texto3": "_*< ANTI-ARABS />*_\n\n*[ ℹ️ ] In this group, numbers starting with +92 are not allowed. Therefore, you will be removed from the group.*"
+  "rpg_guild": {
+   "texto1": "┌─「 *GUILD TOP* 」",
+   "texto2": "└──────────────",
+   "texto3": "❎ This command only works in groups.",
+   "texto4": "Nobody in the group has EXP yet.",
+   "texto5": "Level",
+   "texto6": "Rank",
+   "texto7": "┌─「 *GROUP CHEST* 」",
+   "texto8": "Chest balance:",
+   "texto9": "Top contributors:",
+   "texto10": "Nobody has donated yet.",
+   "texto11": "✅ You donated",
+   "texto12": "❎ You don't have enough mysticcoins. You have",
+   "texto13": "Use: .cofregrupal · .cofregrupal aportar <amount>",
+   "texto14": "❎ Invalid amount. Use .cofregrupal aportar <amount>"
   },
   "_antilink": {
    "texto1": "*< ANTI-LINK />*_\n\n*[ ℹ️ ] Antilink is enabled, but the participant who sent the link is an administrator.*",
