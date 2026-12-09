@@ -31,6 +31,84 @@
 <p>It will ask you to type <b>SI</b> to confirm. Then run <code>bash ~/mystic.sh</code> and choose 1 or 2 to link again.</p>
 <p>You can also delete it manually with <code>rm -f ~/mystic/MysticSession.json</code>.</p>
 
+<h2>📋 Daily Commands</h2>
+<p>Each command is in its own block, with its own copy button.</p>
+
+<p><b>Start the bot:</b></p>
+<pre><code>bash ~/mystic.sh</code></pre>
+
+<p><b>Start with PM2 (background):</b></p>
+<pre><code>bash ~/mystic-pm2.sh</code></pre>
+<p>After closing and reopening Termux, PM2 does not revive on its own: run <code>bash ~/mystic-pm2.sh</code> again.</p>
+
+<p><b>Check if it's alive:</b></p>
+<pre><code>pm2 list</code></pre>
+
+<p><b>See the logs:</b></p>
+<pre><code>pm2 logs mystic</code></pre>
+
+<p><b>Update the bot:</b></p>
+<pre><code>cd ~/mystic &amp;&amp; git pull</code></pre>
+<p>And then:</p>
+<pre><code>pm2 restart mystic</code></pre>
+<p>Or run the installer again:</p>
+<pre><code>curl -fsSL https://raw.githubusercontent.com/BrunoSobrino/TheMystic-Bot-MD/master/Termux.sh | bash</code></pre>
+
+<p><b>If Baileys changed:</b></p>
+<pre><code>cd ~/mystic</code></pre>
+<pre><code>rm -rf node_modules/baileys &amp;&amp; npm install</code></pre>
+<pre><code>pm2 restart mystic</code></pre>
+
+<p><b>Delete the session:</b></p>
+<pre><code>bash ~/mystic-reset.sh</code></pre>
+<p>It asks you to type <b>SI</b>. Then link again:</p>
+<pre><code>bash ~/mystic.sh</code></pre>
+<p>Or manually (with the bot stopped):</p>
+<pre><code>rm -f ~/mystic/MysticSession.json</code></pre>
+
+<p><b>Stop the bot:</b></p>
+<pre><code>pm2 stop mystic</code></pre>
+
+<p><b>See the live console:</b></p>
+<pre><code>bash ~/mystic.sh</code></pre>
+<p>If the bot is running with PM2, stop it first with <code>pm2 stop mystic</code> so you don't run two bots at once.</p>
+
+<script>
+(function () {
+  document.querySelectorAll('pre code').forEach(function (code) {
+    var pre = code.parentNode;
+    if (pre.querySelector('.copy-btn')) return;
+    pre.style.position = 'relative';
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy-btn';
+    btn.textContent = 'Copy';
+    btn.style.cssText = 'position:absolute;top:4px;right:4px;padding:2px 8px;font-size:12px;cursor:pointer;';
+    btn.addEventListener('click', function () {
+      var text = code.textContent;
+      function done() {
+        btn.textContent = 'Copied ✓';
+        setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+      }
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, fallback);
+      } else {
+        fallback();
+      }
+    });
+    pre.appendChild(btn);
+  });
+})();
+</script>
+
 <h2>⚙️ Bot Preferences</h2>
 <p>You can adjust the <code>config.js</code> to change bot details such as name, date country, sticker pack name, etc. From Termux it's <code>cd ~/mystic && nano config.js</code>. Edit what you need, to save use Ctrl+O then Enter. To exit Nano, use Ctrl+X.</p>
 <p>If you have Root or a version lower than Android 11, you can view Termux files and adjust them from the Android file explorer in the folder <code>/data/data/com.termux/files/home/</code>.</p>

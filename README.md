@@ -129,6 +129,100 @@ Para volver a arrancar el bot usa `bash ~/mystic.sh` (o `bash ~/mystic-pm2.sh` p
 
 Guía completa con solución de errores en [GitHub Pages](https://brunosobrino.github.io/TheMystic-Bot-MD/).
 
+### Comandos de uso diario en Termux
+
+Cada comando va en su propio bloque, con su botón de copiar.
+
+**Iniciar el bot:**
+
+```bash
+bash ~/mystic.sh
+```
+
+**Iniciar con PM2 (segundo plano):**
+
+```bash
+bash ~/mystic-pm2.sh
+```
+
+Al cerrar y volver a abrir Termux, PM2 no revive solo: corre de nuevo `bash ~/mystic-pm2.sh`.
+
+**Ver si está vivo:**
+
+```bash
+pm2 list
+```
+
+**Ver los logs:**
+
+```bash
+pm2 logs mystic
+```
+
+**Actualizar el bot:**
+
+```bash
+cd ~/mystic && git pull
+```
+
+Y luego:
+
+```bash
+pm2 restart mystic
+```
+
+O vuelve a correr el instalador:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/BrunoSobrino/TheMystic-Bot-MD/master/Termux.sh | bash
+```
+
+**Si cambió Baileys:**
+
+```bash
+cd ~/mystic
+```
+
+```bash
+rm -rf node_modules/baileys && npm install
+```
+
+```bash
+pm2 restart mystic
+```
+
+**Borrar la sesión:**
+
+```bash
+bash ~/mystic-reset.sh
+```
+
+Te pide escribir **SI**. Después vincula de nuevo:
+
+```bash
+bash ~/mystic.sh
+```
+
+O a mano (con el bot parado):
+
+```bash
+rm -f ~/mystic/MysticSession.json
+```
+
+**Parar el bot:**
+
+```bash
+pm2 stop mystic
+```
+
+**Ver la consola en vivo:**
+
+```bash
+bash ~/mystic.sh
+```
+
+Si el bot está corriendo con PM2, primero páralo con `pm2 stop mystic` para no tener dos bots a la vez.
+
 # Contribuir
 
 ¿Quieres aportar al proyecto? Revisa la [Guía de Contribución](CONTRIBUTING.md) donde encontrarás:
