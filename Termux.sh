@@ -340,9 +340,15 @@ fi
 # (código) leyendo del terminal (/dev/tty) para que funcione aunque el
 # instalador se corra con `curl ... | bash` (donde stdin es el script
 # y el menú del bot no podría leer tu respuesta y caería al QR directo).
+# Además mystic.sh reatacha su stdin a /dev/tty: sin eso el node hijo
+# hereda la tubería muerta del curl y su pregunta del número (readline)
+# nunca resuelve (el bot se queda congelado).
 cat > "$HOME/mystic.sh" <<'EOS'
 #!/bin/bash
 # Arranca TheMystic-Bot-MD en Termux.
+# El stdin puede ser una tubería muerta (curl | bash): reatacharlo al
+# terminal para que el bot (node) pueda leer el teclado.
+exec < /dev/tty 2>/dev/null || true
 cd ~/mystic || exit 1
 export ANDROID_NDK_HOME="$HOME/android-ndk/android-ndk-r29"
 termux-wake-lock 2>/dev/null || true
@@ -368,7 +374,11 @@ if [ "$opcion" = "2" ]; then
     read -p "Escriba su número de WhatsApp (ej. +5219996125657): " numero 2>/dev/null || numero=""
   fi
   numero="$(echo "$numero" | tr -d '[:space:]')"
-  node --max-http-header-size=131072 --trace-deprecation index.js code --phone="$numero"
+  if [ -n "$numero" ]; then
+    node --max-http-header-size=131072 --trace-deprecation index.js code --phone="$numero"
+  else
+    node --max-http-header-size=131072 --trace-deprecation index.js code
+  fi
 else
   node --max-http-header-size=131072 --trace-deprecation index.js qr
 fi
@@ -463,7 +473,7 @@ if [ "$BAILEYS_OK" -eq 1 ]; then
   echo -e "${C_YELLOW}Si es la primera vez, elige 1 (QR) o 2 (código de 8 dígitos) para vincular WhatsApp.${C_RESET}"
   echo ""
   audio_test
-  bash "$HOME/mystic.sh"
+  bash "$HOME/mystic.sh" < /dev/tty
 else
   err "Baileys no quedó bien. El bot no se arranca solo. Vuelve a correr este mismo script: reintenta solo lo que falta."
   exit 1
