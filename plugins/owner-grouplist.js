@@ -1,21 +1,30 @@
-import { canonicalUserJid } from '../src/libraries/lid.js';
+import { canonicalUserJid, sameUserJid } from '../src/libraries/lid.js';
 
 const handler = async (m, { conn }) => {
   const datas = global
   // LID: el registro del usuario vive bajo la clave canónica (teléfono);
   // `users[m.sender]` directo no lo encuentra cuando el remitente es un
-  // LID opaco y `.language` revienta (TypeError). El resto del comando ya
-  // era LID-aware (botIds compara todas las formas del id del bot) y no
-  // muestra números de participantes, así que este era el único punto LID.
+  // LID opaco y `.language` revienta (TypeError). La comparación del bot en
+  // la lista de participantes también es LID-aware (isBot compara todas
+  // las formas del participante contra todas las del bot) y el comando no
+  // muestra números de participantes.
   const idioma = datas.db.data.users[canonicalUserJid(conn, m.sender)]?.language || global.defaultLenguaje
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.plugins.owner_grouplist
 
   let txt = '';
   // En grupos con LID la entrada del bot tiene id=@lid y decodeJid no lo
-  // resuelve: se comparan todas las formas conocidas de su id.
-  const botIds = [conn.user.id, conn.decodeJid(conn.user.id), conn.user.jid, conn.user.lid].filter(Boolean);
-  const isBot = (u) => botIds.includes(conn.decodeJid(u.id)) || botIds.includes(u.id);
+  // resuelve; además conn.user.lid puede venir undefined (Baileys lo pone
+  // desde creds.me y nunca se verificó en el panel). Se comparan TODAS las
+  // formas del participante (id, phoneNumber, lid) contra TODAS las del
+  // bot, con sameUserJid (dígitos) y canonicalUserJid (LID->teléfono).
+  const botForms = [conn.user.id, conn.user.jid, conn.user.lid].filter(Boolean);
+  const isBot = (u) => {
+    const pForms = [u.id, u.phoneNumber, u.lid].filter(Boolean);
+    return pForms.some((p) =>
+      botForms.some((b) => sameUserJid(p, b) || canonicalUserJid(conn, p) === canonicalUserJid(conn, b))
+    );
+  };
 try {    
   const groups = Object.entries(conn.chats).filter(([jid, chat]) => jid.endsWith('@g.us') && chat.isChats);
   const totalGroups = groups.length;
