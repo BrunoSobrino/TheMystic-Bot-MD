@@ -4999,7 +4999,17 @@
     "*"
    ],
    "texto19": "*[❗] You are already connected, be patient, the messages are loading...*\n\n*—◉ To stop being a Bot you can use:*\n*◉ #deletebot*\n*—◉ To become a Bot again and rescan the QR code you can use:*\n*◉* ",
-   "texto20": "*[❗] The time to scan the QR code ran out (3 attempts). Use *.serbot* again to generate a new one.*"
+   "texto20": "*[❗] The time to scan the QR code ran out (3 attempts). Use *.serbot* again to generate a new one.*",
+   "texto21": "*[❗] That sub-bot is already connected, no need to link it again. To reconnect it, stop it first with .stop.*",
+   "texto22": "*[❗] A code was already sent to you, use it, it expires in 60 seconds.*",
+   "texto23": [
+     "*[❗] This sub-bot closed twice in a row with 401. The account may be restricted by WhatsApp: do NOT link it again until ",
+     ", or the restriction may get longer.*"
+   ],
+   "texto24": [
+     "*[❗] That sub-bot had repeated closures and is cooling down until ",
+     ". Wait until then to link it.*"
+   ]
   },
   "mipilot_subbotconfig": {
    "texto1": "Use:\n*.setbotname <name>* — name in the menu\n*.delbotname* — remove it\n*.setmenutext <text>* — custom menu text\n*.delmenutext* — remove it\n*.setmenuimg* — reply to an image to set it as the menu photo\n*.delmenuimg* — remove the photo\n*.mybot* — see your settings",
