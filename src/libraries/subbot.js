@@ -21,9 +21,13 @@
  *   { type: 'version-error' }                   no se pudo obtener la versión de Baileys
  *   { type: 'invalid-token' }                   el token base64 no es válido
  *   { type: 'connected', viaToken }             la sesión abrió (sub-bot conectado)
- *   { type: 'closed', kind, statusCode, retries }
+ *   { type: 'closed', kind, statusCode, retries, until }
  *     kind: 'retries-exhausted' | 'bad-session' | 'logged-out' |
- *           'replaced' | 'stopped' | 'closed' | 'lost' | 'timeout' | 'unknown'
+ *           'logged-out-repeated' | 'restricted' | 'already-connected' |
+ *           'code-already-sent' | 'replaced' | 'stopped' | 'closed' |
+ *           'lost' | 'timeout' | 'unknown'
+ *     until: solo en 'logged-out-repeated' y 'restricted' (fin del
+ *           enfriamiento, timestamp en ms).
  *
  * `subbotEvents` es un emisor global de cambios de estado ('status')
  * para que el panel web actualice la lista de sub-bots en vivo.
@@ -54,6 +58,83 @@ export const subbotEvents = new EventEmitter();
 // sub-bot vive en global.conns, así que re-ejecutar .code estando
 // conectado sigue el comportamiento actual.
 const pendingSubBots = new Map();
+
+// Último código de emparejamiento enviado por número (P2): si se pide
+// otro .code antes de que expire el anterior (< 60 s), no se crea un
+// socket nuevo ni se cancela el intento en curso.
+const lastCodeAt = new Map();
+
+// Registro en memoria de los 401 por número (P3): 2 o más en 30 min
+// indican que WhatsApp marcó la cuenta y se activa el enfriamiento.
+const subbot401Log = new Map();
+// Ventana para contar 401 repetidos y duración del enfriamiento.
+const REPEATED_401_WINDOW_MS = 30 * 60 * 1000;
+const REPEATED_401_MIN = 2;
+const SUBBOT_COOLDOWN_MS = 6 * 3600 * 1000;
+// Archivo persistente del enfriamiento (sobrevive a reinicios):
+// ./src/session/subbot-restrictions.json (número -> { until, count }).
+const SUBBOT_RESTRICTIONS_FILE = './src/session/subbot-restrictions.json';
+
+function readSubBotRestrictions() {
+  try {
+    const data = JSON.parse(fs.readFileSync(SUBBOT_RESTRICTIONS_FILE, 'utf-8'));
+    return data && typeof data === 'object' ? data : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeSubBotRestrictions(data) {
+  try {
+    fs.mkdirSync('./src/session', { recursive: true });
+    fs.writeFileSync(SUBBOT_RESTRICTIONS_FILE, JSON.stringify(data));
+  } catch {}
+}
+
+// Entrada de enfriamiento vigente para el número, o null si no hay o
+// ya caducó. La usa el panel (server.js) además de connectSubBot.
+export function getSubBotRestriction(number) {
+  const clean = normalizeNumber(number);
+  if (!clean) return null;
+  const entry = readSubBotRestrictions()[clean];
+  if (!entry || typeof entry.until !== 'number' || entry.until <= Date.now()) return null;
+  return entry;
+}
+
+// Registra un 401 para el número. Solo se llama cuando el 401 ya
+// agotó su reintento y la sesión se va a borrar (no cuenta el primer
+// 401 transitorio). Si hay 2 o más en 30 min, escribe el enfriamiento
+// de 6 h y devuelve la entrada; si no, devuelve null.
+function recordSubBot401(number) {
+  const now = Date.now();
+  const log = (subbot401Log.get(number) || []).filter((t) => now - t < REPEATED_401_WINDOW_MS);
+  log.push(now);
+  subbot401Log.set(number, log);
+  if (log.length < REPEATED_401_MIN) return null;
+  const entry = { until: now + SUBBOT_COOLDOWN_MS, count: log.length };
+  const all = readSubBotRestrictions();
+  all[number] = entry;
+  writeSubBotRestrictions(all);
+  return entry;
+}
+
+// Edad de la sesión en ms (Date.now() - mtime de creds.json), o null
+// si no se puede leer (carpeta borrada, sin creds.json).
+function subBotSessionAgeMs(number) {
+  try {
+    return Date.now() - fs.statSync(`${sessionFolder(number)}/creds.json`).mtimeMs;
+  } catch {
+    return null;
+  }
+}
+
+// Formato corto de una edad en ms para los avisos (12 min, 3 h, 45 s).
+function formatSubBotAge(ms) {
+  if (ms == null) return 'desconocida';
+  if (ms < 60000) return `${Math.max(0, Math.floor(ms / 1000))} s`;
+  if (ms < 3600000) return `${Math.floor(ms / 60000)} min`;
+  return `${Math.floor(ms / 3600000)} h`;
+}
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -202,6 +283,26 @@ const MAX_QR_ATTEMPTS = 3;
 
 export async function connectSubBot({ number, useCode = false, token = null, emit = () => {} }) {
   const uniqid = normalizeNumber(number);
+  // P1: ya conectado: no se crea un segundo socket con la misma sesión
+  // (el panel ya lo rechaza con findSubBot, pero .serbot/.code no).
+  // Re-vincular un sub-bot conectado tumbaba la sesión con 401
+  // (doble .code con 1 min de diferencia, 2026-12-09 13:24).
+  // Solo se bloquea si el socket que hay es uno vivo (ws abierto):
+  // tras un creloadHandler quedan sockets viejos (cerrados) en
+  // global.conns y bloquear por ellos impediría re-vincular un
+  // sub-bot caído (p. ej. tras borrar la sesión por 401).
+  const already = findSubBot(uniqid);
+  if (already && already.ws?.readyState === 1) {
+    await emit({ type: 'closed', kind: 'already-connected' });
+    return { number: uniqid, cancel() {} };
+  }
+  // P3: en enfriamiento por 401 repetidos: no se crea socket ni se
+  // toca la carpeta; el llamador avisa hasta qué hora esperar.
+  const restricted = getSubBotRestriction(uniqid);
+  if (restricted) {
+    await emit({ type: 'closed', kind: 'restricted', until: restricted.until });
+    return { number: uniqid, cancel() {} };
+  }
   // Reconectar es una decisión explícita: se borra la marca de
   // "detenido" para que el arranque automático lo vuelva a conectar.
   setSubBotStopped(uniqid, false);
@@ -250,6 +351,14 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
   // actual para ese número.
   function finishPending() {
     if (pendingSubBots.get(uniqid) === handle) pendingSubBots.delete(uniqid);
+  }
+
+  // P2: ya se envió un código hace menos de 60 s y el intento sigue
+  // pendiente: no se crea un socket nuevo ni se cancela el intento en
+  // curso (el código que el usuario está tecleando sigue valiendo).
+  if (useCode && pendingSubBots.has(uniqid) && Date.now() - (lastCodeAt.get(uniqid) || 0) < 60000) {
+    await emit({ type: 'closed', kind: 'code-already-sent' });
+    return handle;
   }
 
   // Si ya hay un intento pendiente para este número (.serbot y luego
@@ -458,6 +567,9 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
         await emit({ type: 'code-requested' });
         await sleep(5000);
         await emit({ type: 'code', code });
+        // P2: se anota cuándo se envió el código para no re-emitir
+        // otro antes de que expire (60 s).
+        lastCodeAt.set(uniqid, Date.now());
       }
 
       if (connection === 'close') {
@@ -527,8 +639,29 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
             await creloadHandler(true).catch(console.error);
             return;
           }
-          notifySubBotEvent({ number: uniqid, title: '\u26A0\uFE0F Desconectado', detail: 'Sesión cerrada desde el teléfono (logged-out). Se borró la carpeta de sesión, hay que volver a vincular con .serbot.', kind: 'logged-out', statusCode });
-          await emit({ type: 'closed', kind: 'logged-out', statusCode, retries });
+          // P5: contexto del 401 para el próximo diagnóstico (queda en
+          // Errores y en el aviso al dueño): edad de la sesión, tupla
+          // de browser en uso y si había otro intento en curso. "Otro
+          // intento" es uno distinto de este: si el intento actual
+          // sigue pendiente, es él mismo, no otro.
+          const sessionAgeMs = subBotSessionAgeMs(uniqid);
+          const otherPending = pendingSubBots.get(uniqid) && pendingSubBots.get(uniqid) !== handle;
+          const diag = ` [sesión: ${formatSubBotAge(sessionAgeMs)} · browser: ${connectionOptions.browser.join('/')} · otro intento: ${otherPending ? 'sí' : 'no'}]`;
+          const newSessionNote = sessionAgeMs != null && sessionAgeMs < 3600000
+            ? ' La sesión tenía menos de 1 hora: WhatsApp está revocando sesiones nuevas en esta cuenta.'
+            : '';
+          // P3: 2 o más 401 en 30 min: la cuenta puede estar
+          // restringida por WhatsApp. Se escribe el enfriamiento de
+          // 6 h y el aviso dice que NO se re-vincule todavía.
+          const repeated401 = recordSubBot401(uniqid);
+          if (repeated401) {
+            const untilStr = new Date(repeated401.until).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+            notifySubBotEvent({ number: uniqid, title: '\u26A0\uFE0F Desconectado', detail: `Este sub-bot se cerró 2 veces seguidas con 401. La cuenta puede estar restringida por WhatsApp: NO lo vuelvas a vincular hasta las ${untilStr}, o la restricción se puede alargar. Se borró la carpeta de sesión.${newSessionNote}${diag}`, kind: 'logged-out-repeated', statusCode });
+            await emit({ type: 'closed', kind: 'logged-out-repeated', statusCode, retries, until: repeated401.until });
+          } else {
+            notifySubBotEvent({ number: uniqid, title: '\u26A0\uFE0F Desconectado', detail: `Sesión cerrada desde el teléfono (logged-out). Se borró la carpeta de sesión, hay que volver a vincular con .serbot.${newSessionNote}${diag}`, kind: 'logged-out', statusCode });
+            await emit({ type: 'closed', kind: 'logged-out', statusCode, retries });
+          }
           fs.rmSync(sessionFolder(uniqid), { recursive: true, force: true });
           finishPending();
         } else if (statusCode === DisconnectReason.connectionReplaced) {
@@ -573,6 +706,13 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
         retried405 = false;
         retried401 = false;
         conn.isInit = true;
+        // Sin duplicados: un creloadHandler deja el socket viejo
+        // (cerrado) en global.conns y el nuevo se metería encima; se
+        // sacan todos los viejos de este número antes de meter el
+        // nuevo, para que findSubBot/listSubBots no vean sockets muertos.
+        for (const c of [...global.conns]) {
+          if (c !== conn && normalizeNumber(c?.user?.id?.split('@')[0]) === uniqid) removeFromConns(c);
+        }
         global.conns.push(conn);
         finishPending();
         await emit({ type: 'connected', viaToken: !!currentToken });

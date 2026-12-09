@@ -20,6 +20,16 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`));
   const tradutor = _translate.plugins.mipilot_serbot;
 
+  // Hora HH:MM en la zona horaria del servidor (la misma que la
+  // consola del panel) para los avisos de enfriamiento (P3).
+  const fmtHour = (ts) => {
+    try {
+      return new Date(ts).toLocaleTimeString(idioma, { hour: '2-digit', minute: '2-digit' });
+    } catch {
+      return '';
+    }
+  };
+
   // M21: los ajustes se escriben bajo user.id (config-funciones.js),
   // pero user.jid puede traer otra forma (:N): se leen ambas claves,
   // con id ganando, como group-warn.js y group-listanum_kicknum.js.
@@ -103,6 +113,15 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
           } else if (event.kind === 'retries-exhausted') text = tradutor.texto8;
           else if (event.kind === 'bad-session') text = tradutor.texto9;
           else if (event.kind === 'logged-out') text = tradutor.texto14;
+          // P3: 2 401 seguidos (posible restricción de WhatsApp) y
+          // enfriamiento activo: el texto lleva la hora hasta la que
+          // no se debe re-vincular (event.until, timestamp en ms).
+          else if (event.kind === 'logged-out-repeated') text = tradutor.texto23[0] + fmtHour(event.until) + tradutor.texto23[1];
+          else if (event.kind === 'restricted') text = tradutor.texto24[0] + fmtHour(event.until) + tradutor.texto24[1];
+          // P1: el sub-bot ya está conectado, no se crea otro socket.
+          else if (event.kind === 'already-connected') text = tradutor.texto21;
+          // P2: ya se envió un código hace menos de 60 s, sigue valiendo.
+          else if (event.kind === 'code-already-sent') text = tradutor.texto22;
           else if (event.kind === 'replaced') text = tradutor.texto13 + usedPrefix + command;
           else if (event.kind === 'stopped') text = tradutor.texto10;
           else if (event.kind === 'closed') text = tradutor.texto11[0] + retries + tradutor.texto11[1];

@@ -40,7 +40,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { connectSubBot, listSubBots, findSubBot, disconnectSubBot, deleteSubBot, sessionFolder, subbotEvents } from './src/libraries/subbot.js';
+import { connectSubBot, listSubBots, findSubBot, disconnectSubBot, deleteSubBot, sessionFolder, subbotEvents, getSubBotRestriction } from './src/libraries/subbot.js';
 import { getSubBotConfig, setSubBotConfig, getSubBotMenuImage, setSubBotMenuImage, deleteSubBotMenuImage } from './src/libraries/subbotConfig.js';
 import { listErrors, getError, deleteError, clearErrors, errorEvents } from './src/libraries/errorReport.js';
 import { verifySubBotPanelPassword, regenerateSubBotPanelPassword, setSubBotPanelPassword } from './src/libraries/subbotPanelAuth.js';
@@ -77,6 +77,10 @@ const CLOSED_MESSAGES = {
   'qr-expired': 'Se agotó el tiempo para escanear el QR (3 intentos).',
   'bad-session': 'Sesión inválida, se borró y hay que vincular de nuevo.',
   'logged-out': 'Sesión cerrada desde el teléfono, hay que vincular de nuevo.',
+  'logged-out-repeated': 'Sesión cerrada 2 veces seguidas (401): la cuenta puede estar restringida, no vincular hasta que pase el enfriamiento.',
+  'restricted': 'Sub-bot en enfriamiento por cierres repetidos (401).',
+  'already-connected': 'Ese sub-bot ya está conectado.',
+  'code-already-sent': 'Ya se envió un código hace menos de 60 segundos.',
   'replaced': 'La sesión se abrió en otro lado (conexión reemplazada).',
   'stopped': 'Conexión detenida.',
   'closed': 'Conexión cerrada, reintentando...',
@@ -377,6 +381,10 @@ function connect(conn, PORT) {
   function statusFromClosedKind(kind) {
     if (kind === 'stopped') return { status: 'offline', reason: 'Detenido' };
     if (kind === 'logged-out') return { status: 'error', reason: 'Sesión cerrada desde el teléfono' };
+    if (kind === 'logged-out-repeated') return { status: 'error', reason: 'Cerrado 2 veces seguidas (401): posible restricción, no vincular todavía' };
+    if (kind === 'restricted') return { status: 'error', reason: 'En enfriamiento por cierres repetidos' };
+    if (kind === 'already-connected') return { status: 'online', reason: 'Ya conectado' };
+    if (kind === 'code-already-sent') return { status: 'connecting', reason: 'Código ya enviado, esperando...' };
     if (kind === 'bad-session') return { status: 'error', reason: 'Sesión inválida' };
     if (kind === 'replaced') return { status: 'error', reason: 'Conexión reemplazada' };
     if (kind === 'retries-exhausted') return { status: 'error', reason: 'Se agotaron los reintentos' };
@@ -555,7 +563,7 @@ function connect(conn, PORT) {
       setSubBotState(number, statusFromClosedKind(event.kind));
       if (sessionId) {
         emitToOwners('subbot-error', { sessionId, message: CLOSED_MESSAGES[event.kind] || CLOSED_MESSAGES.unknown });
-        if (['bad-session', 'logged-out', 'replaced', 'retries-exhausted', 'stopped', 'qr-expired'].includes(event.kind)) connectSessions.delete(sessionId);
+        if (['bad-session', 'logged-out', 'logged-out-repeated', 'restricted', 'already-connected', 'replaced', 'retries-exhausted', 'stopped', 'qr-expired'].includes(event.kind)) connectSessions.delete(sessionId);
       }
       broadcastStatus();
     }
@@ -566,6 +574,11 @@ function connect(conn, PORT) {
     const method = req.body?.method === 'code' ? 'code' : 'qr';
     if (number.length < 7 || number.length > 15) return res.status(400).json({ error: 'Número inválido (7 a 15 dígitos)' });
     if (findSubBot(number)) return res.status(400).json({ error: 'Ese número ya está conectado como sub-bot' });
+    // P3: en enfriamiento por 401 repetidos: no se vincula hasta la
+    // hora que indica el registro (evita el bucle de re-vínculos que
+    // provocó la restricción de WhatsApp).
+    const restrictedConnect = getSubBotRestriction(number);
+    if (restrictedConnect) return res.status(400).json({ error: `Ese sub-bot está en enfriamiento hasta las ${new Date(restrictedConnect.until).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })} por cierres repetidos (401). Espera a esa hora para vincularlo.` });
     // El formulario es solo para sub-bots NUEVOS. Si ya existe una
     // sesión para ese número (aunque esté sin conexión), no se arranca
     // otro QR encima: se reconecta con el botón Reconectar de la lista.
@@ -616,6 +629,10 @@ function connect(conn, PORT) {
     const number = normalizeNumber(req.params.jid);
     if (!number) return res.status(400).json({ error: 'Sub-bot no válido' });
     if (findSubBot(number)) return res.status(400).json({ error: 'Ese sub-bot ya está conectado' });
+    // P3: en enfriamiento por 401 repetidos: no se reconecta hasta la
+    // hora que indica el registro.
+    const restrictedReconnect = getSubBotRestriction(number);
+    if (restrictedReconnect) return res.status(400).json({ error: `Ese sub-bot está en enfriamiento hasta las ${new Date(restrictedReconnect.until).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })} por cierres repetidos (401). Espera a esa hora para vincularlo.` });
     if (!fs.existsSync(sessionFolder(number))) return res.status(400).json({ error: 'Sin sesión guardada: conéctalo de nuevo por QR o código' });
     setSubBotState(number, { status: 'connecting', reason: 'Reconectando...' });
     logWebAction('reconexión de sub-bot', '+' + number);

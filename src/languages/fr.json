@@ -4999,7 +4999,17 @@
     "*"
    ],
    "texto19": "*[❗] Vous êtes déjà connecté, soyez patient, les messages sont en cours de chargement...*\n\n*—◉ Pour arrêter d'être un Bot, vous pouvez utiliser :*\n*◉ #deletebot*\n*—◉ Pour redevenir un Bot et scanner à nouveau le code QR, vous pouvez utiliser :*\n*◉* ",
-   "texto20": "*[❗] Le temps pour scanner le code QR est écoulé (3 tentatives). Utilisez *.serbot* à nouveau pour en générer un nouveau.*"
+   "texto20": "*[❗] Le temps pour scanner le code QR est écoulé (3 tentatives). Utilisez *.serbot* à nouveau pour en générer un nouveau.*",
+   "texto21": "*[❗] Ce sous-bot est déjà connecté, inutile de le relier à nouveau. Pour le reconnecter, arrête-le d'abord avec .stop.*",
+   "texto22": "*[❗] Un code vous a déjà été envoyé, utilisez-le, il expire dans 60 secondes.*",
+   "texto23": [
+     "*[❗] Ce sous-bot s'est fermé 2 fois de suite avec une erreur 401. Le compte est peut-être restreint par WhatsApp : ne le reliez pas à nouveau avant ",
+     ", sinon la restriction pourrait durer plus longtemps.*"
+   ],
+   "texto24": [
+     "*[❗] Ce sous-bot a subi des fermetures répétées et est en pause jusqu'à ",
+     ". Attendez cette heure pour le relier.*"
+   ]
   },
   "mipilot_subbotconfig": {
    "texto1": "Utilisez :\n*.setbotname <nom>* — nom dans le menu\n*.delbotname* — le retirer\n*.setmenutext <texte>* — texte de menu personnalisé\n*.delmenutext* — le retirer\n*.setmenuimg* — répondez à une image pour en faire la photo du menu\n*.delmenuimg* — retirer la photo\n*.mybot* — voir votre configuration",

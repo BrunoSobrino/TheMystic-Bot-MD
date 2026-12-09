@@ -4999,7 +4999,17 @@
     "*"
    ],
    "texto19": "*[❗] Você já está conectado, seja paciente, as mensagens estão carregando...*\n\n*—◉ Para deixar de ser Bot você pode usar:*\n*◉ #deletebot*\n*—◉ Para ser Bot novamente e escanear o código QR você pode usar:*\n*◉* ",
-   "texto20": "*[❗] O tempo para escanear o código QR acabou (3 tentativas). Use *.serbot* novamente para gerar um novo.*"
+   "texto20": "*[❗] O tempo para escanear o código QR acabou (3 tentativas). Use *.serbot* novamente para gerar um novo.*",
+   "texto21": "*[❗] Esse sub-bot já está conectado, não precisa vincular novamente. Para reconectá-lo, primeiro pare-o com .stop.*",
+   "texto22": "*[❗] Um código já foi enviado para você, use-o, expira em 60 segundos.*",
+   "texto23": [
+     "*[❗] Esse sub-bot fechou 2 vezes seguidas com erro 401. A conta pode estar restrita pelo WhatsApp: NÃO vincule novamente até as ",
+     ", ou a restrição pode aumentar.*"
+   ],
+   "texto24": [
+     "*[❗] Esse sub-bot teve fechamentos seguidos e está em pausa até as ",
+     ". Espere até essa hora para vinculá-lo.*"
+   ]
   },
   "mipilot_subbotconfig": {
    "texto1": "Use:\n*.setbotname <nome>* — nome no menu\n*.delbotname* — remover\n*.setmenutext <texto>* — texto personalizado do menu\n*.delmenutext* — remover\n*.setmenuimg* — responda a uma imagem para defini-la como foto do menu\n*.delmenuimg* — remover a foto\n*.mybot* — ver sua configuração",
