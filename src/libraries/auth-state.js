@@ -14,9 +14,9 @@
 //
 // OJO: esto es solo el bot principal. Los sub-bots siguen en multi-archivo
 // bajo jadibts/<número>/ (src/libraries/subbot.js) y no se tocan.
-// La carpeta MysticSession/ sigue existiendo en disco solo por los archivos
-// del panel web (web-password.txt, web-password-sent.txt, error-reports.json),
-// que no son sesión de auth.
+// Los archivos del panel web (web-password.txt, web-password-sent.txt,
+// error-reports.json) viven en src/session/ (config.js: global.authFile),
+// que no es sesión de auth: la sesión del bot principal es solo el .json.
 
 import fs from 'fs';
 

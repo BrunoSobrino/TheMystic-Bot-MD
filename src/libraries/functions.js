@@ -50,14 +50,6 @@ export function clearTmp(tmp) {
   });
 }
 
-export function purgeSession() {
-  let prekey = [];
-  let directorio = readdirSync("./MysticSession");
-  let filesFolderPreKeys = directorio.filter(file => file.startsWith('pre-key-'));
-  prekey = [...prekey, ...filesFolderPreKeys];
-  filesFolderPreKeys.forEach(files => unlinkSync(`./MysticSession/${files}`));
-}
-
 export function purgeSessionSB() {
   try {
     let listaDirectorios = readdirSync('./jadibts/');
@@ -72,27 +64,6 @@ export function purgeSessionSB() {
   } catch (err) {
     console.log(chalk.bold.red(`[ ℹ️ ] Algo salio mal durante la eliminación, archivos no eliminados`));
   }
-}
-
-export function purgeOldFiles() {
-  const directories = ['./MysticSession/', './jadibts/'];
-  const oneHourAgo = Date.now() - (60 * 60 * 1000);
-  directories.forEach(dir => {
-    readdirSync(dir, (err, files) => {
-      if (err) throw err;
-      files.forEach(file => {
-        const filePath = path.join(dir, file);
-        stat(filePath, (err, stats) => {
-          if (err) throw err;
-          if (stats.isFile() && stats.mtimeMs < oneHourAgo && file !== 'creds.json') {
-            unlinkSync(filePath, err => {
-              if (err) throw err;
-            });
-          }
-        });
-      });
-    });
-  });
 }
 
 export function deleteCoreFiles(filePath) {

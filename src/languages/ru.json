@@ -946,29 +946,6 @@
    "texto2": "*[❗] ВВЕДИ ПРАВИЛЬНУЮ ССЫЛКУ НА YOUTUBE*",
    "texto3": "*[❗] ФАЙЛ БОЛЬШЕ 999 МБ*"
   },
-  "fix_esperando_mensage": {
-   "texto1": "*[❗] Используй эту команду напрямую на основном номере бота*",
-   "texto2": "*[❗] Не найден файл, содержащий ID чата*",
-   "texto3": [
-    "*[❗] Удалено",
-    "файлов сессии*"
-   ],
-   "texto4": "Ошибка при чтении папки или файлов сессии:",
-   "texto5": "*[❗] Произошла ошибка при удалении файлов сессии*",
-   "texto6": "*👋 Привет! Теперь ты меня видишь?*\n\n*[❗] Если бот не отвечает на твои команды, пожалуйста, отправь небольшой спам*\n\n*—◉ Пример:*"
-  },
-  "fix_owner_esperando_mensajes": {
-   "texto1": "*[❗] Используй эту команду напрямую на основном номере бота.*",
-   "texto2": "*[❗] Начинаю удаление всех файлов сессии, кроме файла creds.json...*",
-   "texto3": "*[❗] Папка MysticSession не существует или пуста.*",
-   "texto4": "*[❗] В папке MysticSession не найдено файлов для удаления.*",
-   "texto5": [
-    "*[❗] Удалено",
-    "файлов сессии, кроме файла creds.json.*"
-   ],
-   "texto6": "*[❗] Произошла ошибка при удалении файлов сессии.*",
-   "texto7": "*👋 Привет! Теперь ты меня видишь?*\n\n*[❗] Если бот не отвечает на твои команды, пожалуйста, отправь небольшой спам*\n\n*—◉ Пример:*"
-  },
   "frase_frases": {
    "texto1": "*Совет дня*",
    "texto2": "*Романтичная фраза*",
@@ -2859,7 +2836,7 @@
    "texto2": "Лучший хостинг 🚀⁩"
   },
   "info_instalarbot": {
-   "texto1": "*—◉ ТУТОРИАЛ BOXМINE HOST*\n> Туториал: https://youtu.be/eC9TfKICpcY\n> Официальная страница: https://boxmineworld.com\n> Дашборд: https://dash.boxmineworld.com/home\n> Панель: https://panel.boxmineworld.com\n> Поддержка: https://discord.gg/84qsr4v \n\n------------------------------------\n—◉ ТУТОРИАЛ-TERMUX\n> https://youtu.be/yRS4m36Zwkw\n\n------------------------------------\n\n*—◉ КОМАНДЫ TERMUX*\n> Команды:\n- cd && termux-setup-storage\n- apt-get update -y && apt-get upgrade -y\n- pkg install -y git nodejs ffmpeg imagemagick && pkg install yarn \n- git clone https://github.com/BrunoSobrino/TheMystic-Bot-MD.git && cd TheMystic-Bot-MD\n- yarn install\n- npm install\n- npm update\n- npm start\n\n------------------------------------\n\n—◉ ✔️ ВКЛЮЧИТЬ, ЕСЛИ ОСТАНОВИЛОСЬ В TERMUX ✔️\nВВЕДИТЕ СЛЕДУЮЩИЕ КОМАНДЫ ПО ОДНОЙ:\n> cd TheMystic-Bot-MD\n> npm start\n\n------------------------------------\n\n—◉ 👽 ПОЛУЧИТЬ ДРУГОЙ QR-КОД В TERMUX 👽\nВВЕДИТЕ СЛЕДУЮЩИЕ КОМАНДЫ ПО ОДНОЙ:\n> cd TheMystic-Bot-MD\n> rm -rf MysticSession\n> npm start",
+   "texto1": "*—◉ ТУТОРИАЛ BOXМINE HOST*\n> Туториал: https://youtu.be/eC9TfKICpcY\n> Официальная страница: https://boxmineworld.com\n> Дашборд: https://dash.boxmineworld.com/home\n> Панель: https://panel.boxmineworld.com\n> Поддержка: https://discord.gg/84qsr4v \n\n------------------------------------\n—◉ ТУТОРИАЛ-TERMUX\n> https://youtu.be/yRS4m36Zwkw\n\n------------------------------------\n\n*—◉ КОМАНДЫ TERMUX*\n> Команды:\n- cd && termux-setup-storage\n- apt-get update -y && apt-get upgrade -y\n- pkg install -y git nodejs ffmpeg imagemagick && pkg install yarn \n- git clone https://github.com/BrunoSobrino/TheMystic-Bot-MD.git && cd TheMystic-Bot-MD\n- yarn install\n- npm install\n- npm update\n- npm start\n\n------------------------------------\n\n—◉ ✔️ ВКЛЮЧИТЬ, ЕСЛИ ОСТАНОВИЛОСЬ В TERMUX ✔️\nВВЕДИТЕ СЛЕДУЮЩИЕ КОМАНДЫ ПО ОДНОЙ:\n> cd TheMystic-Bot-MD\n> npm start\n\n------------------------------------\n\n—◉ 👽 ПОЛУЧИТЬ ДРУГОЙ QR-КОД В TERMUX 👽\nВВЕДИТЕ СЛЕДУЮЩИЕ КОМАНДЫ ПО ОДНОЙ:\n> cd TheMystic-Bot-MD\n> rm -f MysticSession.json\n> npm start",
    "texto2": "лучший бот для WhatsApp"
   },
   "info_listprem": {

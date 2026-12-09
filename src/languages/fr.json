@@ -946,29 +946,6 @@
    "texto2": "*[❗] 𝙴𝙽𝚃𝚁𝙴 𝚄𝙽 𝙻𝙸𝙴𝙽 𝚈𝙾𝚄𝚃𝚄𝙱𝙴 𝚅𝙰𝙻𝙸𝙳𝙴*",
    "texto3": "*[❗] 𝙻𝙴 𝙵𝙸𝙲𝙷𝙸𝙴𝚁 𝙵𝙰𝙸𝚃 𝙿𝙻𝚄𝚂 𝙳𝙴 𝟿𝟿𝟿 𝙼𝚘*"
   },
-  "fix_esperando_mensage": {
-   "texto1": "*[❗] Utilise cette commande directement sur le numéro principal du bot*",
-   "texto2": "*[❗] Aucun fichier contenant l'ID du chat n'a été trouvé*",
-   "texto3": [
-    "*[❗] Il a été supprimé",
-    "fichiers de session*"
-   ],
-   "texto4": "Erreur lors de la lecture du dossier ou des fichiers de session :",
-   "texto5": "*[❗] Une erreur est survenue lors de la suppression des fichiers de session*",
-   "texto6": "*👋 Salut ! Tu me vois maintenant ?*\n\n*[❗] Si le bot ne répond pas à tes commandes, envoie un petit spam*\n\n*—◉ Exemple :*"
-  },
-  "fix_owner_esperando_mensajes": {
-   "texto1": "*[❗] Utilise cette commande directement sur le numéro principal du bot.*",
-   "texto2": "*[❗] Suppression de tous les fichiers de session en cours, sauf le fichier creds.json...*",
-   "texto3": "*[❗] Le dossier MysticSession n'existe pas ou est vide.*",
-   "texto4": "*[❗] Aucun fichier à supprimer dans le dossier MysticSession.*",
-   "texto5": [
-    "*[❗] Il a été supprimé",
-    "fichiers de session, sauf le fichier creds.json.*"
-   ],
-   "texto6": "*[❗] Une erreur est survenue lors de la suppression des fichiers de session.*",
-   "texto7": "*👋 Salut ! Tu me vois maintenant ?*\n\n*[❗] Si le bot ne répond pas à tes commandes, envoie un petit spam*\n\n*—◉ Exemple :*"
-  },
   "frase_frases": {
    "texto1": "*Conseil du jour*",
    "texto2": "*Phrase romantique*",
@@ -2859,7 +2836,7 @@
    "texto2": "Le meilleur hébergement 🚀⁩"
   },
   "info_instalarbot": {
-   "texto1": "*—◉ 𝚃𝚄𝚃𝙾𝚁𝙸𝙴𝙻 𝙱𝙾𝚇𝙼𝙸𝙽𝙴 𝙷𝙾𝚂𝚃*\n> Tutoriel : https://youtu.be/eC9TfKICpcY\n> Page officielle : https://boxmineworld.com\n> Tableau de bord : https://dash.boxmineworld.com/home\n> Panneau : https://panel.boxmineworld.com\n> Support : https://discord.gg/84qsr4v \n\n------------------------------------\n—◉ 𝚃𝚄𝚃𝙾𝚁𝙸𝙴𝙻-𝚃𝙴𝚁𝙼𝚄𝚇\n> https://youtu.be/yRS4m36Zwkw\n\n------------------------------------\n\n*—◉ 𝙲𝙾𝙼𝙼𝙰𝙽𝙳𝙴𝚂 𝚃𝙴𝚁𝙼𝚄𝚇*\n> Commandes :\n- cd && termux-setup-storage\n- apt-get update -y && apt-get upgrade -y\n- pkg install -y git nodejs ffmpeg imagemagick && pkg install yarn \n- git clone https://github.com/BrunoSobrino/TheMystic-Bot-MD.git && cd TheMystic-Bot-MD\n- yarn install\n- npm install\n- npm update\n- npm start\n\n------------------------------------\n\n—◉ ✔️ ACTIVER SI ÇA S'ARRÊTE DANS TERMUX ✔️\nÉCRIS LES COMMANDES SUIVANTES UNE PAR UNE :\n> cd TheMystic-Bot-MD\n> npm start\n\n------------------------------------\n\n—◉ 👽 OBTENIR UN AUTRE CODE QR DANS TERMUX 👽\nÉCRIS LES COMMANDES SUIVANTES UNE PAR UNE :\n> cd TheMystic-Bot-MD\n> rm -rf MysticSession\n> npm start",
+   "texto1": "*—◉ 𝚃𝚄𝚃𝙾𝚁𝙸𝙴𝙻 𝙱𝙾𝚇𝙼𝙸𝙽𝙴 𝙷𝙾𝚂𝚃*\n> Tutoriel : https://youtu.be/eC9TfKICpcY\n> Page officielle : https://boxmineworld.com\n> Tableau de bord : https://dash.boxmineworld.com/home\n> Panneau : https://panel.boxmineworld.com\n> Support : https://discord.gg/84qsr4v \n\n------------------------------------\n—◉ 𝚃𝚄𝚃𝙾𝚁𝙸𝙴𝙻-𝚃𝙴𝚁𝙼𝚄𝚇\n> https://youtu.be/yRS4m36Zwkw\n\n------------------------------------\n\n*—◉ 𝙲𝙾𝙼𝙼𝙰𝙽𝙳𝙴𝚂 𝚃𝙴𝚁𝙼𝚄𝚇*\n> Commandes :\n- cd && termux-setup-storage\n- apt-get update -y && apt-get upgrade -y\n- pkg install -y git nodejs ffmpeg imagemagick && pkg install yarn \n- git clone https://github.com/BrunoSobrino/TheMystic-Bot-MD.git && cd TheMystic-Bot-MD\n- yarn install\n- npm install\n- npm update\n- npm start\n\n------------------------------------\n\n—◉ ✔️ ACTIVER SI ÇA S'ARRÊTE DANS TERMUX ✔️\nÉCRIS LES COMMANDES SUIVANTES UNE PAR UNE :\n> cd TheMystic-Bot-MD\n> npm start\n\n------------------------------------\n\n—◉ 👽 OBTENIR UN AUTRE CODE QR DANS TERMUX 👽\nÉCRIS LES COMMANDES SUIVANTES UNE PAR UNE :\n> cd TheMystic-Bot-MD\n> rm -f MysticSession.json\n> npm start",
    "texto2": "ʟᴇ ᴍᴇɪʟʟᴇᴜʀ ʙᴏᴛ ᴅᴇ ᴡʜᴀᴛsᴀᴘᴘ⁩"
   },
   "info_listprem": {

@@ -348,7 +348,7 @@ export ANDROID_NDK_HOME="$HOME/android-ndk/android-ndk-r29"
 termux-wake-lock 2>/dev/null || true
 
 # Si ya hay sesión, arranca directo (sin preguntar nada).
-if [ -f "MysticSession.json" ] || [ -f "MysticSession/creds.json" ]; then
+if [ -f "MysticSession.json" ]; then
   npm start
   exit $?
 fi
@@ -382,7 +382,7 @@ cat > "$HOME/mystic-pm2.sh" <<'EOS'
 # Requiere que el bot YA esté vinculado (sesión existente).
 cd ~/mystic || exit 1
 export ANDROID_NDK_HOME="$HOME/android-ndk/android-ndk-r29"
-if [ ! -f "MysticSession.json" ] && [ ! -f "MysticSession/creds.json" ]; then
+if [ ! -f "MysticSession.json" ]; then
   echo "Primero vincula el bot con:  bash ~/mystic.sh  (elige 1 o 2)"
   exit 1
 fi
@@ -397,8 +397,9 @@ chmod +x "$HOME/mystic-pm2.sh"
 cat > "$HOME/mystic-reset.sh" <<'EOS'
 #!/bin/bash
 # Borra la sesión de WhatsApp del bot para volver a vincularlo.
-# Hay que borrar AMBOS: el archivo único (MysticSession.json) y la
-# carpeta vieja (MysticSession/); si queda uno, el bot no pide re-vincular.
+# La sesión es un solo archivo (MysticSession.json); basta borrarlo
+# para que el bot pida re-vincular. La carpeta vieja (MysticSession/)
+# ya no existe: sus archivos del panel ahora viven en src/session/.
 echo "Esto borra la sesión de WhatsApp del bot (se pierde el vínculo)."
 echo "Después tendrás que vincular de nuevo con:  bash ~/mystic.sh"
 echo ""
@@ -409,7 +410,6 @@ fi
 if [ "$confirm" = "SI" ] || [ "$confirm" = "si" ] || [ "$confirm" = "Si" ]; then
   pm2 stop mystic 2>/dev/null || true
   rm -f ~/mystic/MysticSession.json
-  rm -rf ~/mystic/MysticSession
   echo ""
   echo "Sesión borrada. Ahora vincula de nuevo con:  bash ~/mystic.sh"
 else
@@ -445,15 +445,13 @@ box "¿Qué es PM2 y para qué sirve?" \
 echo ""
 box "¿Borrar la sesión / volver a escanear el QR?" \
   "Si el bot no conecta o quieres cambiar de número," \
-  "borra la sesión y vuelve a vincular. Hay que" \
-  "borrar AMBOS archivos, si queda uno no pide" \
-  "re-vincular." \
+  "borra la sesión y vuelve a vincular. La sesión es" \
+  "un solo archivo: MysticSession.json." \
   "" \
   "  Borrar sesión:  bash ~/mystic-reset.sh" \
   "  (te pide escribir SI para confirmar)" \
   "  O a mano:" \
   "    rm -f ~/mystic/MysticSession.json" \
-  "    rm -rf ~/mystic/MysticSession" \
   "" \
   "  Después vincula de nuevo:" \
   "    bash ~/mystic.sh" \

@@ -3,7 +3,7 @@ src/tmp/
 
 # Custom
 web
-MysticSession
+src/session/
 MysticSession.json
 MysticSession.json.*.tmp
 jadibts
