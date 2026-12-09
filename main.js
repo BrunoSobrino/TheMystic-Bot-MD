@@ -20,7 +20,6 @@ import pino from 'pino';
 import Pino from 'pino';
 import { Boom } from '@hapi/boom';
 import { makeWASocket, protoType, serialize } from './src/libraries/simple.js';
-import { buttonsEnabled } from './src/libraries/device-detect.js';
 import { initializeSubBots } from './src/libraries/subbot.js';
 import { Low, JSONFile } from 'lowdb';
 import store from './src/libraries/store.js';
@@ -33,7 +32,7 @@ import { clearTmp, deleteCoreFiles, shouldLogError, clockString } from './src/li
 // en la consola para que el arranque sea limpio; se guardan aquí y el
 // panel web los muestra y los gestiona.
 if (!Array.isArray(global.startupNotices)) global.startupNotices = [];
-const { DisconnectReason, makeCacheableSignalKeyStore, jidNormalizedUser, Button } = await import("baileys");
+const { DisconnectReason, makeCacheableSignalKeyStore, jidNormalizedUser } = await import("baileys");
 // Baileys 7 ya no exporta PHONENUMBER_MCC: lista local de prefijos telefónicos
 // internacionales (códigos de país E.164) para validar el número antes de pedir
 // el código de emparejamiento. Solo se usan las claves, como antes.
@@ -369,23 +368,6 @@ async function connectionUpdate(update) {
             const ownerJid = ownerNumber + '@s.whatsapp.net';
             const part1Text = `🔮 *¡Gracias por usar TheMystic-Bot-MD!*\n\nEste mensaje se envía automáticamente porque acabas de conectar tu bot. No te asustes, no es un error. 👋\n\n📌 *¿Para qué sirve el panel?*\nEl panel es la página web desde donde controlas tu bot: puedes ver si está conectado, cambiar sus ajustes y gestionar tus sub-bots. Para entrar necesitas el enlace y tu contraseña.${panelUrl ? `\n\n🌐 *Panel:*\n${panelUrl}` : ''}\n\n🔐 *Contraseña del panel:*\n*${panelPassword}*\n\nGuárdala bien y no la compartas con nadie, porque da control total del panel. Puedes cambiarla desde el panel, en la sección Contraseña.`;
             await conn.sendMessage(ownerJid, { text: part1Text });
-            // Botón para copiar la clave, como mensaje APARTE y en su
-            // propio try/catch: si WhatsApp lo descarta (como pasó con la
-            // Parte 1), no rompe la bienvenida porque la clave YA llegó
-            // en el texto plano de arriba. Si llega, Bruno lo toca y
-            // copia la clave. Solo si los botones están activados
-            // (interruptor global): si están apagados, se salta y la
-            // clave queda solo en el texto plano de la Parte 1.
-            if (buttonsEnabled()) {
-              try {
-                await new Button(conn)
-                  .setBody('Toca el botón para copiar tu contraseña del panel:')
-                  .copy('📋 Copiar contraseña', panelPassword)
-                  .send(ownerJid);
-              } catch (e) {
-                console.error('[ ⚠️ ] No se pudo mandar el botón de copiar la clave:', e?.message || e);
-              }
-            }
             // Pequeña pausa entre las dos partes para no mandarlas pegadas.
             await new Promise((resolve) => setTimeout(resolve, WELCOME_PART_DELAY_MS));
             // Parte 2: datos sobre el desarrollador.
