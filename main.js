@@ -240,9 +240,11 @@ if (!hasExistingSession(SINGLE_FILE)) {
       }
 
       setTimeout(async () => {
-        // Código de emparejamiento personalizado: 'MYSTIC' + 2 dígitos aleatorios (8 caracteres).
-        const pairingCode = 'MYSTIC' + String(Math.floor(Math.random() * 100)).padStart(2, '0');
-        let codigo = await conn.requestPairingCode(numeroTelefono, pairingCode);
+        // Sin código personalizado: WhatsApp genera su código estándar (Crockford
+        // base32, sin I, O, U ni 0). El 'MYSTIC' + dígitos se rechazaba como "incorrecto"
+        // porque la 'I' no existe en el alfabeto Crockford y al decodificarla
+        // WhatsApp la lee como '1', así que la clave derivada no coincidía.
+        let codigo = await conn.requestPairingCode(numeroTelefono);
         codigo = codigo?.match(/.{1,4}/g)?.join("-") || codigo;
         console.log(chalk.yellow('[ ℹ️ ] introduce el código de emparejamiento en WhatsApp.'));
         console.log(chalk.black(chalk.bgGreen(`Su código de emparejamiento: `)), chalk.black(chalk.white(codigo)));
