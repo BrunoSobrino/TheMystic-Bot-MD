@@ -44,6 +44,8 @@
 
 # Despliegue, Soporte y Comunidad
 - [Instalación y Ejecución Local](#instalación-y-ejecución-local)
+
+  - [Instalación en Termux](#instalación-en-termux-android)
 - [Contribuir](#contribuir)
 - [Opciones de Despliegue](#opciones-de-despliegue)
   - [Despliegue en Cafirexos](#despliegue-en-cafirexos)
@@ -112,6 +114,20 @@
 
 > [!TIP]\
 > Si tu bot se cae al reiniciar o por inactividad, revisa los issues abiertos o consulta las [comunidades de asistencia](#comunidades-de-asistencia): muchos problemas de sesión ya tienen solución documentada.
+
+### Instalación en Termux (Android)
+
+En Android el instalador es una sola línea, 100% automático (sin preguntas de sí/no). Solo copia y pega esto en Termux:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/BrunoSobrino/TheMystic-Bot-MD/master/Termux.sh | bash
+```
+
+Al final elige cómo vincular WhatsApp: **1** con código QR (funciona con WhatsApp Business) o **2** con código de texto personalizado **MYSTIC** de 8 dígitos. Si el menú 1/2 no responde, pulsa **Ctrl+C** y corre `bash ~/mystic.sh` directamente desde el prompt.
+
+Para volver a arrancar el bot usa `bash ~/mystic.sh` (o `bash ~/mystic-pm2.sh` para segundo plano con PM2). Para borrar la sesión y re-vincular, `rm -f ~/mystic/MysticSession.json`: la sesión es un solo archivo (`MysticSession.json`).
+
+Guía completa con solución de errores en [GitHub Pages](https://brunosobrino.github.io/TheMystic-Bot-MD/).
 
 # Contribuir
 
