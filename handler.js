@@ -97,6 +97,10 @@ export async function handler(chatUpdate) {
   // en el bloque finally (XP); si se declarara con const dentro del try,
   // el finally no lo vería (ReferenceError). Se asigna tras smsg().
   let senderJid;
+  // limitEnabled igual: el aviso de nivel del finally solo se manda si el
+  // cobro de límite está activado (.limit on); con el límite desactivado
+  // (default) el aviso no se envía. Se asigna dentro del try.
+  let limitEnabled = false;
   try {
     m = smsg(this, m) || m;
     if (!m) {
@@ -372,7 +376,8 @@ export async function handler(chatUpdate) {
     // cobra (como hoy); encendido, los comandos con `handler.limit`
     // descuentan 1 💎 por uso. La única exención es owner/rowner
     // (isOwner ya incluye a isROwner): los premium SÍ pagan.
-    let limitEnabled = false;
+    // (Declarado en ámbito de función, junto a senderJid: el aviso de
+    // nivel del finally también lo lee.)
     try { limitEnabled = botSetting(this, 'limitEnabled') === true; } catch {}
 
     let usedPrefix;
@@ -740,13 +745,18 @@ ${tradutor.texto1[1]} ${messageNumber}/3
         // Fase 1: aviso "ya puedes subir" (una sola vez por nivel
         // alcanzable). El nivel solo sube con `.levelup` manual; sin
         // aviso el usuario no se entera de que ya puede subir.
-        // A prueba de fallos: nunca rompe el handler ni el `finally`.
+        // Solo si el cobro de límite está activado (.limit on): con el
+        // límite desactivado (default) el aviso no se envía.
+        // Se responde CITANDO el mensaje del usuario que ganó el EXP
+        // (sendMessage con quoted: m, igual que `.levelup`): con
+        // m.reply el aviso llegaba como mensaje suelto, sin responder a
+        // nada. A prueba de fallos: nunca rompe el handler ni el `finally`.
         try {
-          if (!m.fromMe && canLevelUp(user.level, user.exp, global.multiplier)) {
+          if (limitEnabled && !m.fromMe && canLevelUp(user.level, user.exp, global.multiplier)) {
             const reachableLevel = findLevel(user.exp, global.multiplier);
             if (reachableLevel > (user.lastLevelNotice || 0)) {
               user.lastLevelNotice = reachableLevel;
-              if (typeof m.reply === 'function') await m.reply('¡Ya puedes subir de nivel! Usa `.levelup`');
+              await this.sendMessage(m.chat, { text: '¡Ya puedes subir de nivel! Usa `.levelup`' }, { quoted: m });
             }
           }
         } catch {}
