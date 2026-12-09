@@ -541,5 +541,5 @@ handler.before = async (m, { conn }) => {
 
 handler.help = ['audiosticker'];
 handler.tags = ['sticker'];
-handler.command = ['audiosticker', 'stickerconsonido'];
+handler.command = ['audiosticker', 'stickerconsonido', 'sa', 'saud'];
 export default handler;
