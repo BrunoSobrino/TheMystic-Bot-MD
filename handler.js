@@ -120,6 +120,16 @@ export async function handler(chatUpdate) {
     // leía un registro vacío bajo el LID).
     try { ensureLidMapping(this, m.sender); } catch {}
     senderJid = canonicalUserJid(this, m.sender) || m.sender;
+    // Congelar el remitente para todo el despacho: `m.sender` es un getter
+    // vivo (simple.js) que re-resuelve el LID en cada acceso; si el mapeo
+    // se aprende entre medias (el getPNForLID del key store durante el
+    // await de groupMetadata), el getter devuelve el teléfono y los
+    // plugins leen users[teléfono] (undefined) aunque el registro se creó
+    // bajo senderJid (TypeError al leer .language/.level/.banned).
+    // Al fijarlo como propiedad propia, todo el despacho usa la misma
+    // clave que el handler. No se puede asignar directo: el getter no
+    // tiene setter.
+    try { Object.defineProperty(m, 'sender', { value: senderJid, enumerable: true, configurable: true, writable: true }); } catch {}
     global.mconn = m
     mconn = m
     m.exp = 0;
