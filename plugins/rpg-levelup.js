@@ -1,6 +1,6 @@
 import { canLevelUp, xpRange } from '../src/libraries/levelling.js';
 import { levelup } from '../src/libraries/canvas.js';
-import { canonicalUserJid } from '../src/libraries/lid.js';
+import { userRecordKeys } from '../src/libraries/lid.js';
 
 // Recompensa por nivel ganado (Fase 1): +5 💎 y +500 mysticcoins.
 const LIMIT_PER_LEVEL = 5;
@@ -9,18 +9,33 @@ const MONEY_PER_LEVEL = 500;
 
 const handler = async (m, { conn }) => {
   const datas = global
-  // Idioma del registro canónico: con LID frío `users[m.sender]` no
-  // existe y leer `.language` rompería el comando antes del lookup
-  // canónico de abajo. `?.` cae al idioma por defecto si no hay registro.
-  const idioma = datas.db.data.users[canonicalUserJid(conn, m.sender)]?.language || global.defaultLenguaje
+  // Registro del usuario: el aviso de nivel del handler lee
+  // users[senderJid] y `.levelup` debe leer el MISMO registro.
+  // m.sender ya está congelado por el handler a senderJid (PR #598),
+  // así que es la primera clave que se prueba. NO se vuelve a llamar a
+  // canonicalUserJid a secas: re-resuelve con la caché viva de Baileys
+  // (que se calienta durante el despacho con groupMetadata) y puede
+  // devolver el teléfono cuando senderJid es el LID (o al revés),
+  // leyendo OTRO registro que el aviso: el aviso decía "ya puedes
+  // subir" y `.levelup` decía "faltan 37 de EXP".
+  // Si el EXP está partido en dos registros (LID y teléfono) porque el
+  // mapeo aún no se aprendió, se usa el que tenga más EXP, que es el
+  // que vio el aviso. Sin registro no hay nada que subir.
+  const usersDb = datas.db.data.users;
+  const keys = userRecordKeys(conn, m.sender);
+  let user = null;
+  for (const k of keys) {
+    const rec = usersDb[k];
+    if (rec && (!user || (rec.exp || 0) > (user.exp || 0))) user = rec;
+  }
+  if (!user) return;
+  // Idioma del mismo registro que se va a usar.
+  const idioma = user.language || global.defaultLenguaje
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.plugins.rpg_levelup
 
   const name = await conn.getName(m.sender);
   const usertag = '@' + m.sender.split('@')[0];
-  // Clave canónica (LID -> teléfono): antes `users[m.sender]` directo
-  // no encontraba el registro real con LID y el nivel no subía.
-  const user = global.db.data.users[canonicalUserJid(conn, m.sender)];
   if (!canLevelUp(user.level, user.exp, global.multiplier)) {
     const { min, xp, max } = xpRange(user.level, global.multiplier);
     const message = `

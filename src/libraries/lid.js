@@ -192,3 +192,43 @@ export function canonicalUserJid(conn, jid) {
     return jid;
   }
 }
+
+// Claves de DB que pueden ser el registro de un usuario (LID y teléfono).
+// El EXP puede quedar partido en dos registros (uno bajo el LID opaco y
+// otro bajo el teléfono) cuando el mapeo LID -> teléfono aún no se
+// aprendió o la caché resolvió distinto entre despachos: el aviso de
+// nivel lee uno y `.levelup` otro, y el usuario ve "faltan 37 de EXP"
+// aunque el aviso le dijo que ya puede subir. Devuelve las claves que
+// existen en la DB, sin duplicados: la propia, la canónica, las que da
+// la caché viva (LID y teléfono) y las ligadas por el mapeo persistido
+// (en ambos sentidos). El llamador elige cuál usar (p. ej. la de más EXP).
+export function userRecordKeys(conn, jid) {
+  const keys = [];
+  let users = {};
+  try { users = global.db?.data?.users || {}; } catch { users = {}; }
+  const add = (k) => {
+    if (!k) return;
+    let key = k;
+    try { key = conn?.decodeJid?.(k) || jidNormalizedUser(k) || k; } catch { /* usar k tal cual */ }
+    if (key && !keys.includes(key) && users[key]) keys.push(key);
+  };
+  try {
+    add(jid);
+    add(canonicalUserJid(conn, jid));
+    // LID y teléfono según la caché viva (si la hay): el registro puede
+    // estar bajo el LID aunque la resolución canónica devuelva el
+    // teléfono (o al revés), porque la caché se calienta entre despachos.
+    try {
+      const r = conn?.resolveUser?.(jid);
+      if (r?.lid) add(r.lid);
+      if (r?.jid) add(r.jid);
+    } catch { /* sin caché: seguir con el mapeo */ }
+    const map = lidMap();
+    const norm = jidNormalizedUser(jid);
+    if (map[norm]) add(map[norm]);
+    for (const [lid, phone] of Object.entries(map)) {
+      if (phone === norm) add(lid);
+    }
+  } catch { /* sin claves: el llamador usa su fallback */ }
+  return keys;
+}
