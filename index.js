@@ -89,6 +89,7 @@ async function start(file) {
         console.log(chalk.bgRed(chalk.white.bold('[ ERROR ] Número inválido. Asegúrese de haber escrito su numero en formato internacional y haber comenzado con el código de país.\n—◉ㅤEjemplo:\n◉ +5219996125657\n')));
         process.exit(0);
       }
+      process.argv = process.argv.filter((a) => !a.startsWith('--phone='));
       process.argv.push('--phone=' + numeroTelefono);
     }
     if (!hasMethodFlag) process.argv.push('--method=code');
@@ -104,6 +105,7 @@ async function start(file) {
         process.exit(0);
       }
 
+      process.argv = process.argv.filter((a) => !a.startsWith('--phone='));
       process.argv.push('--phone=' + numeroTelefono);
       process.argv.push('--method=code');
     } else if (opcion === '1') {

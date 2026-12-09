@@ -132,7 +132,9 @@ let version = await fetchLatestWaVersion();
 if (!version) {
   throw new Error('No se pudo obtener una versión ACTUAL de WhatsApp Web (fetchLatestWaWebVersion/fetchLatestBaileysVersion). Revisa tu conexión e inténtalo de nuevo; conectar con una versión vieja provoca 405/loggedOut.');
 }
-let phoneNumber = global.botnumber || process.argv.find(arg => arg.startsWith('--phone='))?.split('=')[1];
+// El último --phone= no vacío manda: puede venir uno vacío previo
+// (mystic.sh pasaba --phone= vacío) y .find() tomaría ese.
+let phoneNumber = global.botnumber || [...process.argv].reverse().find(arg => arg.startsWith('--phone=') && arg.split('=')[1])?.split('=')[1];
 const methodCodeQR = process.argv.includes('--method=qr');
 const methodCode = !!phoneNumber || process.argv.includes('--method=code');
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
