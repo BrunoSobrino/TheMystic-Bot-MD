@@ -283,6 +283,17 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
     const { state, saveCreds } = await useMultiFileAuthState(sessionFolder(uniqid));
     const msgRetryCounterCache = new NodeCache({ stdTTL: 0, checkperiod: 0 });
     const userDevicesCache = new NodeCache({ stdTTL: 0, checkperiod: 0 });
+    // Navegador según si el sub-bot ya tiene sesión: Web para vincular
+    // (WhatsApp Business acepta el QR/código), Android para ya conectado
+    // (view-once). Igual que el bot principal en main.js (pickBrowser):
+    // se vincula como Web y al reconectar tras el primer vínculo (515)
+    // creloadHandler cambia a Android antes de recrear el socket.
+    const pickSubBrowser = () => {
+      if (state.creds.me) {
+        return useCode ? ['Android', 'Chrome', '20.0.04'] : ['Android', 'Chrome', '2.0.0'];
+      }
+      return useCode ? ['Ubuntu', 'Chrome', '20.0.04'] : ['TheMystic-Bot-MD', 'Safari', '2.0.0'];
+    };
     const connectionOptions = {
       printQRInTerminal: false,
       auth: {
@@ -290,11 +301,9 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
         keys: makeCacheableSignalKeyStore(state.keys, P({ level: 'silent' })),
       },
       logger: P({ level: 'silent' }),
-      // View-once: igual que el bot principal (PR #565, main.js): presentarse
-      // como Android para que el servidor entregue el medio view-once con sus
-      // claves. Como Web lo quita (view_once_unavailable_fanout) y por eso
-      // .rvo y el antiviewonce no funcionaban tampoco en los sub-bots.
-      browser: useCode ? ['Android', 'Chrome', '20.0.04'] : ['Android', 'Chrome', '2.0.0'],
+      // El browser lo elige pickSubBrowser() según si ya hay sesión (ver
+      // arriba): Web para vincular, Android para ya conectado (view-once).
+      browser: pickSubBrowser(),
       markOnlineOnConnect: true,
       generateHighQualityLinkPreview: true,
       syncFullHistory: false,
@@ -371,6 +380,10 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
             }
           }
         } catch {}
+        // Web -> Android: si el sub-bot ya tiene sesión, el socket nuevo
+        // debe ir como Android para el view-once; sin sesión se queda Web
+        // para vincular con WhatsApp Business.
+        connectionOptions.browser = pickSubBrowser();
         conn = makeWASocket(connectionOptions);
         conn.isInit = false;
         conn.uptime = Date.now();
