@@ -13,28 +13,33 @@
 
     <h1>⬇️ Instalar Mystic Bot</h1>
     <p>Una vez Instalado Termux, Abrelo y pega esto: </p>
-<code> apt update -y && yes | apt upgrade && pkg install -y wget proot-distro && proot-distro install archlinux && wget -O - https://raw.githubusercontent.com/BrunoSobrino/TheMystic-Bot-MD/refs/heads/master/web/Guias/Utilidades/Termux.sh | bash </code>
+<code>curl -fsSL https://raw.githubusercontent.com/BrunoSobrino/TheMystic-Bot-MD/master/Termux.sh | bash</code>
+<p>El instalador es 100% automático: instala Node.js 20+, las dependencias y el bot, sin preguntas de sí/no. Solo copia y pega esa línea y espera a que termine.</p>
+<p>Al final, el bot te pedirá que elijas cómo vincular WhatsApp: <b>1</b> con código QR o <b>2</b> con código de texto de 8 dígitos. Si el menú no responde al pulsar 1 o 2, pulsa <b>Ctrl+C</b> y corre <code>bash ~/mystic.sh</code> directamente desde el prompt.</p>
+<p>Si algo falla, vuelve a correr el mismo comando: el instalador retoma donde se quedó.</p>
 
-<h1>📹 Video Demostrativo; </h1>
+<h1>🔗 Vincular WhatsApp</h1>
+<p>El QR funciona con <b>WhatsApp Business</b> y con WhatsApp normal. El bot vincula como Web y cambia a Android ya conectado, por eso también funciona el comando <code>.rvo</code> para ver los mensajes de visualización única.</p>
+<p>Si eliges la opción <b>2</b>, el bot te pedirá tu número de WhatsApp (con código de país) y te dará un código personalizado <b>MYSTIC</b> de 8 caracteres (por ejemplo <code>MYST-IC12</code>): escríbelo en WhatsApp &gt; Dispositivos vinculados &gt; Vincular un dispositivo &gt; Vincular con el número de teléfono.</p>
 
-<iframe width="90%" height="315" src="https://www.youtube.com/embed/IvunP0qsoac?si=py5T95RRZ7XDAzh3" title="YouTube video player" allowfullscreen></iframe>
-<p>El Video esta Acelerado, la Instalacion Tomo 40m en un Redmi Note 6 pero puede tardar mas tiempo en diferentes Telefonos... Se Descarga Alrededor de 400MB y se utiliza Alrededor de 4GB de Almacenamiento</p>
+<p>El video demostrativo antiguo mostraba el instalador viejo con Arch Linux; el instalador actual es directo en Termux y ya no usa Arch Linux ni Proot.</p>
 
 <p>¿Errores? Contacta con Nosotros en los <a href="web/Grupos">Grupos de Ayuda ↗️</a></p>
 
     <h1>🖥️ Iniciar de Nuevo</h1>
-<p> Para volver a abrir el bot en caso de que se cierre Termux, Solo abre de nuevo Termux, esto hara que se Inicie Automaticamente. </p>
-<p>Para cancelar la ejecucion automatica al abrir Termux Presiona la Tecla CTRL + C del Teclado.</p>
+<p>Para volver a arrancar el bot, abre Termux y corre:</p>
+<code>bash ~/mystic.sh</code>
+<p>Si ya tienes sesión, arranca directo sin preguntar nada. Si quieres que arranque en segundo plano con PM2, usa <code>bash ~/mystic-pm2.sh</code> (solo funciona si ya vinculaste antes).</p>
 
-<p>Para Borrar Datos de Sesion sin Reinstalar Todo por completo Haz Esto:</p> 
-<p>Cuando apenas entres a termux pulsa ctrl + c para que se cancele el inicio automatico 
-Luego pega:</p>
-<code>proot-distro login archlinux -- bash -c "rm -f ~/mystic/MysticSession.json"</code>
-<p>Ahora Cierra Termux y Abrelo de Nuevo, Deberia Iniciar el Bot Solicitandote el Numero de Nuevo.</p>
+<p>Para Borrar Datos de Sesion sin Reinstalar Todo por completo Haz Esto:</p>
+<p>La sesión es un solo archivo (<code>MysticSession.json</code>). Para borrarla y volver a vincular, corre:</p>
+<code>bash ~/mystic-reset.sh</code>
+<p>Te pedirá que escribas <b>SI</b> para confirmar. Después corre <code>bash ~/mystic.sh</code> y elige 1 o 2 para vincular de nuevo.</p>
+<p>También puedes borrarla a mano con <code>rm -f ~/mystic/MysticSession.json</code>.</p>
 
     <h1>⚙️ Preferencias del Bot</h1>
  <p>Puedes ajustar las variables con .setvar <a href="web/Guias/Wiki/">Variables ↗️</a> </p>
-    <p>O Tambien Puedes ajustar el <code>config.js</code> para cambiar detalles del bot, como nombre, el país de la fecha, el nombre del paquete de stickers, etc. Desde Termux es <code> proot-distro login archlinux -- bash -c "cd ~/mystic && nano config.js" </code>Edita lo que necesites, para guardar es Ctrl+O luego Enter. Para salir de Nano es Ctrl+X.</p>
+    <p>O Tambien Puedes ajustar el <code>config.js</code> para cambiar detalles del bot, como nombre, el país de la fecha, el nombre del paquete de stickers, etc. Desde Termux es <code>cd ~/mystic && nano config.js</code> Edita lo que necesites, para guardar es Ctrl+O luego Enter. Para salir de Nano es Ctrl+X.</p>
     <p>En caso de que tengas Root o una versión inferior a Android 11, puedes ir a ver los archivos de Termux y ajustarlos desde el explorador de archivos de Android en la carpeta <code>/data/data/com.termux/files/home/</code></p>
 
     <h1>🔌 Solucion de Errores</h1>

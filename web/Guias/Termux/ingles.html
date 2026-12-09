@@ -9,27 +9,30 @@
 
 <h2>⬇️ Install Mystic Bot</h2>
 <p>Simply copy and paste this into Termux</p>
-<code> apt update -y && yes | apt upgrade && pkg install -y wget proot-distro && proot-distro install archlinux && wget -O - https://raw.githubusercontent.com/BrunoSobrino/TheMystic-Bot-MD/refs/heads/master/web/Guias/Utilidades/Termux.sh | bash </code>
+<code>curl -fsSL https://raw.githubusercontent.com/BrunoSobrino/TheMystic-Bot-MD/master/Termux.sh | bash</code>
+<p>The installer is 100% automatic: it installs Node.js 20+, the dependencies and the bot, with no yes/no questions. Just copy and paste that line and wait for it to finish.</p>
+<p>At the end, the bot will ask you how to link WhatsApp: <b>1</b> with a QR code or <b>2</b> with an 8-digit text code. If the menu does not respond when you press 1 or 2, press <b>Ctrl+C</b> and run <code>bash ~/mystic.sh</code> directly from the prompt.</p>
+<p>If anything fails, just run the same command again: the installer resumes where it left off.</p>
 
-<h1>📹 Demonstrative Video: </h1>
-<video src="https://github.com/user-attachments/assets/a109c5ef-1124-437c-b616-5dc2ca7bdec8" controls width="100%" height="auto"></video>
+<h2>🔗 Link WhatsApp</h2>
+<p>The QR code works with <b>WhatsApp Business</b> and with regular WhatsApp. The bot links as Web and switches to Android once connected, which is also why the <code>.rvo</code> command works to reveal view-once messages.</p>
+<p>If you choose option <b>2</b>, the bot will ask for your WhatsApp number (with country code) and give you a personalized <b>MYSTIC</b> code of 8 characters (for example <code>MYST-IC12</code>): type it in WhatsApp &gt; Linked devices &gt; Link a device &gt; Link with phone number instead.</p>
 
-<p>If you get the error "Arch already installed" you can delete Termux data and start over. Do not minimize to avoid crashes.</p>
-<p>You can also simply run this to skip that error</p>
-<code> apt update -y && yes | apt upgrade && pkg install -y wget proot-distro && wget -O - https://raw.githubusercontent.com/weskerty/test/main/Termux/mystic.sh | bash </code>
+<p>The old demo video showed the previous installer with Arch Linux; the current installer runs directly in Termux and no longer uses Arch Linux or Proot.</p>
 
 <h2>🖥️ Restart</h2>
-<p> To reopen the bot if Termux closes, just open Termux again, this will make it start automatically. </p>
-<p>To cancel automatic execution when opening Termux, press the CTRL + C key on the keyboard.</p>
+<p>To start the bot again, open Termux and run:</p>
+<code>bash ~/mystic.sh</code>
+<p>If you already have a session, it starts directly without asking anything. If you want it to run in the background with PM2, use <code>bash ~/mystic-pm2.sh</code> (only works if you already linked before).</p>
 
 <p>To Delete Session Data Without Reinstalling Everything Completely Do This:</p>
-<p>When you first enter termux press ctrl c to cancel the autostart
-Then paste:</p>
-<code>proot-distro login archlinux -- bash -c "rm -f /mystic/MysticSession.json"</code>
-<p>Now Close Termux and Open It Again, It Should Start the Bot Asking for the Number Again.</p>
+<p>The session is a single file (<code>MysticSession.json</code>). To delete it and link again, run:</p>
+<code>bash ~/mystic-reset.sh</code>
+<p>It will ask you to type <b>SI</b> to confirm. Then run <code>bash ~/mystic.sh</code> and choose 1 or 2 to link again.</p>
+<p>You can also delete it manually with <code>rm -f ~/mystic/MysticSession.json</code>.</p>
 
 <h2>⚙️ Bot Preferences</h2>
-<p>You can adjust the <code>config.js</code> to change bot details such as name, date country, sticker pack name, etc. From Termux it's <code> proot-distro login archlinux -- bash -c "nano config.js" </code>. Edit what you need, to save use Ctrl+O then Enter. To exit Nano, use Ctrl+X.</p>
+<p>You can adjust the <code>config.js</code> to change bot details such as name, date country, sticker pack name, etc. From Termux it's <code>cd ~/mystic && nano config.js</code>. Edit what you need, to save use Ctrl+O then Enter. To exit Nano, use Ctrl+X.</p>
 <p>If you have Root or a version lower than Android 11, you can view Termux files and adjust them from the Android file explorer in the folder <code>/data/data/com.termux/files/home/</code>.</p>
 
 <h2>🔌 Keep Termux Open</h2>
