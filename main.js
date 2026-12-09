@@ -187,7 +187,7 @@ const connectionOptions = {
   // nada y .rvo no encontraba nada. Solo afecta al bot principal (los
   // sub-bots usan su propio browser en subbot.js). Si no conecta o no
   // funciona, revertir esta línea y reiniciar.
-  browser: opcion === '1' ? ['TheMystic-Bot-MD', 'Android', '2.0.0'] : methodCodeQR ? ['TheMystic-Bot-MD', 'Android', '2.0.0'] : ['Ubuntu', 'Android', '20.0.04'],
+  browser: opcion === '1' ? ['Android', 'Chrome', '2.0.0'] : methodCodeQR ? ['Android', 'Chrome', '2.0.0'] : ['Android', 'Chrome', '20.0.04'],
   auth: {
     creds: state.creds,
     keys: makeCacheableSignalKeyStore(state.keys, Pino({ level: "fatal" }).child({ level: "fatal" })),

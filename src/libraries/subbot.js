@@ -294,7 +294,7 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
       // como Android para que el servidor entregue el medio view-once con sus
       // claves. Como Web lo quita (view_once_unavailable_fanout) y por eso
       // .rvo y el antiviewonce no funcionaban tampoco en los sub-bots.
-      browser: useCode ? ['Ubuntu', 'Android', '20.0.04'] : ['TheMystic-Bot-MD', 'Android', '2.0.0'],
+      browser: useCode ? ['Android', 'Chrome', '20.0.04'] : ['Android', 'Chrome', '2.0.0'],
       markOnlineOnConnect: true,
       generateHighQualityLinkPreview: true,
       syncFullHistory: false,
