@@ -218,6 +218,11 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
   // Ya se reintentó una vez un 405 con versión fresca en esta conexión:
   // si vuelve a dar 405, es sesión mala de verdad (ver connectionUpdate).
   let retried405 = false;
+  // Ya se reintentó una vez un 401 logged-out en esta conexión: si
+  // vuelve a dar 401, la sesión está cerrada de verdad (ver
+  // connectionUpdate). Un 401 puede ser transitorio (doble conexión en
+  // un reinicio), por eso se reintenta UNA vez antes de borrar.
+  let retried401 = false;
 
   // Aviso único de que se acabó el tiempo del QR (no se emite dos
   // veces aunque el cierre del socket vuelva a pasar por aquí).
@@ -509,6 +514,19 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
           fs.rmSync(sessionFolder(uniqid), { recursive: true, force: true });
           finishPending();
         } else if (statusCode === DisconnectReason.loggedOut) {
+          // Un 401 puede ser transitorio (doble conexión en un reinicio:
+          // el proceso viejo aún no había cerrado cuando el nuevo ya
+          // conectaba el mismo sub-bot y el servidor revocó la sesión):
+          // se reintenta UNA vez con versión fresca, como el 405, SIN
+          // borrar la sesión. creloadHandler(true) ya re-busca la
+          // versión antes de recrear el socket. Si vuelve a dar 401, la
+          // sesión está cerrada de verdad (desde el teléfono o revocada)
+          // y se borra como antes. El flag evita el bucle de 401.
+          if (!retried401) {
+            retried401 = true;
+            await creloadHandler(true).catch(console.error);
+            return;
+          }
           notifySubBotEvent({ number: uniqid, title: '\u26A0\uFE0F Desconectado', detail: 'Sesión cerrada desde el teléfono (logged-out). Se borró la carpeta de sesión, hay que volver a vincular con .serbot.', kind: 'logged-out', statusCode });
           await emit({ type: 'closed', kind: 'logged-out', statusCode, retries });
           fs.rmSync(sessionFolder(uniqid), { recursive: true, force: true });
@@ -550,8 +568,10 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
       if (global.db.data == null) loadDatabase();
       if (connection === 'open') {
         // La conexión se estableció: un 405 posterior es un caso nuevo
-        // y merece su propio reintento con versión fresca.
+        // y merece su propio reintento con versión fresca. Igual para
+        // un 401 posterior: el reintento ya gastado no se arrastra.
         retried405 = false;
+        retried401 = false;
         conn.isInit = true;
         global.conns.push(conn);
         finishPending();
