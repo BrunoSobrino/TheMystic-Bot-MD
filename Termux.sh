@@ -10,9 +10,10 @@
 #    curl -fsSL <URL-del-script> | bash
 #
 #  Lo que hace solo:
-#    Termux + Node 20+ + herramientas + NDK + PM2 + clona el bot +
+#    Termux + Node 20+ + herramientas + PM2 + clona el bot +
 #    npm install con verificación y reintento forzado de Baileys
-#    (GitHub) y aptoide + arranca el bot (con menú 1/2 si no hay sesión).
+#    (GitHub) y aptoide + NDK (opcional, después de npm) + arranca el bot
+#    (con menú 1/2 si no hay sesión).
 #
 #  Requisitos: Termux (F-Droid), Android 7+, ~2 GB libres.
 #  Nota: termux-setup-storage muestra UN diálogo del sistema para
@@ -160,7 +161,22 @@ if ! command -v node >/dev/null 2>&1; then
   err "Node no quedó instalado. No se puede seguir."
   exit 1
 fi
-NODE_VER="$(node --version | tr -d 'v')"
+# Node puede existir pero no arrancar si la base de Termux está
+# desactualizada (le falta un símbolo de libc++: "CANNOT LINK
+# EXECUTABLE"). Hay que comprobar que REALMENTE corre, no solo que el
+# binario existe: si `node --version` no devuelve versión, está roto.
+NODE_VER="$(node --version 2>/dev/null | tr -d 'v')"
+if [ -z "$NODE_VER" ]; then
+  warn "Node está instalado pero no arranca (símbolo de libc++). La base de Termux está desactualizada. Actualizando y reinstalando Node..."
+  run_with_spinner "Actualizando base..." pkg upgrade -y || true
+  pkg install -y nodejs-lts >>"$LOG" 2>&1 || true
+  NODE_VER="$(node --version 2>/dev/null | tr -d 'v')"
+  if [ -z "$NODE_VER" ]; then
+    err "Node sigue sin arrancar. Corre a mano: pkg update && pkg upgrade -y && pkg install -y nodejs-lts, y vuelve a correr el script."
+    exit 1
+  fi
+  ok "Node reparado tras actualizar la base"
+fi
 NODE_MAJOR="${NODE_VER%%.*}"
 info "Node: v$NODE_VER"
 if [ "$NODE_MAJOR" -lt "$MIN_NODE_MAJOR" ]; then
@@ -174,30 +190,6 @@ notice "PM2 es el que mantiene el bot corriendo en segundo plano."
 run_with_spinner "Instalando PM2..." npm install -g pm2 --no-audit --no-fund \
   && ok "PM2 instalado ($(pm2 --version 2>/dev/null || echo '?'))" \
   || warn "PM2 no se pudo instalar. El bot arranca igual con bash ~/mystic.sh; PM2 es opcional."
-
-step "Preparando Android NDK ${NDK_VER} (para compilar módulos nativos)"
-export ANDROID_NDK_HOME="${NDK_DIR}/android-ndk-${NDK_VER}"
-export PATH="$ANDROID_NDK_HOME:$PATH"
-if [ -d "$ANDROID_NDK_HOME" ]; then
-  ok "NDK ya estaba en $ANDROID_NDK_HOME"
-else
-  mkdir -p "$NDK_DIR"
-  notice "Descargando NDK ${NDK_VER}, es un archivo grande. Tarda un poco, no cierres Termux."
-  if run_with_spinner "Descargando NDK ${NDK_VER}..." wget -O "$HOME/android-ndk.tar.xz" "$NDK_URL"; then
-    if run_with_spinner "Descomprimiendo NDK..." tar -xf "$HOME/android-ndk.tar.xz" -C "$NDK_DIR"; then
-      rm -f "$HOME/android-ndk.tar.xz"
-      ok "NDK ${NDK_VER} listo"
-    else
-      warn "No se pudo descomprimir el NDK. El bot arranca sin VoIP; el resto sigue."
-    fi
-  else
-    warn "No se pudo descargar el NDK. El bot arranca sin VoIP; el resto sigue."
-  fi
-fi
-grep -q "ANDROID_NDK_HOME" "$HOME/.bashrc" 2>/dev/null || {
-  echo "export ANDROID_NDK_HOME=$ANDROID_NDK_HOME" >> "$HOME/.bashrc"
-  echo "export PATH=\$ANDROID_NDK_HOME:\$PATH" >> "$HOME/.bashrc"
-}
 
 step "Descargando TheMystic-Bot-MD"
 if [ -d "$BOT_DIR/.git" ]; then
@@ -279,6 +271,34 @@ else
   force_github_pkg "aptoide-scraper" "$APTOIDE_REPO" "verify_pkg aptoide-scraper 1" || APTOIDE_OK=0
 fi
 
+step "Preparando Android NDK ${NDK_VER} (para compilar módulos nativos)"
+# El NDK va DESPUÉS de npm install: es opcional (solo para VoIP) y así
+# el npm install corre en un entorno limpio, sin el NDK en el camino.
+# Tampoco se mete el NDK al PATH: no hace falta (sus herramientas no
+# están en la raíz del NDK) y así no puede interferir con Node. Solo se
+# exporta ANDROID_NDK_HOME, que es lo que usan las herramientas que lo
+# necesitan.
+export ANDROID_NDK_HOME="${NDK_DIR}/android-ndk-${NDK_VER}"
+if [ -d "$ANDROID_NDK_HOME" ]; then
+  ok "NDK ya estaba en $ANDROID_NDK_HOME"
+else
+  mkdir -p "$NDK_DIR"
+  notice "Descargando NDK ${NDK_VER}, es un archivo grande. Tarda un poco, no cierres Termux."
+  if run_with_spinner "Descargando NDK ${NDK_VER}..." wget -O "$HOME/android-ndk.tar.xz" "$NDK_URL"; then
+    if run_with_spinner "Descomprimiendo NDK..." tar -xf "$HOME/android-ndk.tar.xz" -C "$NDK_DIR"; then
+      rm -f "$HOME/android-ndk.tar.xz"
+      ok "NDK ${NDK_VER} listo"
+    else
+      warn "No se pudo descomprimir el NDK. El bot arranca sin VoIP; el resto sigue."
+    fi
+  else
+    warn "No se pudo descargar el NDK. El bot arranca sin VoIP; el resto sigue."
+  fi
+fi
+grep -q "ANDROID_NDK_HOME" "$HOME/.bashrc" 2>/dev/null || {
+  echo "export ANDROID_NDK_HOME=$ANDROID_NDK_HOME" >> "$HOME/.bashrc"
+}
+
 step "Verificación final"
 CRITICAL="axios @distube/ytdl-core cheerio lowdb qrcode ws"
 MISSING=""
@@ -311,7 +331,6 @@ cat > "$HOME/mystic.sh" <<'EOS'
 # Arranca TheMystic-Bot-MD en Termux.
 cd ~/mystic || exit 1
 export ANDROID_NDK_HOME="$HOME/android-ndk/android-ndk-r29"
-export PATH="$ANDROID_NDK_HOME:$PATH"
 termux-wake-lock 2>/dev/null || true
 
 # Si ya hay sesión, arranca directo (sin preguntar nada).
@@ -349,7 +368,6 @@ cat > "$HOME/mystic-pm2.sh" <<'EOS'
 # Requiere que el bot YA esté vinculado (sesión existente).
 cd ~/mystic || exit 1
 export ANDROID_NDK_HOME="$HOME/android-ndk/android-ndk-r29"
-export PATH="$ANDROID_NDK_HOME:$PATH"
 if [ ! -f "MysticSession.json" ] && [ ! -f "MysticSession/creds.json" ]; then
   echo "Primero vincula el bot con:  bash ~/mystic.sh  (elige 1 o 2)"
   exit 1
