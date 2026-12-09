@@ -177,17 +177,31 @@ process.on('uncaughtException', (err) => {
   console.error('Uncaught Exception:', err);
 });
 
+// Navegador según el estado de la sesión: Web para vincular, Android para ya conectado.
+// El QR/código con Web lleva platformId CHROME (1) o SAFARI (6) y WhatsApp Business
+// lo acepta; con Android el registro lleva ClientPayload ANDROID y Business lo rechaza
+// ("Solo puedes vincularte a otra aplicación de WhatsApp Business"). En cambio, el
+// view-once necesita Android: con Web el servidor quita las claves del medio
+// (view_once_unavailable_fanout) y .rvo no funciona. Por eso se separa: se vincula
+// como Web y, al reconectar tras el primer vínculo (el 515 que manda WhatsApp tras
+// emparejar), reloadHandler cambia el browser a Android antes de recrear el socket.
+// El login con Android manda ClientPayload ANDROID sin webInfo y el view-once vuelve.
+// (PR #565 cambió a Android desde el inicio y rompió la vinculación; PR #592 puso
+// Android como SO y tampoco la arregló, porque el registro seguía siendo Android.)
+const pickBrowser = () => {
+  if (state.creds.me || hasExistingSession(SINGLE_FILE)) {
+    return opcion === '1' || methodCodeQR ? ['Android', 'Chrome', '2.0.0'] : ['Android', 'Chrome', '20.0.04'];
+  }
+  return opcion === '1' || methodCodeQR ? ['TheMystic-Bot-MD', 'Safari', '2.0.0'] : ['Ubuntu', 'Chrome', '20.0.04'];
+};
+
 const connectionOptions = {
   logger: pino({ level: 'silent' }),
-  // View-once: presentarse como Android (no Web). Baileys2027 pone
-  // userAgent.platform = ANDROID y omite webInfo cuando browser[1] incluye
-  // 'android' (validate-connection.ts: getUserAgent/getClientPayload). Así el
-  // servidor sí entrega el medio view-once con sus claves; como Web lo quita
-  // (view_once_unavailable_fanout) y por eso _viewonce-save.js no guardaba
-  // nada y .rvo no encontraba nada. Solo afecta al bot principal (los
-  // sub-bots usan su propio browser en subbot.js). Si no conecta o no
-  // funciona, revertir esta línea y reiniciar.
-  browser: opcion === '1' ? ['Android', 'Chrome', '2.0.0'] : methodCodeQR ? ['Android', 'Chrome', '2.0.0'] : ['Android', 'Chrome', '20.0.04'],
+  // El browser lo elige pickBrowser() según si ya hay sesión (ver arriba):
+  // Web para vincular (Business lo acepta), Android para ya conectado
+  // (view-once). Solo afecta al bot principal (los sub-bots usan su propio
+  // browser en subbot.js).
+  browser: pickBrowser(),
   auth: {
     creds: state.creds,
     keys: makeCacheableSignalKeyStore(state.keys, Pino({ level: "fatal" }).child({ level: "fatal" })),
@@ -240,11 +254,13 @@ if (!hasExistingSession(SINGLE_FILE)) {
       }
 
       setTimeout(async () => {
-        // Sin código personalizado: WhatsApp genera su código estándar (Crockford
-        // base32, sin I, O, U ni 0). El 'MYSTIC' + dígitos se rechazaba como "incorrecto"
-        // porque la 'I' no existe en el alfabeto Crockford y al decodificarla
-        // WhatsApp la lee como '1', así que la clave derivada no coincidía.
-        let codigo = await conn.requestPairingCode(numeroTelefono);
+        // Código personalizado MYSTIC + 2 dígitos (a petición de Bruno: siempre
+        // le ha funcionado para vincular). Nota: la 'I' no está en el alfabeto
+        // Crockford base32 de Baileys y en algunas versiones WhatsApp la lee
+        // como '1' (por eso el PR #591 lo quitó); si el código da "incorrecto",
+        // el estándar sin personalizar es el camino seguro.
+        const pairingCode = 'MYSTIC' + String(Math.floor(Math.random() * 100)).padStart(2, '0');
+        let codigo = await conn.requestPairingCode(numeroTelefono, pairingCode);
         codigo = codigo?.match(/.{1,4}/g)?.join("-") || codigo;
         console.log(chalk.yellow('[ ℹ️ ] introduce el código de emparejamiento en WhatsApp.'));
         console.log(chalk.black(chalk.bgGreen(`Su código de emparejamiento: `)), chalk.black(chalk.white(codigo)));
@@ -486,6 +502,13 @@ global.reloadHandler = async function (restatConn) {
         }
       }
     } catch {}
+    // Web -> Android: si ya hay sesión (primer vínculo hecho, o arranque con
+    // sesión), el socket nuevo debe ir como Android para que el view-once
+    // funcione (ClientPayload ANDROID sin webInfo). Sin sesión se queda Web
+    // para que el QR/código vincule con WhatsApp Business. El 515 tras
+    // emparejar llega aquí con la sesión ya guardada (saveCreds), así que
+    // pickBrowser() ya devuelve Android.
+    connectionOptions.browser = pickBrowser();
     global.conn = makeWASocket(connectionOptions, { chats: oldChats });
     store?.bind(conn);
     // Reinicializar lidResolver con la nueva conexión
