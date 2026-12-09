@@ -185,6 +185,20 @@ if [ "$NODE_MAJOR" -lt "$MIN_NODE_MAJOR" ]; then
 fi
 ok "Node OK"
 
+# npm 12 (y npm 11 con la config cambiada) trae deshabilitada por defecto
+# la obtención de paquetes desde git: sin esto, `npm install` rechaza las
+# dependencias GitHub del bot con EALLOWGIT ("Fetching packages of type
+# git have been disabled"). El bot depende de dos paquetes de GitHub
+# (baileys y aptoide-scraper), así que hay que permitirlos. `root` solo
+# permite los git que el propio package.json del bot declara (no los
+# transitivos). Se guarda en ~/.npmrc para que valga en todos los
+# `npm install` del instalador (y en los que el usuario corra después);
+# además, cada install que toca GitHub lleva la flag --allow-git=root,
+# que tiene la máxima prioridad y funciona aunque el .npmrc no se lea.
+npm config set allow-git root >>"$LOG" 2>&1 \
+  && ok "npm: dependencias de GitHub permitidas (allow-git=root)" \
+  || warn "No se pudo guardar allow-git en npm; se usará la flag --allow-git=root en cada install."
+
 step "Instalando PM2 (para mantener el bot prendido)"
 notice "PM2 es el que mantiene el bot corriendo en segundo plano."
 run_with_spinner "Instalando PM2..." npm install -g pm2 --no-audit --no-fund \
@@ -207,11 +221,11 @@ step "Instalando los módulos del bot (npm)"
 notice "Este es el paso MÁS LENTO: el bot tiene muchísimos módulos."
 notice "Puede tardar varios minutos. No cierres Termux, sigue trabajando."
 notice "Verás el tiempo corriendo; si se queda un rato en un módulo, es normal."
-if run_with_spinner "Instalando módulos (npm install)..." npm install --no-audit --no-fund; then
+if run_with_spinner "Instalando módulos (npm install)..." npm install --allow-git=root --no-audit --no-fund; then
   ok "Módulos instalados"
 else
   warn "npm install falló por la vía normal. Reintentando con --force..."
-  if run_with_spinner "Reintentando módulos (npm install --force)..." npm install --force --no-audit --no-fund; then
+  if run_with_spinner "Reintentando módulos (npm install --force)..." npm install --force --allow-git=root --no-audit --no-fund; then
     ok "Módulos instalados con --force"
   else
     warn "npm install --force también falló. El verificador de abajo repara paquete por paquete."
@@ -239,7 +253,7 @@ force_github_pkg() {
   echo -e "\n${C_BLUE}╭─ ${C_GREEN}▶ Forzando $name desde $repo${C_RESET}"
   notice "Si este paso tarda, es normal: está bajando y compilando $name."
   rm -rf "$BOT_DIR/node_modules/$name"
-  if run_with_spinner "Instalando $name desde GitHub..." bash -c "cd '$BOT_DIR' && npm install '$repo' --force --no-audit --no-fund"; then
+  if run_with_spinner "Instalando $name desde GitHub..." bash -c "cd '$BOT_DIR' && npm install '$repo' --force --allow-git=root --no-audit --no-fund"; then
     if eval "$verify_fn"; then ok "$name instalado por npm desde GitHub"; return 0; fi
   fi
   warn "npm no pudo con $name. Plan B: clonar, compilar e instalar local."
@@ -307,7 +321,7 @@ for p in $CRITICAL; do
 done
 if [ -n "$MISSING" ]; then
   warn "Faltan paquetes:$MISSING — reinstalando..."
-  run_with_spinner "Reinstalando paquetes faltantes..." bash -c "cd '$BOT_DIR' && npm install --force --no-audit --no-fund" || true
+  run_with_spinner "Reinstalando paquetes faltantes..." bash -c "cd '$BOT_DIR' && npm install --force --allow-git=root --no-audit --no-fund" || true
 fi
 for opt in "@roamhq/wrtc" "puppeteer"; do
   [ -d "$BOT_DIR/node_modules/$opt" ] || warn "Opcional no instalado: $opt (el bot arranca sin él; VoIP/navegador no estarán)."
