@@ -21,7 +21,7 @@
  *
  * Acceso solo con contraseña: se toma de la variable de entorno
  * WEB_PASSWORD, y si no hay, se genera una y se guarda en
- * MysticSession/web-password.txt. Ya no se muestra en la consola al
+ * src/session/web-password.txt. Ya no se muestra en la consola al
  * arrancar (inicio limpio): la primera vez, el bot la manda por
  * WhatsApp al dueño principal al conectar. Se puede cambiar desde el
  * propio panel.
@@ -209,19 +209,19 @@ function connect(conn, PORT) {
     }
   } catch {}
 
-  // La contraseña vive en un archivo junto a la sesión (MysticSession/,
-  // que está en .gitignore), NO en la base de datos: antes se guardaba
+  // La contraseña vive en un archivo en src/session/ (que está en
+  // .gitignore), NO en la base de datos: antes se guardaba
   // en settings del bot principal, pero si el bot no estaba conectado
   // (pidiendo QR) no había JID y la contraseña se generaba de nuevo
   // en cada intento de login, así que la de la consola nunca servía.
   function passwordFile() {
-    return path.join(global.authFile || './MysticSession', 'web-password.txt');
+    return path.join(global.authFile || './src/session', 'web-password.txt');
   }
 
   // Marca de que la contraseña ya se mandó por WhatsApp al dueño.
   // main.js la escribe tras mandarla, para no repetirla en cada arranque.
   function passwordSentFile() {
-    return path.join(global.authFile || './MysticSession', 'web-password-sent.txt');
+    return path.join(global.authFile || './src/session', 'web-password-sent.txt');
   }
 
   function getPassword() {
@@ -796,7 +796,7 @@ function connect(conn, PORT) {
 
   // ---- Errores de comandos (Fase 4) ----
   // El handler registra cada error de un comando en
-  // src/libraries/errorReport.js (en memoria + MysticSession/
+  // src/libraries/errorReport.js (en memoria + src/session/
   // error-reports.json). La lista es el resumen (sin el stack) para
   // que no sea larga; el detalle completo se pide por id.
   app.get('/api/errors', requireOwner, (req, res) => {

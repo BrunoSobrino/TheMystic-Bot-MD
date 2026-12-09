@@ -9,7 +9,7 @@
  * error) y cada error se puede ver completo (con el stack), borrar o
  * limpiar todos.
  *
- * Guardado: en memoria y en MysticSession/error-reports.json (la misma
+ * Guardado: en memoria y en src/session/error-reports.json (la misma
  * carpeta gitignorada que la contraseña del panel), así sobreviven a
  * un reinicio. Se guardan como mucho MAX_ERRORS (los más recientes).
  * Si el archivo no se puede leer o escribir, el reporte sigue
@@ -21,7 +21,7 @@ import { fileURLToPath } from 'url';
 import { EventEmitter } from 'node:events';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const STORE_PATH = path.join(__dirname, '..', '..', 'MysticSession', 'error-reports.json');
+const STORE_PATH = path.join(__dirname, '..', 'session', 'error-reports.json');
 const MAX_ERRORS = 100;
 
 export const errorEvents = new EventEmitter();
