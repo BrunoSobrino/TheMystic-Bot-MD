@@ -75,11 +75,14 @@ const SUBBOT_COOLDOWN_MS = 6 * 3600 * 1000;
 // para que el contador de 401 seguidos se resetee (ver
 // consecutive401 en connectSubBot). Un flap abre→401→abre→401 no
 // llega a 30 s estables, así que el segundo 401 purga.
-const STABILITY_RESET_MS = 30 * 1000;
+// Exportado para la vía de prueba .code2 (subbottest.js): reutiliza
+// el mismo gate sin duplicarlo.
+export const STABILITY_RESET_MS = 30 * 1000;
 // Detalle de logout explícito en el error de stream (heurística de
 // Marimo, reimplementada; sin verificar contra los 401 reales de
 // Bruno: el detalle crudo queda en el diagnóstico P5 para ajustarla).
-const HARD_LOGOUT_RE = /device_removed|logged_out|deleted/i;
+// Exportado para la vía de prueba .code2 (subbottest.js).
+export const HARD_LOGOUT_RE = /device_removed|logged_out|deleted/i;
 // Archivo persistente del enfriamiento (sobrevive a reinicios):
 // ./src/session/subbot-restrictions.json (número -> { until, count }).
 const SUBBOT_RESTRICTIONS_FILE = './src/session/subbot-restrictions.json';
@@ -143,7 +146,8 @@ function subBotSessionAgeMs(number) {
 // hay nada que verificar: se devuelve '' y el gate trata el 401 como
 // transitorio (igual que el PR #603). El regex del logout explícito
 // solo se aplica sobre este texto, nunca sobre el mensaje de Boom.
-function streamErrorDetail(error) {
+// Exportado para la vía de prueba .code2 (subbottest.js).
+export function streamErrorDetail(error) {
   const data = error?.data;
   if (data == null) return '';
   if (typeof data === 'string') return data;
@@ -166,7 +170,8 @@ function streamErrorDetail(error) {
 }
 
 // Formato corto de una edad en ms para los avisos (12 min, 3 h, 45 s).
-function formatSubBotAge(ms) {
+// Exportado para la vía de prueba .code2 (subbottest.js).
+export function formatSubBotAge(ms) {
   if (ms == null) return 'desconocida';
   if (ms < 60000) return `${Math.max(0, Math.floor(ms / 1000))} s`;
   if (ms < 3600000) return `${Math.floor(ms / 60000)} min`;
