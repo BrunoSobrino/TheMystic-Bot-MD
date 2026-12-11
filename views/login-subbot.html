@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Entrar como sub-bot | Panel del bot | The Mystic Bot MD</title>
+<meta name="description" content="Entra al panel de tu sub-bot con tu número y tu clave.">
+<meta name="author" content="Bruno Sobrino">
+<meta name="application-name" content="Panel del bot">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#14002e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Panel del bot">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A4%96%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/dashboard.css?v=__ASSET_V__">
+</head>
+<body class="login-page">
+<main class="lg-shell">
+  <div class="lg-art">
+    <picture>
+      <source media="(max-width: 899px)" srcset="/login-mobile.jpg">
+      <img src="/login-pc.jpg" alt="The Mystic Bot MD" width="1600" height="900" fetchpriority="high">
+    </picture>
+  </div>
+  <section class="lg-card">
+    <h1>Panel del sub-bot</h1>
+    <p class="lg-sub">Escribe el número de tu sub-bot y tu clave para gestionarlo.</p>
+    <!--ERROR-->
+    <form method="post" action="/login/subbot" id="lf">
+      <label class="lg-label" for="num">Número de tu sub-bot</label>
+      <div class="lg-field">
+        <svg class="lg-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <input id="num" type="tel" name="number" placeholder="Ej. 5219991234567" autocomplete="username" inputmode="numeric" autofocus required>
+      </div>
+      <label class="lg-label" for="pw">Clave del panel</label>
+      <div class="lg-field">
+        <svg class="lg-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <input id="pw" type="password" name="password" placeholder="Tu clave" autocomplete="current-password" required>
+        <button type="button" class="lg-eye" id="eye" aria-label="Mostrar clave" aria-pressed="false">
+          <svg id="eye-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg id="eye-off" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>
+        </button>
+      </div>
+      <button type="submit" class="lg-btn" id="go">Entrar</button>
+    </form>
+    <p class="lg-links"><a href="/login">Soy dueño →</a> · <a href="/">Vincular un sub-bot</a></p>
+  </section>
+</main>
+<script>
+(function () {
+  var pw = document.getElementById('pw'), eye = document.getElementById('eye');
+  eye.addEventListener('click', function () {
+    var show = pw.type === 'password';
+    pw.type = show ? 'text' : 'password';
+    eye.setAttribute('aria-pressed', show ? 'true' : 'false');
+    eye.setAttribute('aria-label', show ? 'Ocultar clave' : 'Mostrar clave');
+    document.getElementById('eye-on').hidden = show;
+    document.getElementById('eye-off').hidden = !show;
+    pw.focus();
+  });
+  document.getElementById('lf').addEventListener('submit', function () {
+    var go = document.getElementById('go');
+    go.disabled = true;
+    go.textContent = 'Entrando...';
+  });
+})();
+</script>
+</body>
+</html>
