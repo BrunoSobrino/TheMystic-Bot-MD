@@ -108,6 +108,6 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
 handler.help = ['code2', 'stop2'];
 handler.tags = ['owner'];
 handler.command = /^(code2|stop2)$/i;
-handler.owner = true;
+handler.owner = false;
 handler.private = true;
 export default handler;
