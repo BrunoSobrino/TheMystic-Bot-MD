@@ -214,12 +214,7 @@ const pickBrowser = () => {
 };
 
 const connectionOptions = {
-  // Fix C (observabilidad Bad MAC): el logger del socket estaba en
-  // 'silent' y el 'failed to decrypt message' de Baileys (con ID de
-  // mensaje, remitente y tipo) nunca llegaba al panel; solo se veía el
-  // console.error crudo de libsignal, sin contexto. En 'error' solo
-  // aparecen errores, no el ruido de debug/info.
-  logger: pino({ level: 'error' }),
+  logger: pino({ level: 'silent' }),
   // El browser lo elige pickBrowser() según si ya hay sesión (ver arriba):
   // Web para vincular (Business lo acepta), Android para ya conectado
   // (view-once). Solo afecta al bot principal (los sub-bots usan su propio
@@ -251,10 +246,6 @@ const connectionOptions = {
 };
 
 global.conn = makeWASocket(connectionOptions);
-// Instrumentación (P-E): tupla + estado de registro en cada socket
-// nuevo, para decidir en el próximo 401 si el flip o la tupla tuvieron
-// algo que ver. Nunca incluye credenciales.
-console.log(`[ℹ️] Socket nuevo browser=${connectionOptions.browser.join('/')} registered=${!!state.creds.registered} me=${!!state.creds.me}`);
 //const lidResolver = new LidResolver(global.conn);
 
 
@@ -519,7 +510,6 @@ global.reloadHandler = async function (restatConn) {
     // emparejar llega aquí con la sesión ya guardada (saveCreds), así que
     // pickBrowser() ya devuelve Android.
     connectionOptions.browser = pickBrowser();
-    console.log(`[ℹ️] Socket nuevo browser=${connectionOptions.browser.join('/')} registered=${!!state.creds.registered} me=${!!state.creds.me}`);
     global.conn = makeWASocket(connectionOptions, { chats: oldChats });
     store?.bind(conn);
     // Reinicializar lidResolver con la nueva conexión
