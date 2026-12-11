@@ -19,6 +19,11 @@
  *   - Todo lo que se ejecuta desde el panel se anuncia en la consola
  *     con un aviso remarcado ("Se ejecutó ... desde la web").
  *
+ * La raíz (/) es la página pública para vincular un sub-bot nuevo
+ * (views/link.html, sin contraseña); el panel autenticado vive en
+ * /panel. El dueño entra por /login (contraseña fija o código de un
+ * solo uso por WhatsApp) y el sub-bot por /login/subbot.
+ *
  * Acceso solo con contraseña: se toma de la variable de entorno
  * WEB_PASSWORD, y si no hay, se genera una y se guarda en
  * src/session/web-password.txt. Ya no se muestra en la consola al
@@ -44,6 +49,7 @@ import { connectSubBot, listSubBots, findSubBot, disconnectSubBot, deleteSubBot,
 import { getSubBotConfig, setSubBotConfig, getSubBotMenuImage, setSubBotMenuImage, deleteSubBotMenuImage } from './src/libraries/subbotConfig.js';
 import { listErrors, getError, deleteError, clearErrors, errorEvents } from './src/libraries/errorReport.js';
 import { verifySubBotPanelPassword, regenerateSubBotPanelPassword, setSubBotPanelPassword } from './src/libraries/subbotPanelAuth.js';
+import chatRoutes from './src/libraries/chatRoutes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -103,7 +109,23 @@ function connect(conn, PORT) {
   // { role: 'subbot', number } (sub-usuario: solo su propio sub-bot).
   const sessions = new Map();
   const activity = [];
-  const connectSessions = new Map(); // sessionId -> { number, handle }
+  const connectSessions = new Map(); // sessionId -> { number, handle, pub }
+  // Código de un solo uso (OTP) del dueño: un solo código activo,
+  // con hash SHA-256 en memoria (nunca se guarda ni se registra el
+  // código en claro) y caducidad de 5 minutos.
+  const OTP_TTL_MS = 5 * 60 * 1000;
+  let ownerOtp = null; // { hash: Buffer, expiresAt: number } | null
+  // Límites de los endpoints públicos (mismo patrón que loginAttempts):
+  // OTP: 3 peticiones por IP cada 15 min; vinculación pública: 5
+  // intentos por IP cada 10 min y 3 vinculaciones públicas a la vez.
+  const OTP_REQUEST_MAX = 3;
+  const OTP_REQUEST_WINDOW_MS = 15 * 60 * 1000;
+  const LINK_MAX_ATTEMPTS = 5;
+  const LINK_WINDOW_MS = 10 * 60 * 1000;
+  const MAX_PUBLIC_LINK_SESSIONS = 3;
+  const PUBLIC_LINK_ERROR = 'No se pudo iniciar la vinculación. Inténtalo de nuevo más tarde.';
+  const otpRequestAttempts = new Map(); // key -> { count, resetAt }
+  const linkAttempts = new Map(); // key -> { count, resetAt }
 
   // Rate limiting simple en memoria para el login (por IP + número/rol):
   // 5 intentos fallidos seguidos bloquean 5 minutos. El contador se
@@ -131,12 +153,38 @@ function connect(conn, PORT) {
     return `${ip}:${who}`;
   }
 
+  // Limitador genérico en memoria (mismo patrón que loginAttempts):
+  // `max` intentos dentro de la ventana; al vencer la ventana el
+  // contador se reinicia solo. No guarda nada sensible.
+  function rateLimited(map, key, max, windowMs) {
+    const a = map.get(key);
+    if (!a) return false;
+    if (Date.now() >= a.resetAt) { map.delete(key); return false; }
+    return a.count >= max;
+  }
+  function rateLimitHit(map, key, max, windowMs) {
+    const a = map.get(key) || { count: 0, resetAt: Date.now() + windowMs };
+    if (Date.now() >= a.resetAt) { a.count = 0; a.resetAt = Date.now() + windowMs; }
+    a.count += 1;
+    map.set(key, a);
+  }
+
   // Emite un evento solo a los sockets del dueño (panel general).
   // Un sub-usuario no debe recibir actividad, errores ni QRs/códigos
   // de otros sub-bots.
   function emitToOwners(event, data) {
     for (const socket of io.sockets.sockets.values()) {
       if (socket.session?.role === 'owner') socket.emit(event, data);
+    }
+  }
+
+  // Emite un evento solo a los sockets del sub-bot de ese número
+  // (su panel y el visor de chats). Lo usa chatRoutes.js para el
+  // evento 'chat-message' en vivo de ese bot.
+  function emitToBot(number, event, data) {
+    const n = normalizeNumber(number);
+    for (const socket of io.sockets.sockets.values()) {
+      if (socket.session?.role === 'subbot' && socket.session.number && socket.session.number === n) socket.emit(event, data);
     }
   }
 
@@ -148,7 +196,7 @@ function connect(conn, PORT) {
   let assetVersion = '1';
   try {
     const viewsDir = path.join(__dirname, 'views');
-    const mtimes = ['dashboard.html', 'dashboard.css', 'dashboard.js', 'login.html', 'subbot.html', 'subbot.js'].map((f) => {
+    const mtimes = ['dashboard.html', 'dashboard.css', 'dashboard.js', 'login.html', 'login-subbot.html', 'link.html', 'subbot-admin.html', 'chats.html', 'subbot.html', 'subbot.js'].map((f) => {
       try { return fs.statSync(path.join(viewsDir, f)).mtimeMs; } catch { return 0; }
     });
     assetVersion = String(Math.floor(Math.max(...mtimes) / 1000));
@@ -293,8 +341,11 @@ function connect(conn, PORT) {
   app.use(express.urlencoded({ extended: true }));
 
   // ---- Páginas ----
+  // Login del dueño: solo contraseña (o código de un solo uso, ver
+  // POST /login). El campo `number` ya no se acepta aquí: el login de
+  // sub-bot vive en /login/subbot.
   app.get('/login', (req, res) => {
-    if (isAuthed(req)) return res.redirect('/');
+    if (isAuthed(req)) return res.redirect('/panel');
     const error = req.query.error ? '<p class="error">Contraseña incorrecta.</p>' : '';
     const html = fs.readFileSync(path.join(__dirname, 'views', 'login.html'), 'utf-8')
       .replaceAll('__ASSET_V__', assetVersion)
@@ -303,51 +354,139 @@ function connect(conn, PORT) {
     res.send(html);
   });
 
+  // Login del sub-bot: número + clave auto-generada del panel.
+  app.get('/login/subbot', (req, res) => {
+    if (isAuthed(req)) return res.redirect('/panel');
+    const error = req.query.error ? '<p class="error">Número o clave incorrectos.</p>' : '';
+    const html = fs.readFileSync(path.join(__dirname, 'views', 'login-subbot.html'), 'utf-8')
+      .replaceAll('__ASSET_V__', assetVersion)
+      .replace('<!--ERROR-->', error);
+    res.set('Cache-Control', 'no-cache');
+    res.send(html);
+  });
+
   app.post('/login', (req, res) => {
     const given = String(req.body?.password || '');
-    const numberRaw = String(req.body?.number || '').trim();
-    if (numberRaw) {
-      // Login de sub-bot: número + clave auto-generada del panel.
-      // El error es genérico: no revela si el número existe ni si la
-      // clave está mal.
-      const number = normalizeNumber(numberRaw);
-      const key = loginKey(req, 'subbot:' + (number || 'none'));
-      if (loginBlocked(key)) return res.redirect('/login?error=1');
-      const ok = !!number && verifySubBotPanelPassword(number, given);
-      if (!ok) { loginFailed(key); return res.redirect('/login?error=1'); }
-      loginOk(key);
-      const token = crypto.randomBytes(24).toString('hex');
-      sessions.set(token, { role: 'subbot', number });
-      logActivity(`Inicio de sesión en el panel (sub-bot +${number}).`);
-      res.setHeader('Set-Cookie', `mystic_dash=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${60 * 60 * 24 * 7}`);
-      return res.redirect('/');
-    }
-    // Login de dueño: contraseña actual del panel.
+    const code = String(req.body?.code || '').trim();
+    // Login de dueño: contraseña fija del panel (siempre funciona como
+    // respaldo) o código de un solo uso enviado por WhatsApp al dueño
+    // (POST /api/otp/request). Si viene `code` se verifica el código;
+    // si no, la contraseña. El error es genérico en ambos casos.
+    // El limitador ya distingue por rol (clave 'owner'), sin cambios.
     const key = loginKey(req, 'owner');
     if (loginBlocked(key)) return res.redirect('/login?error=1');
-    const { password } = getPassword();
-    const ok = given.length === password.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(password));
+    let ok = false;
+    if (code) {
+      if (ownerOtp && Date.now() < ownerOtp.expiresAt) {
+        const hash = crypto.createHash('sha256').update(code).digest();
+        ok = hash.length === ownerOtp.hash.length && crypto.timingSafeEqual(hash, ownerOtp.hash);
+      }
+      if (ok) ownerOtp = null; // un solo uso: se consume al acertar
+    } else {
+      const { password } = getPassword();
+      ok = given.length === password.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(password));
+    }
     if (!ok) { loginFailed(key); return res.redirect('/login?error=1'); }
     loginOk(key);
     const token = crypto.randomBytes(24).toString('hex');
     sessions.set(token, { role: 'owner' });
     logActivity('Inicio de sesión en el panel.');
     res.setHeader('Set-Cookie', `mystic_dash=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${60 * 60 * 24 * 7}`);
-    return res.redirect('/');
+    return res.redirect('/panel');
+  });
+
+  app.post('/login/subbot', (req, res) => {
+    const given = String(req.body?.password || '');
+    const number = normalizeNumber(String(req.body?.number || '').trim());
+    // El error es genérico: no revela si el número existe ni si la
+    // clave está mal. El limitador distingue por número
+    // ('subbot:<número>'), sin cambios.
+    const key = loginKey(req, 'subbot:' + (number || 'none'));
+    if (loginBlocked(key)) return res.redirect('/login/subbot?error=1');
+    const ok = !!number && verifySubBotPanelPassword(number, given);
+    if (!ok) { loginFailed(key); return res.redirect('/login/subbot?error=1'); }
+    loginOk(key);
+    const token = crypto.randomBytes(24).toString('hex');
+    sessions.set(token, { role: 'subbot', number });
+    logActivity(`Inicio de sesión en el panel (sub-bot +${number}).`);
+    res.setHeader('Set-Cookie', `mystic_dash=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${60 * 60 * 24 * 7}`);
+    return res.redirect('/panel');
+  });
+
+  // Código de un solo uso para entrar como dueño: se manda por
+  // WhatsApp al dueño principal (mismo JID que el mensaje de
+  // bienvenida de main.js: global.owner[0][0]). Sin sesión: la página
+  // de login lo pide sin estar autenticada. La respuesta es SIEMPRE la
+  // misma genérica (200, mismo cuerpo) haya o no principal conectado
+  // y se haya podido enviar o no: un 503 distinto revelaría si el
+  // código se envió. Solo un código activo a la vez; 3 peticiones por
+  // IP cada 15 min (ese 429 sí es distinto: es el limitador).
+  app.post('/api/otp/request', async (req, res) => {
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    const key = `otp:${ip}`;
+    if (rateLimited(otpRequestAttempts, key, OTP_REQUEST_MAX, OTP_REQUEST_WINDOW_MS)) {
+      return res.status(429).json({ error: 'Demasiados intentos. Inténtalo más tarde.' });
+    }
+    rateLimitHit(otpRequestAttempts, key, OTP_REQUEST_MAX, OTP_REQUEST_WINDOW_MS);
+    const genericOk = () => res.json({ ok: true, message: 'Si el bot está conectado, el código fue enviado.' });
+    const mc = getMainConn();
+    const ownerNumber = global.owner?.[0]?.[0];
+    if (!mc?.user || !ownerNumber) return genericOk();
+    if (!ownerOtp || Date.now() >= ownerOtp.expiresAt) {
+      const code = String(crypto.randomInt(100000, 1000000));
+      ownerOtp = { hash: crypto.createHash('sha256').update(code).digest(), expiresAt: Date.now() + OTP_TTL_MS };
+      try {
+        await mc.sendMessage(ownerNumber + '@s.whatsapp.net', {
+          text: `🔐 *Código de acceso al panel*
+
+Tu código de un solo uso es: *${code}*
+Caduca en 5 minutos y solo se puede usar una vez. Si no lo pediste tú, ignora este mensaje.`,
+        });
+      } catch {
+        ownerOtp = null;
+        return genericOk();
+      }
+    }
+    return genericOk();
   });
 
   app.get('/logout', (req, res) => {
     const token = readSessionCookie(req);
+    const session = token ? sessions.get(token) : null;
     if (token) sessions.delete(token);
     res.setHeader('Set-Cookie', 'mystic_dash=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0');
-    return res.redirect('/login');
+    return res.redirect(session?.role === 'subbot' ? '/login/subbot' : '/login');
   });
 
-  app.get('/', requireAuth, (req, res) => {
+  // Página pública para vincular un sub-bot nuevo (sin contraseña):
+  // solo el formulario, su QR/código y enlaces a los logins. No expone
+  // estado, lista de sub-bots, actividad ni errores del panel.
+  app.get('/', (req, res) => {
+    res.set('Cache-Control', 'no-cache');
+    const html = fs.readFileSync(path.join(__dirname, 'views', 'link.html'), 'utf-8').replaceAll('__ASSET_V__', assetVersion);
+    res.send(html);
+  });
+
+  // Panel autenticado (antes en /): dueño -> dashboard, sub-bot -> su vista.
+  app.get('/panel', requireAuth, (req, res) => {
     res.set('Cache-Control', 'no-cache');
     const session = isAuthed(req);
     const file = session?.role === 'subbot' ? 'subbot.html' : 'dashboard.html';
     const html = fs.readFileSync(path.join(__dirname, 'views', file), 'utf-8').replaceAll('__ASSET_V__', assetVersion);
+    res.send(html);
+  });
+
+  // Vista admin del dueño para UN sub-bot (separada del dashboard).
+  // 404 si no hay sesión ni registro de ese sub-bot.
+  app.get('/admin/subbots/:jid', requireOwner, (req, res) => {
+    const number = normalizeNumber(req.params.jid);
+    if (!number || (!hasSubBotSession(number) && !subBotStates.has(number) && !findSubBot(number))) {
+      return res.status(404).send('Sub-bot no encontrado');
+    }
+    const html = fs.readFileSync(path.join(__dirname, 'views', 'subbot-admin.html'), 'utf-8')
+      .replaceAll('__ASSET_V__', assetVersion)
+      .replaceAll('__SUBBOT_JID__', number + '@s.whatsapp.net');
+    res.set('Cache-Control', 'no-cache');
     res.send(html);
   });
 
@@ -436,6 +575,7 @@ function connect(conn, PORT) {
   function broadcastStatus() {
     const full = getStatus();
     for (const socket of io.sockets.sockets.values()) {
+      if (socket.session?.role === 'link') continue; // socket anónimo: sin estado del panel
       socket.emit('status', scopedStatus(full, socket.session));
     }
   }
@@ -526,6 +666,21 @@ function connect(conn, PORT) {
     return res.json({ ok: true });
   });
 
+  // Emite un evento de vinculación: a la sala link:<sessionId> si la
+  // sesión es pública (solo la recibe el visitante que la inició), o
+  // solo a los dueños si la inició el dueño desde el panel.
+  function emitLinkEvent(sessionId, event, data) {
+    const sess = sessionId ? connectSessions.get(sessionId) : null;
+    if (sess?.pub) io.to(`link:${sessionId}`).emit(event, data);
+    else emitToOwners(event, data);
+  }
+  // Al terminar o cancelar una vinculación pública, la sala se vacía:
+  // el socket anónimo deja de recibir eventos de esa vinculación.
+  function closeLinkRoom(sessionId) {
+    const sess = sessionId ? connectSessions.get(sessionId) : null;
+    if (sess?.pub) io.in(`link:${sessionId}`).socketsLeave(`link:${sessionId}`);
+  }
+
   // Eventos de una conexión de sub-bot (nueva o reconexión): actualiza
   // el estado recordado, avisa al cliente que espera el QR/código
   // (sessionId) y emite el estado general. Con sessionId null (una
@@ -534,29 +689,32 @@ function connect(conn, PORT) {
     if (event.type === 'qr') {
       if (!sessionId) return;
       const dataUrl = await toDataURL(event.qr, { width: 512, margin: 1 });
-      emitToOwners('subbot-qr', { sessionId, dataUrl });
+      emitLinkEvent(sessionId, 'subbot-qr', { sessionId, dataUrl });
     } else if (event.type === 'code-requested') {
-      if (sessionId) emitToOwners('subbot-code-requested', { sessionId });
+      if (sessionId) emitLinkEvent(sessionId, 'subbot-code-requested', { sessionId });
     } else if (event.type === 'code') {
-      if (sessionId) emitToOwners('subbot-code', { sessionId, code: event.code });
+      if (sessionId) emitLinkEvent(sessionId, 'subbot-code', { sessionId, code: event.code });
     } else if (event.type === 'version-error') {
       setSubBotState(number, { status: 'error', reason: 'No se pudo obtener la versión de WhatsApp Web.' });
       if (sessionId) {
-        emitToOwners('subbot-error', { sessionId, message: 'No se pudo obtener la versión de WhatsApp Web.' });
+        emitLinkEvent(sessionId, 'subbot-error', { sessionId, message: 'No se pudo obtener la versión de WhatsApp Web.' });
+        closeLinkRoom(sessionId);
         connectSessions.delete(sessionId);
       }
       broadcastStatus();
     } else if (event.type === 'invalid-token') {
       setSubBotState(number, { status: 'error', reason: 'Token inválido.' });
       if (sessionId) {
-        emitToOwners('subbot-error', { sessionId, message: 'Token inválido.' });
+        emitLinkEvent(sessionId, 'subbot-error', { sessionId, message: 'Token inválido.' });
+        closeLinkRoom(sessionId);
         connectSessions.delete(sessionId);
       }
       broadcastStatus();
     } else if (event.type === 'connected') {
       setSubBotState(number, { status: 'online', reason: '' });
       if (sessionId) {
-        emitToOwners('subbot-connected', { sessionId, number });
+        emitLinkEvent(sessionId, 'subbot-connected', { sessionId, number });
+        closeLinkRoom(sessionId);
         connectSessions.delete(sessionId);
       }
       logActivity(`Sub-bot ${number} conectado.`);
@@ -564,8 +722,11 @@ function connect(conn, PORT) {
     } else if (event.type === 'closed') {
       setSubBotState(number, statusFromClosedKind(event.kind));
       if (sessionId) {
-        emitToOwners('subbot-error', { sessionId, message: CLOSED_MESSAGES[event.kind] || CLOSED_MESSAGES.unknown });
-        if (['bad-session', 'logged-out', 'logged-out-repeated', 'restricted', 'already-connected', 'replaced', 'retries-exhausted', 'stopped', 'qr-expired'].includes(event.kind)) connectSessions.delete(sessionId);
+        emitLinkEvent(sessionId, 'subbot-error', { sessionId, message: CLOSED_MESSAGES[event.kind] || CLOSED_MESSAGES.unknown });
+        if (['bad-session', 'logged-out', 'logged-out-repeated', 'restricted', 'already-connected', 'replaced', 'retries-exhausted', 'stopped', 'qr-expired'].includes(event.kind)) {
+          closeLinkRoom(sessionId);
+          connectSessions.delete(sessionId);
+        }
       }
       broadcastStatus();
     }
@@ -591,7 +752,7 @@ function connect(conn, PORT) {
       if (s.number === number) return res.status(400).json({ error: 'Ya hay una conexión en curso para ese número' });
     }
     const sessionId = crypto.randomUUID();
-    const session = { number, handle: null };
+    const session = { number, handle: null, pub: false };
     connectSessions.set(sessionId, session);
     setSubBotState(number, { status: 'connecting', reason: 'Conectando...' });
     logWebAction(`conexión de sub-bot por ${method === 'code' ? 'código' : 'QR'}`, '+' + number);
@@ -622,6 +783,71 @@ function connect(conn, PORT) {
     setSubBotState(session.number, { status: 'offline', reason: 'Conexión cancelada' });
     logWebAction('cancelación de conexión de sub-bot', '+' + session.number);
     logActivity(`Conexión de sub-bot ${session.number} cancelada.`);
+    broadcastStatus();
+    return res.json({ ok: true });
+  });
+
+  // Vinculación pública (sin auth): mismo flujo que POST /api/connect
+  // (connectSubBot + enfriamiento por 401 + hasSubBotSession + control
+  // de conexión en curso), pero con errores GENÉRICOS: el endpoint de
+  // dueño enumera sub-bots existentes y el público no debe hacerlo.
+  // Límite propio por IP (5 intentos cada 10 min) y tope de 3
+  // vinculaciones públicas simultáneas. Responde solo { sessionId }.
+  app.post('/api/link', async (req, res) => {
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    const key = `link:${ip}`;
+    if (rateLimited(linkAttempts, key, LINK_MAX_ATTEMPTS, LINK_WINDOW_MS)) {
+      return res.status(429).json({ error: PUBLIC_LINK_ERROR });
+    }
+    rateLimitHit(linkAttempts, key, LINK_MAX_ATTEMPTS, LINK_WINDOW_MS);
+    const number = normalizeNumber(req.body?.number);
+    const method = req.body?.method === 'code' ? 'code' : 'qr';
+    const genericFail = () => res.status(400).json({ error: PUBLIC_LINK_ERROR });
+    if (number.length < 7 || number.length > 15) return genericFail();
+    if (findSubBot(number)) return genericFail();
+    if (getSubBotRestriction(number)) return genericFail();
+    if (hasSubBotSession(number)) return genericFail();
+    for (const sess of connectSessions.values()) {
+      if (sess.number === number) return genericFail();
+    }
+    let pubCount = 0;
+    for (const sess of connectSessions.values()) if (sess.pub) pubCount++;
+    if (pubCount >= MAX_PUBLIC_LINK_SESSIONS) return res.status(429).json({ error: PUBLIC_LINK_ERROR });
+    const sessionId = crypto.randomUUID();
+    const session = { number, handle: null, pub: true };
+    connectSessions.set(sessionId, session);
+    setSubBotState(number, { status: 'connecting', reason: 'Conectando...' });
+    logWebAction(`vinculación pública de sub-bot por ${method === 'code' ? 'código' : 'QR'}`, '+' + number);
+    logActivity(`Vinculación pública de sub-bot ${number} por ${method === 'code' ? 'código' : 'QR'}...`);
+    broadcastStatus();
+    try {
+      session.handle = await connectSubBot({
+        number,
+        useCode: method === 'code',
+        emit: async (event) => handleSubBotEvent(sessionId, event, number),
+      });
+    } catch (e) {
+      connectSessions.delete(sessionId);
+      setSubBotState(number, { status: 'error', reason: 'No se pudo iniciar la conexión.' });
+      broadcastStatus();
+      return res.status(500).json({ error: PUBLIC_LINK_ERROR });
+    }
+    return res.json({ sessionId });
+  });
+
+  // Cancelación pública: el sessionId (UUID) es la única credencial.
+  // Solo cancela vinculaciones públicas; las del dueño siguen en
+  // DELETE /api/connect/:sessionId (requireOwner).
+  app.delete('/api/link/:sessionId', (req, res) => {
+    const session = connectSessions.get(req.params.sessionId);
+    if (!session || !session.pub) return res.status(404).json({ error: 'Sesión no encontrada' });
+    try {
+      session.handle?.cancel();
+    } catch {}
+    connectSessions.delete(req.params.sessionId);
+    io.in(`link:${req.params.sessionId}`).socketsLeave(`link:${req.params.sessionId}`);
+    setSubBotState(session.number, { status: 'offline', reason: 'Conexión cancelada' });
+    logActivity(`Vinculación pública de sub-bot ${session.number} cancelada.`);
     broadcastStatus();
     return res.json({ ok: true });
   });
@@ -698,7 +924,10 @@ function connect(conn, PORT) {
     const number = normalizeNumber(req.params.jid);
     if (!number) return res.status(400).json({ error: 'Sub-bot no válido' });
     const cfg = getSubBotConfig(number);
-    if (!cfg.menuImage) return res.status(404).json({ error: 'Sin foto personalizada' });
+    // La imagen solo vale si es el nombre que escribe setSubBotMenuImage
+    // (menu-image.jpg/png/webp): un config.json con otro valor (p. ej.
+    // una ruta con ..) nunca se sirve (ver subbotConfig.js).
+    if (!cfg.menuImage || !/^menu-image\.(jpg|png|webp)$/.test(cfg.menuImage)) return res.status(404).json({ error: 'Sin foto personalizada' });
     const buf = getSubBotMenuImage(number);
     if (!buf) return res.status(404).json({ error: 'Sin foto personalizada' });
     const ext = cfg.menuImage.split('.').pop().toLowerCase();
@@ -758,7 +987,7 @@ function connect(conn, PORT) {
       if (mc?.user) {
         const panelLine = global.panelUrl ? `Panel: ${global.panelUrl}\n` : '';
         await mc.sendMessage(number + '@s.whatsapp.net', {
-          text: `🔐 *Acceso al panel de tu sub-bot*\n${panelLine}Usuario: ${number}\nClave: ${password}\nGuárdala bien, solo se muestra una vez. Puedes cambiarla desde tu panel.`,
+          text: `🔐 *Acceso al panel de tu sub-bot*\n${panelLine}Usuario: ${number}\nClave: ${password}\nGuárdala bien, solo se muestra una vez. Puedes cambiarla desde tu panel.\n\n⚠️ Aviso: el dueño del panel puede leer los chats de este sub-bot.`,
         });
       }
     } catch {}
@@ -852,14 +1081,32 @@ function connect(conn, PORT) {
       socket.session = session;
       return next();
     }
+    // Segunda clase de socket: anónimo, solo para una vinculación
+    // pública. Tiene que presentar un sessionId vigente de /api/link
+    // (query o auth); se une solo a la sala link:<sessionId> y solo
+    // recibe los eventos de ESA vinculación (ver emitLinkEvent).
+    const linkSessionId = socket.handshake?.auth?.linkSessionId || socket.handshake?.query?.linkSessionId;
+    const linkSession = typeof linkSessionId === 'string' ? connectSessions.get(linkSessionId) : null;
+    if (linkSession?.pub) {
+      socket.session = { role: 'link', sessionId: linkSessionId };
+      socket.join(`link:${linkSessionId}`);
+      return next();
+    }
     return next(new Error('No autorizado'));
   });
 
   io.on('connection', (socket) => {
+    if (socket.session?.role === 'link') return; // sin estado del panel
     socket.emit('status', getStatusFor(socket.session));
   });
 
   subbotEvents.on('status', broadcastStatus);
+
+  // Visor de chats (otro archivo del mismo PR #612): rutas /chats y
+  // /api/chats/*, con acceso por rol (dueño: cualquier bot; sub-bot:
+  // solo el suyo). Sin este archivo el panel no arranca: el import de
+  // arriba es estático a propósito.
+  chatRoutes({ app, requireAuth, getSession, emitToOwners, emitToBot, getMainConn, findSubBot, normalizeNumber, logWebAction, __dirname, path });
 
   // Cada error nuevo se avisa en vivo al panel (para que la lista se
   // actualice sin recargar) y se actualiza el contador del estado.
