@@ -49,6 +49,7 @@
   <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></symbol>
   <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></symbol>
   <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V5"/><circle cx="12" cy="4" r="1"/><circle cx="9" cy="14" r="1.2"/><circle cx="15" cy="14" r="1.2"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/></symbol>
   <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3L1 21h22L12 3z"/><path d="M12 10v5"/><circle cx="12" cy="18" r="1"/></symbol>
 </svg>
 
@@ -62,6 +63,7 @@
   <a href="#resumen" data-section="resumen"><span class="ni"><svg class="ic"><use href="#i-home"/></svg></span><span data-i18n="nav.resumen">Resumen</span></a>
   <a href="#principal" data-section="principal"><span class="ni"><svg class="ic"><use href="#i-bot"/></svg></span><span data-i18n="nav.principal">Principal</span></a>
   <a href="#subbots" data-section="subbots"><span class="ni"><svg class="ic"><use href="#i-bots"/></svg><i class="nav-count" id="nav-sub-count" hidden></i></span><span data-i18n="nav.subbots">Sub-bots</span></a>
+  <a href="/chats"><span class="ni"><svg class="ic"><use href="#i-chat"/></svg></span><span>Chats</span></a>
   <a href="#avisos" data-section="avisos"><span class="ni"><svg class="ic"><use href="#i-bell"/></svg></span><span data-i18n="nav.avisos">Avisos</span></a>
   <a href="#actividad" data-section="actividad"><span class="ni"><svg class="ic"><use href="#i-pulse"/></svg></span><span data-i18n="nav.actividad">Actividad</span></a>
   <a href="#errores" data-section="errores"><span class="ni"><svg class="ic"><use href="#i-warn"/></svg><i class="nav-count" id="nav-err-count" hidden></i></span><span data-i18n="nav.errores">Errores</span></a>
@@ -171,6 +173,7 @@
         <label><input type="radio" name="method" value="code"><span data-i18n="connect.code">Código de emparejamiento</span></label>
       </div>
       <button type="submit" id="connect-btn" class="btn primary full" data-i18n="connect.btn">Conectar</button>
+      <p class="muted small">⚠️ Al vincularlo, el dueño del panel puede leer los chats de este sub-bot: se guardan en texto plano en el servidor.</p>
     </form>
     <div id="connect-area" hidden>
       <p id="connect-status" class="muted"></p>
