@@ -21,6 +21,28 @@ let dirty = false;
 const askedGroups = new Set();
 try { bots = JSON.parse(fs.readFileSync(FILE, 'utf-8')); } catch {}
 
+// Topes también al cargar: un archivo escrito antes de los topes (o
+// editado a mano) no puede quedarse por encima del límite en memoria.
+// Devuelve cuántos chats/mensajes recortó.
+function pruneBot(b) {
+  if (!b || typeof b !== 'object') return 0;
+  let cut = 0;
+  for (const jid of Object.keys(b.msgs || {})) {
+    const list = b.msgs[jid];
+    if (Array.isArray(list) && list.length > MAX_MSGS) { cut += list.length - MAX_MSGS; b.msgs[jid] = list.slice(-MAX_MSGS); }
+  }
+  const keys = Object.keys(b.chats || {});
+  if (keys.length > MAX_CHATS) {
+    const oldest = keys.sort((a, c) => (b.chats[a]?.ts || 0) - (b.chats[c]?.ts || 0)).slice(0, keys.length - MAX_CHATS);
+    cut += oldest.length;
+    for (const k of oldest) { delete b.chats[k]; delete b.msgs[k]; }
+  }
+  return cut;
+}
+let prunedAtLoad = 0;
+if (bots && typeof bots === 'object') for (const n of Object.keys(bots)) prunedAtLoad += pruneBot(bots[n]);
+if (prunedAtLoad) dirty = true;
+
 const num = (j) => String(j || '').split('@')[0].split(':')[0].replace(/\D/g, '');
 const bot = (n) => (bots[n] ||= { chats: {}, msgs: {} });
 const asNum = (v) => Number(v?.toNumber ? v.toNumber() : v) || 0;
@@ -102,11 +124,37 @@ export function markRead(n, jid) {
   if (c) { c.unread = 0; dirty = true; }
 }
 
-setInterval(() => {
-  if (!dirty) return;
-  dirty = false;
+// Escritura inmediata a disco (misma que el intervalo de 30 s).
+function persistNow() {
   try {
     fs.mkdirSync('./src/session', { recursive: true });
     fs.writeFileSync(FILE, JSON.stringify(bots, (k, v) => (k === 'thumb' ? undefined : v)));
   } catch {}
+}
+
+// Borrado (Fase 6, control manual de recursos del servidor): borra el
+// historial guardado de un bot, o todo. El scoping por rol lo hace
+// requireChatAccess / requireOwnerApi en chatRoutes.js. Se persiste de
+// inmediato: un reinicio antes de los 30 s no resucita el borrado.
+// Devuelve true si había datos que borrar.
+export function deleteBotData(n) {
+  const b = bots[n];
+  const had = !!(b && (Object.keys(b.chats || {}).length || Object.keys(b.msgs || {}).length));
+  delete bots[n];
+  dirty = true;
+  persistNow();
+  return had;
+}
+export function deleteAllData() {
+  const had = Object.keys(bots).length > 0;
+  bots = {};
+  dirty = true;
+  persistNow();
+  return had;
+}
+
+setInterval(() => {
+  if (!dirty) return;
+  dirty = false;
+  persistNow();
 }, 30000).unref();
