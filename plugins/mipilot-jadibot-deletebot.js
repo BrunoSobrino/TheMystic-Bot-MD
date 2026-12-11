@@ -11,12 +11,13 @@
  * .stopped). Las copias de diagnóstico en ./jadibts/backups/ NO se tocan.
  *
  * Solo funciona en el bot principal: si lo recibe un sub-bot, responde
- * que se use en el principal. El número a borrar es el mencionado
- * (.deletebot @<número>); sin mención, el remitente.
+ * que se use en el principal. El número a borrar es el argumento de texto
+ * (.deletebot <número>), la mención (.deletebot @<número>) o, sin ambos,
+ * el remitente. El argumento manda sobre la mención.
  */
 
 import fs from 'fs';
-import { deleteSubBot, findSubBot, hasSubBotSession, sessionFile, sessionFolder } from '../src/libraries/subbot.js';
+import { deleteSubBot, findSubBot, hasSubBotSession, normalizeMxNumber, sessionFile, sessionFolder } from '../src/libraries/subbot.js';
 
 function exists(path) {
   try {
@@ -32,14 +33,33 @@ function cleanNumber(jid) {
   return String(jid || '').split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
 }
 
-const handler = async (m, { conn }) => {
+// Número tecleado como argumento (.deletebot <número>): se juntan los
+// tokens (".deletebot +52 133 485 48117" llega como varios args) y se
+// dejan solo dígitos. Un número usable tiene de 10 a 15 dígitos
+// (E.164); si no, se devuelve null y el plugin usa la mención como
+// antes (nunca se borra otra sesión por un argumento inválido).
+// Mexicano sin el 1 (52 + 10 dígitos) o con solo los 10 dígitos
+// nacionales: la sesión se guarda con el 521 completo.
+function argToNumber(args) {
+  if (!Array.isArray(args) || !args.length) return null;
+  const digits = args.join('').replace(/[^0-9]/g, '');
+  if (digits.length < 10 || digits.length > 15) return null;
+  if (/^52\d{10}$/.test(digits)) return normalizeMxNumber(digits);
+  if (/^\d{10}$/.test(digits)) return '521' + digits;
+  return digits;
+}
+
+const handler = async (m, { conn, args }) => {
   const mainJid = global.conn?.user?.jid;
   if (mainJid && conn?.user?.jid && mainJid !== conn.user.jid) {
     await conn.sendMessage(m.chat, { text: '*[❗] Use este comando directamente en el numero del Bot principal*' }, { quoted: m });
     return;
   }
 
-  const targetJid = (m.mentionedJid && m.mentionedJid[0]) || (m.fromMe ? conn.user.jid : m.sender);
+  // El argumento de texto manda sobre la mención; sin argumento usable,
+  // se usa la mención y luego el remitente (como antes).
+  const argNumber = argToNumber(args);
+  const targetJid = argNumber || (m.mentionedJid && m.mentionedJid[0]) || (m.fromMe ? conn.user.jid : m.sender);
   const number = cleanNumber(targetJid);
 
   const connected = !!findSubBot(number);
@@ -58,7 +78,8 @@ const handler = async (m, { conn }) => {
     return;
   }
   const formato = hadSingleFile && hadLegacyFolder ? 'archivo único + carpeta' : hadSingleFile ? 'archivo único' : hadLegacyFolder ? 'carpeta' : 'sesión en vivo';
-  await conn.sendMessage(m.chat, { text: `*[❗] Todos los archivos de session fueron eliminados*\n_Sesión: ${formato}_` }, { quoted: m });
+  const detalle = argNumber ? ` · ${number}` : '';
+  await conn.sendMessage(m.chat, { text: `*[❗] Todos los archivos de session fueron eliminados*\n_Sesión: ${formato}${detalle}_` }, { quoted: m });
 };
 
 handler.help = ['deletebot'];
