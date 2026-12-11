@@ -170,7 +170,7 @@ export default handler;
 
 // Menú de .serbot / .jadibot sin argumentos: qué es un sub-bot, cómo
 // funciona el panel y las opciones de conexión. Texto inline en
-// español (como owner-code2.js), no en src/languages: el menú es
+// español, no en src/languages: el menú es
 // propio de este plugin y no depende del idioma del usuario.
 // Los símbolos (═ ╔ ╗ ☞ ➜ ✦ ❥) son de internetpasoapaso.com/simbolos.
 // El enlace del panel sale de global.panelUrl (lo fija server.js):
@@ -200,10 +200,23 @@ Te mando un código MYSTIC de 8 caracteres: abre WhatsApp ➜ *Dispositivos vinc
 ☞ *.serbot --web*
 Igual que --qr, pero la sesión se queda en Web, sin cambiar a Android. Es para cuentas en riesgo. En este modo NO se ve el view-once.
 
+✦ *Gestionar tu sub-bot*
+• *.listjadibot* ➜ ver tus sub-bots conectados, con su tiempo activo.
+• *.stop* / *.byebot* ➜ pausar tu sub-bot (la sesión se guarda, se reconecta con .serbot). Solo en el sub-bot, solo su dueño.
+• *.deletebot* ➜ eliminar la sesión de un sub-bot (desde el bot principal). También está el botón Eliminar del panel.
+• *.bcbot <mensaje>* ➜ aviso a todos tus sub-bots a la vez (solo dueño raíz, desde el principal).
+
+✦ *Personalizar tu sub-bot* (solo en el sub-bot, solo su dueño)
+• *.setbotname <nombre>* ➜ nombre que sale en el menú.
+• *.delbotname* ➜ quitar el nombre.
+• *.setmenutext <texto>* ➜ texto propio del encabezado del menú.
+• *.delmenutext* ➜ quitar el texto.
+• *.setmenuimg* ➜ foto propia del menú (responde a una imagen).
+• *.delmenuimg* ➜ quitar la foto.
+• *.mybot* ➜ ver tu configuración actual.
+
 ✦ *Atajos*
 • *.code* ➜ pide el código directamente, sin menú.
-• *.stop* ➜ detiene tu sub-bot (la sesión se guarda, se reconecta con .serbot).
-• Para eliminar tu sub-bot, usa el botón Eliminar del panel.
 
 ❥ Tu clave del panel llega sola por aquí cuando tu sub-bot conecta por primera vez. Guárdala bien, solo se muestra una vez.`;
 }
