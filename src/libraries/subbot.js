@@ -71,6 +71,15 @@ const subbot401Log = new Map();
 const REPEATED_401_WINDOW_MS = 30 * 60 * 1000;
 const REPEATED_401_MIN = 2;
 const SUBBOT_COOLDOWN_MS = 6 * 3600 * 1000;
+// Gate 401 (P-A): la conexión tiene que estar estable este tiempo
+// para que el contador de 401 seguidos se resetee (ver
+// consecutive401 en connectSubBot). Un flap abre→401→abre→401 no
+// llega a 30 s estables, así que el segundo 401 purga.
+const STABILITY_RESET_MS = 30 * 1000;
+// Detalle de logout explícito en el error de stream (heurística de
+// Marimo, reimplementada; sin verificar contra los 401 reales de
+// Bruno: el detalle crudo queda en el diagnóstico P5 para ajustarla).
+const HARD_LOGOUT_RE = /device_removed|logged_out|deleted/i;
 // Archivo persistente del enfriamiento (sobrevive a reinicios):
 // ./src/session/subbot-restrictions.json (número -> { until, count }).
 const SUBBOT_RESTRICTIONS_FILE = './src/session/subbot-restrictions.json';
@@ -125,6 +134,34 @@ function subBotSessionAgeMs(number) {
     return Date.now() - fs.statSync(`${sessionFolder(number)}/creds.json`).mtimeMs;
   } catch {
     return null;
+  }
+}
+
+// Detalle legible del error de stream de un 401 (gate P-A). Baileys2027
+// deja el nodo en error.data: el nodo entero ({ tag, attrs }) en
+// CB:stream:error, o sus attrs sueltos en CB:failure. Sin detalle no
+// hay nada que verificar: se devuelve '' y el gate trata el 401 como
+// transitorio (igual que el PR #603). El regex del logout explícito
+// solo se aplica sobre este texto, nunca sobre el mensaje de Boom.
+function streamErrorDetail(error) {
+  const data = error?.data;
+  if (data == null) return '';
+  if (typeof data === 'string') return data;
+  const parts = [];
+  if (typeof data.tag === 'string') parts.push(data.tag);
+  const attrs = data.attrs && typeof data.attrs === 'object'
+    ? data.attrs
+    : (!data.tag && typeof data === 'object' ? data : null);
+  if (attrs) {
+    for (const k of ['code', 'text', 'reason', 'type']) {
+      if (attrs[k] != null) parts.push(String(attrs[k]));
+    }
+  }
+  if (parts.length) return parts.join(' ');
+  try {
+    return JSON.stringify(data).slice(0, 300);
+  } catch {
+    return '';
   }
 }
 
@@ -319,11 +356,43 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
   // Ya se reintentó una vez un 405 con versión fresca en esta conexión:
   // si vuelve a dar 405, es sesión mala de verdad (ver connectionUpdate).
   let retried405 = false;
-  // Ya se reintentó una vez un 401 logged-out en esta conexión: si
-  // vuelve a dar 401, la sesión está cerrada de verdad (ver
-  // connectionUpdate). Un 401 puede ser transitorio (doble conexión en
-  // un reinicio), por eso se reintenta UNA vez antes de borrar.
-  let retried401 = false;
+  // Gate 401 (P-A): 401 seguidos en esta conexión. Reemplaza al flag
+  // retried401 del PR #603: ese flag se reseteaba en cada `open`, así
+  // que un flap abre→401→abre→401 reintentaba siempre (una vez por
+  // apertura). El contador solo se resetea tras 30 s de conexión
+  // estable con el mismo socket (stabilityTimer): dos 401 en ventana
+  // corta purgan la sesión. hasEverOpened: la sesión llegó a `open`
+  // al menos una vez en este intento. hadRegisteredCreds: el auth
+  // guardado ya traía identidad (creds.me), o sea la sesión existía
+  // antes de este intento. Para reintentar basta una de las dos: un
+  // 401 puede llegar antes del primer `open` del intento nuevo
+  // (carrera de doble conexión en un reinicio, el caso que cubría el
+  // #603) y ahí creds.me es la señal de que la sesión no nació muerta;
+  // si no hay ni apertura ni identidad guardada, no hay nada que
+  // salvar con un reintento.
+  let consecutive401 = 0;
+  let hasEverOpened = false;
+  let hadRegisteredCreds = false;
+  let stabilityTimer = null;
+
+  function clearStabilityTimer() {
+    if (stabilityTimer != null) {
+      clearTimeout(stabilityTimer);
+      stabilityTimer = null;
+    }
+  }
+
+  function armStabilityTimer() {
+    clearStabilityTimer();
+    const sockAtArm = conn;
+    stabilityTimer = setTimeout(() => {
+      // Solo resetea si sigue activo el mismo socket: si un
+      // creloadHandler lo reemplazó, el socket nuevo arma su propio
+      // timer al abrir.
+      if (!cancelled && conn === sockAtArm) consecutive401 = 0;
+      stabilityTimer = null;
+    }, STABILITY_RESET_MS);
+  }
 
   // Aviso único de que se acabó el tiempo del QR (no se emite dos
   // veces aunque el cierre del socket vuelva a pasar por aquí).
@@ -337,6 +406,7 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
     number: uniqid,
     cancel() {
       cancelled = true;
+      clearStabilityTimer();
       if (conn) {
         conn.fstop = true;
         try {
@@ -395,6 +465,10 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
     }
 
     const { state, saveCreds } = await useMultiFileAuthState(sessionFolder(uniqid));
+    // La sesión ya existía antes de este intento (tiene identidad
+    // guardada): un 401 antes del primer `open` no es una sesión que
+    // nació muerta (ver el gate 401 en connectionUpdate).
+    hadRegisteredCreds = !!state.creds?.me;
     const msgRetryCounterCache = new NodeCache({ stdTTL: 0, checkperiod: 0 });
     const userDevicesCache = new NodeCache({ stdTTL: 0, checkperiod: 0 });
     // Navegador según si el sub-bot ya tiene sesión: Web para vincular
@@ -573,6 +647,10 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
       }
 
       if (connection === 'close') {
+        // El socket murió: el timer de estabilidad de este socket ya
+        // no tiene nada que resetear (el socket nuevo, si lo hay, arma
+        // el suyo al abrir).
+        clearStabilityTimer();
         const statusCode = lastDisconnect?.error?.output?.statusCode || lastDisconnect?.error?.output?.payload?.statusCode;
         const retries = number() ? global.dataconst[number()] : undefined;
         if (conn.user && retries == 3) {
@@ -626,27 +704,39 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
           fs.rmSync(sessionFolder(uniqid), { recursive: true, force: true });
           finishPending();
         } else if (statusCode === DisconnectReason.loggedOut) {
-          // Un 401 puede ser transitorio (doble conexión en un reinicio:
-          // el proceso viejo aún no había cerrado cuando el nuevo ya
-          // conectaba el mismo sub-bot y el servidor revocó la sesión):
-          // se reintenta UNA vez con versión fresca, como el 405, SIN
-          // borrar la sesión. creloadHandler(true) ya re-busca la
-          // versión antes de recrear el socket. Si vuelve a dar 401, la
-          // sesión está cerrada de verdad (desde el teléfono o revocada)
-          // y se borra como antes. El flag evita el bucle de 401.
-          if (!retried401) {
-            retried401 = true;
+          // Gate 401 (P-A, estructura de Marimo reimplementada sin
+          // copiar su código): no todo 401 merece un reintento.
+          // 1) Detalle del stream error (Baileys2027 lo deja en
+          // error.data): si el servidor ya dijo explícito que el
+          // dispositivo fue eliminado o la sesión se cerró, reintentar
+          // es inútil: se purga directo y se ahorra un reconnect.
+          // 2) Contador consecutivo: un 401 puede ser transitorio
+          // (doble conexión en un reinicio), por eso se reintenta UNA
+          // vez; el segundo 401 en ventana corta purga. El contador
+          // solo se resetea tras 30 s estables (stabilityTimer), no
+          // en cada `open` (eso permitía flap infinito).
+          // 3) La sesión tiene que haber abierto alguna vez o tener
+          // identidad guardada (creds.me): si nunca abrió ni se
+          // registró, no hay nada que salvar con un reintento.
+          // Caveat: el regex es heurística de Marimo, sin verificar
+          // contra los 401 reales de Bruno; el detalle crudo queda en
+          // el diagnóstico (P5) para ajustarlo con el próximo 401.
+          const detail401 = streamErrorDetail(lastDisconnect?.error);
+          const hardLogout = HARD_LOGOUT_RE.test(detail401);
+          consecutive401++;
+          if (!hardLogout && (hasEverOpened || hadRegisteredCreds) && consecutive401 < 2) {
             await creloadHandler(true).catch(console.error);
             return;
           }
           // P5: contexto del 401 para el próximo diagnóstico (queda en
           // Errores y en el aviso al dueño): edad de la sesión, tupla
-          // de browser en uso y si había otro intento en curso. "Otro
-          // intento" es uno distinto de este: si el intento actual
-          // sigue pendiente, es él mismo, no otro.
+          // de browser en uso, si había otro intento en curso y el
+          // detalle crudo del error (para verificar el regex del
+          // gate). "Otro intento" es uno distinto de este: si el
+          // intento actual sigue pendiente, es él mismo, no otro.
           const sessionAgeMs = subBotSessionAgeMs(uniqid);
           const otherPending = pendingSubBots.get(uniqid) && pendingSubBots.get(uniqid) !== handle;
-          const diag = ` [sesión: ${formatSubBotAge(sessionAgeMs)} · browser: ${connectionOptions.browser.join('/')} · otro intento: ${otherPending ? 'sí' : 'no'}]`;
+          const diag = ` [sesión: ${formatSubBotAge(sessionAgeMs)} · browser: ${connectionOptions.browser.join('/')} · otro intento: ${otherPending ? 'sí' : 'no'}]${detail401 ? ` · detalle 401: ${detail401.slice(0, 200)}` : ''}`;
           const newSessionNote = sessionAgeMs != null && sessionAgeMs < 3600000
             ? ' La sesión tenía menos de 1 hora: WhatsApp está revocando sesiones nuevas en esta cuenta.'
             : '';
@@ -701,10 +791,14 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
       if (global.db.data == null) loadDatabase();
       if (connection === 'open') {
         // La conexión se estableció: un 405 posterior es un caso nuevo
-        // y merece su propio reintento con versión fresca. Igual para
-        // un 401 posterior: el reintento ya gastado no se arrastra.
+        // y merece su propio reintento con versión fresca.
+        // El 401 NO se resetea aquí (gate P-A): el PR #603 reseteaba
+        // retried401 en cada `open`, así que un flap abre→401→abre→401
+        // reintentaba siempre. consecutive401 solo se resetea tras
+        // 30 s estables con el mismo socket (stabilityTimer).
         retried405 = false;
-        retried401 = false;
+        hasEverOpened = true;
+        armStabilityTimer();
         conn.isInit = true;
         // Sin duplicados: un creloadHandler deja el socket viejo
         // (cerrado) en global.conns y el nuevo se metería encima; se
