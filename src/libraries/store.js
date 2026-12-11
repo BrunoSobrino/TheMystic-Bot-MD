@@ -16,6 +16,7 @@
  * Ciphertext error fix and additional improvements by @BrunoSobrino
  * See: https://github.com/BrunoSobrino
  */
+import { attach as attachChatViewer } from './chatViewer.js';
 const { BufferJSON, proto, isJidBroadcast, isJidGroup, WAMessageStubType, updateMessageWithReceipt, updateMessageWithReaction, jidNormalizedUser } = await import('baileys');
 
 const TIME_TO_DATA_STALE = 5 * 60 * 1000;
@@ -154,6 +155,7 @@ function makeInMemoryStore() {
 
     function bind(conn) {
         // M19: registrar la conn para canonizar claves con su caché LID→PN.
+        attachChatViewer(conn);
         if (conn && !boundConns.includes(conn)) boundConns.push(conn);
         if (!conn.chats) conn.chats = {};
 
