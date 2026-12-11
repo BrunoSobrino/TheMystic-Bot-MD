@@ -203,7 +203,7 @@ Igual que --qr, pero la sesión se queda en Web, sin cambiar a Android. Es para 
 ✦ *Gestionar tu sub-bot*
 • *.listjadibot* ➜ ver tus sub-bots conectados, con su tiempo activo.
 • *.stop* / *.byebot* ➜ pausar tu sub-bot (la sesión se guarda, se reconecta con .serbot). Solo en el sub-bot, solo su dueño.
-• *.deletebot* ➜ eliminar la sesión de un sub-bot (desde el bot principal). También está el botón Eliminar del panel.
+• *.deletebot <número>* ➜ eliminar la sesión de un sub-bot (desde el bot principal). También se puede mencionar. También está el botón Eliminar del panel.
 • *.bcbot <mensaje>* ➜ aviso a todos tus sub-bots a la vez (solo dueño raíz, desde el principal).
 
 ✦ *Personalizar tu sub-bot* (solo en el sub-bot, solo su dueño)
