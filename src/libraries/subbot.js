@@ -75,14 +75,11 @@ const SUBBOT_COOLDOWN_MS = 6 * 3600 * 1000;
 // para que el contador de 401 seguidos se resetee (ver
 // consecutive401 en connectSubBot). Un flap abre→401→abre→401 no
 // llega a 30 s estables, así que el segundo 401 purga.
-// Exportado para la vía de prueba .code2 (subbottest.js): reutiliza
-// el mismo gate sin duplicarlo.
-export const STABILITY_RESET_MS = 30 * 1000;
+const STABILITY_RESET_MS = 30 * 1000;
 // Detalle de logout explícito en el error de stream (heurística de
 // Marimo, reimplementada; sin verificar contra los 401 reales de
 // Bruno: el detalle crudo queda en el diagnóstico P5 para ajustarla).
-// Exportado para la vía de prueba .code2 (subbottest.js).
-export const HARD_LOGOUT_RE = /device_removed|logged_out|deleted/i;
+const HARD_LOGOUT_RE = /device_removed|logged_out|deleted/i;
 // Archivo persistente del enfriamiento (sobrevive a reinicios):
 // ./src/session/subbot-restrictions.json (número -> { until, count }).
 const SUBBOT_RESTRICTIONS_FILE = './src/session/subbot-restrictions.json';
@@ -164,8 +161,7 @@ function subBotSessionAgeMs(number) {
 // hay nada que verificar: se devuelve '' y el gate trata el 401 como
 // transitorio (igual que el PR #603). El regex del logout explícito
 // solo se aplica sobre este texto, nunca sobre el mensaje de Boom.
-// Exportado para la vía de prueba .code2 (subbottest.js).
-export function streamErrorDetail(error) {
+function streamErrorDetail(error) {
   const data = error?.data;
   if (data == null) return '';
   if (typeof data === 'string') return data;
@@ -194,11 +190,11 @@ export function streamErrorDetail(error) {
 // siempre que empezara con `52` y un número tecleado CON el `1` quedaba
 // con el `1` duplicado (`5211...`, 14 dígitos): el código MYSTIC se pedía
 // para un número que no es el teléfono y el vínculo no se completaba
-// (401 a los 43 s en la prueba .code2 del 2026-12-11). El idiom ya existe
+// (401 a los 43 s del 2026-12-11). El idiom ya existe
 // en index.js (formatearNumeroTelefono); aquí se usa el regex estricto
 // para no tocar tampoco longitudes inválidas (p. ej. un `5211...` ya
-// corrupto no se vuelve a tocar).
-// Exportado para la vía de prueba .code2 (subbottest.js).
+// corrupto no se vuelve a tocar). Se mantiene exportado: la suite de
+// regresión del #608 lo extrae por nombre para probarlo directo.
 export function normalizeMxNumber(number) {
   const digits = String(number || '').replace(/[^0-9]/g, '');
   if (/^52\d{10}$/.test(digits)) return '521' + digits.slice(2);
@@ -206,8 +202,7 @@ export function normalizeMxNumber(number) {
 }
 
 // Formato corto de una edad en ms para los avisos (12 min, 3 h, 45 s).
-// Exportado para la vía de prueba .code2 (subbottest.js).
-export function formatSubBotAge(ms) {
+function formatSubBotAge(ms) {
   if (ms == null) return 'desconocida';
   if (ms < 60000) return `${Math.max(0, Math.floor(ms / 1000))} s`;
   if (ms < 3600000) return `${Math.floor(ms / 60000)} min`;
@@ -263,7 +258,7 @@ export function sessionFolder(number) {
 
 // Archivo único de sesión de un sub-bot (Fase 3): ./jadibts/<número>.json
 // (auth de un solo archivo de Baileys2027, el mismo del bot principal
-// MysticSession.json y de la vía de prueba .code2). Un archivo por
+// MysticSession.json). Un archivo por
 // número; el token de auth es el único que lo escribe (atómico,
 // tmp + rename, modo 0600).
 export function sessionFile(number) {
@@ -306,12 +301,6 @@ function atomicWriteFile(file, content) {
   fs.writeFileSync(tmp, content, { mode: 0o600 });
   fs.renameSync(tmp, file);
   try { fs.chmodSync(file, 0o600); } catch {}
-}
-
-// Log de instrumentación (P-E): consola del panel + prefijo fijo para
-// encontrarlo. Nunca incluye el código de emparejamiento ni claves.
-function subbotLog(number, ...args) {
-  console.log(`[🤖 subbot] ${number}`, ...args);
 }
 
 // Copia la sesión a ./jadibts/backups/ antes de borrarla en un 401
@@ -737,8 +726,6 @@ export async function connectSubBot({ number, useCode = false, token = null, web
     conn = makeWASocket(connectionOptions);
     conn.isInit = false;
     conn.uptime = Date.now();
-    // P-E: tupla + timestamp + estado de registro en cada socket nuevo.
-    subbotLog(uniqid, `socket nuevo browser=${connectionOptions.browser.join('/')} registered=${!!(state.creds && state.creds.registered)} me=${!!(state.creds && state.creds.me)}`);
     let isInit = true;
     let handlerModule = global.handler;
 
@@ -792,9 +779,6 @@ export async function connectSubBot({ number, useCode = false, token = null, web
         conn.isInit = false;
         conn.uptime = Date.now();
         isInit = true;
-        // P-E: tupla + estado de registro en cada socket nuevo (la
-        // guarda H3 se re-evalúa aquí con las creds ya persistidas).
-        subbotLog(uniqid, `socket nuevo browser=${connectionOptions.browser.join('/')} registered=${!!(state.creds && state.creds.registered)} me=${!!(state.creds && state.creds.me)}`);
         const n = number();
         if (n && global.dataconst[n]) global.dataconst[n]++;
       }
@@ -846,10 +830,7 @@ export async function connectSubBot({ number, useCode = false, token = null, web
         // Reutilizar: mismo código, sin re-emitir (P-B).
         try {
           await conn.requestPairingCode(senderNumber, handle.pairingCode);
-        } catch (e) {
-          subbotLog(uniqid, `no se pudo re-registrar el código vigente: ${e?.message || e}`);
-        }
-        subbotLog(uniqid, 'código reutilizado en socket (vigente < 60 s, sin re-emitir)');
+        } catch {}
         return handle.pairingCode;
       }
       // Código de emparejamiento personalizado: 'MYSTIC' + 2 dígitos aleatorios (8 caracteres).
@@ -857,7 +838,6 @@ export async function connectSubBot({ number, useCode = false, token = null, web
       const code = await conn.requestPairingCode(senderNumber, pairingCode);
       handle.pairingCode = code;
       handle.pairingCodeAt = Date.now();
-      subbotLog(uniqid, 'código pedido (nuevo)');
       await emit({ type: 'code-requested' });
       await emit({ type: 'code', code });
       // P2: se anota cuándo se envió el código para no re-emitir
@@ -895,9 +875,7 @@ export async function connectSubBot({ number, useCode = false, token = null, web
         // solo re-registra el mismo código vigente.
         try {
           await ensurePairingCode();
-        } catch (e) {
-          subbotLog(uniqid, `error al pedir el código: ${e?.message || e}`);
-        }
+        } catch {}
       }
 
       if (connection === 'close') {
