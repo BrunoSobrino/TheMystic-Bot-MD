@@ -1,1 +1,124 @@
-LyoKICogLmNvZGUyIC8gLnN0b3AyIOKAlCB2w61hIGRlIHBydWViYSBkZSBzdWItYm90IChQUlVFQkEsIG5vIHByb2R1Y3RpdmEpLgogKgogKiBWaW5jdWxhIFVOIG7Dum1lcm8gY29tbyBzdWItYm90IGRlIHBydWViYSBjb24gZWwgY29tcG9ydGFtaWVudG8KICogcGFyY2hlYWRvIGRlIGxhIGludmVzdGlnYWNpw7NuIGRlIGNhdXNhcyBkZWwgNDAxICh0dXBsYSBjb3JyZWdpZGEsCiAqIGPDs2RpZ28gTVlTVElDIHVuYSBzb2xhIHZleiBwb3IgaW50ZW50bywgZmxpcCBXZWLihpJBbmRyb2lkIGNvbgogKiBndWFyZGEsIHNlc2nDs24gZGUgdW4gc29sbyBhcmNoaXZvIC5qc29uLCBpbnN0cnVtZW50YWNpw7NuKSwgc2luCiAqIHRvY2FyIGxvcyBzdWItYm90cyBwcm9kdWN0aXZvcyAoQ2FyYm9uLCBlbCBzdWItYm90IGRlIHBydWViYSB2aWVqbywKICogZWwgcGFuZWwpOiBsYSBzZXNpw7NuIHZpdmUgZW4gLi9qYWRpYnRzLXRlc3QvPG7Dum1lcm8+Lmpzb24geSBlbAogKiBzb2NrZXQgc29sbyB2aXZlIGVuIGVsIHJlZ2lzdHJvIGxvY2FsIGRlIHN1YmJvdHRlc3QuanMuCiAqCiAqIFVzbyAoc29sbyBlbCBkdWXDsW8sIHNvbG8gZW4gZWwgYm90IHByaW5jaXBhbCwgc29sbyBjaGF0IHByaXZhZG8pOgogKiAgIC5jb2RlMiBbbsO6bWVyb10gIOKAlCBwaWRlIGVsIGPDs2RpZ28gTVlTVElDIHkgdmluY3VsYSBsYSBwcnVlYmEuCiAqICAgICAgICAgICAgICAgICAgICAgIFNpbiBuw7ptZXJvLCB1c2EgZWwgbsO6bWVybyBkZWwgcXVlIGVzY3JpYmUuCiAqICAgLmNvZGUyIFtuw7ptZXJvXSB3ZWIg4oCUIGlndWFsLCBwZXJvIGxhIHNlc2nDs24gc2UgcXVlZGEgZW4gV2ViCiAqICAgICAgICAgICAgICAgICAgICAgIHRvZG8gZWwgcmF0bywgc2luIGVsIGZsaXAgYSBBbmRyb2lkIChwYXJhCiAqICAgICAgICAgICAgICAgICAgICAgIHByb2JhciBzaSBlbCBmbGlwIGVzIGxvIHF1ZSBtYXJjYSBsYSBjdWVudGE7CiAqICAgICAgICAgICAgICAgICAgICAgIGVuIFdlYiBubyBzZSB2ZSBlbCB2aWV3LW9uY2UpLgogKiAgIC5zdG9wMiBbbsO6bWVyb10gIOKAlCBkZXRpZW5lIGxhIHBydWViYSAobGEgc2VzacOzbiAuanNvbiBzZQogKiAgICAgICAgICAgICAgICAgICAgICBjb25zZXJ2YSwgYXPDrSAuY29kZTIgcmVjb25lY3RhIHNpbiBjw7NkaWdvIG51ZXZvKS4KICoKICogRWwgbW90b3Igdml2ZSBlbiBzcmMvbGlicmFyaWVzL3N1YmJvdHRlc3QuanM7IGVzdGUgcGx1Z2luIHNvbG8KICogdHJhZHVjZSBzdXMgZXZlbnRvcyBhIG1lbnNhamVzLCBjb24gdGV4dG9zIGlubGluZSBlbiBlc3Bhw7FvbAogKiAoY29tbyAjdGVzdGlhLCBQUiAjNjA1KS4gTGEgcHJ1ZWJhIE5VTkNBIHNlIGF1dG8tY29uZWN0YSBhbAogKiBhcnJhbmNhciB5IE5PIGdlbmVyYSBjbGF2ZSBkZSBwYW5lbDogYWwgY29uZWN0YXIsIGVsIGJvdCBtYW5kYQogKiB1biBzb2xvIGF2aXNvIGRlIGVzdGFkbyBhbCBkdWXDsW8gY29uIDE1IHMgZGUgcmV0cmFzby4KICovCgppbXBvcnQgeyBjb25uZWN0VGVzdFN1YkJvdCwgZGlzY29ubmVjdFRlc3RTdWJCb3QsIGdldFRlc3Q0MDFDb3VudCB9IGZyb20gJy4uL3NyYy9saWJyYXJpZXMvc3ViYm90dGVzdC5qcyc7Cgpjb25zdCBNQVJLID0gJ/Cfp6ogKlBydWViYSAuY29kZTIqJzsKCmxldCBoYW5kbGVyID0gYXN5bmMgKG0sIHsgY29ubiwgYXJncywgdXNlZFByZWZpeCwgY29tbWFuZCB9KSA9PiB7CiAgLy8gU29sbyBjb3JyZSBlbiBlbCBib3QgcHJpbmNpcGFsIChjb21vIC5zZXJib3QpLgogIGlmIChjb25uLnVzZXIuamlkICE9PSBnbG9iYWwuY29ubi51c2VyLmppZCkgewogICAgY29uc3QgcGhvbmUgPSBnbG9iYWwuY29ubi51c2VyLmppZC5zcGxpdCgnQCcpWzBdOwogICAgcmV0dXJuIGNvbm4ucmVwbHkobS5jaGF0LCBgJHtNQVJLfVxuRXN0ZSBjb21hbmRvIHNvbG8gY29ycmUgZW4gZWwgYm90IHByaW5jaXBhbCAoJHtwaG9uZX0pLiBNw6FuZGFsbyBhaMOtLmAsIG0pOwogIH0KCiAgLy8gTsO6bWVybzogYXJndW1lbnRvLCBtZW5jacOzbiBvIGVsIHF1ZSBlc2NyaWJlIChzaW4gOk4gZGUgTElEKS4KICBjb25zdCB3aG8gPSBhcmdzWzBdPy5yZXBsYWNlKC9bXjAtOV0vZywgJycpCiAgICB8fCBtLm1lbnRpb25lZEppZD8uWzBdCiAgICB8fCAobS5mcm9tTWUgPyBjb25uLnVzZXIuamlkIDogbS5zZW5kZXIpOwogIGNvbnN0IHVuaXFpZCA9IFN0cmluZyh3aG8gfHwgJycpLnNwbGl0KCdAJylbMF0uc3BsaXQoJzonKVswXS5yZXBsYWNlKC9bXjAtOV0vZywgJycpOwogIGlmICghdW5pcWlkKSByZXR1cm4gY29ubi5yZXBseShtLmNoYXQsIGAke01BUkt9XG5Qw6FzYW1lIGVsIG7Dum1lcm86IFxgJHt1c2VkUHJlZml4fWNvZGUyIDxuw7ptZXJvPlxgLmAsIG0pOwoKICAvLyBFbCBuw7ptZXJvIGRlbCBib3QgcHJpbmNpcGFsIG5vIHB1ZWRlIHNlciBzdWItYm90IGRlIHBydWViYS4KICBjb25zdCBtYWluTnVtYmVyID0gU3RyaW5nKGdsb2JhbC5jb25uLnVzZXIuamlkIHx8ICcnKS5zcGxpdCgnQCcpWzBdLnNwbGl0KCc6JylbMF0ucmVwbGFjZSgvW14wLTldL2csICcnKTsKICBpZiAodW5pcWlkID09PSBtYWluTnVtYmVyKSB7CiAgICByZXR1cm4gY29ubi5yZXBseShtLmNoYXQsIGAke01BUkt9XG5Fc2UgZXMgZWwgbsO6bWVybyBkZWwgYm90IHByaW5jaXBhbCwgbm8gcHVlZGUgc2VyIHN1Yi1ib3QgZGUgcHJ1ZWJhLmAsIG0pOwogIH0KCiAgaWYgKGNvbW1hbmQgPT09ICdzdG9wMicpIHsKICAgIGNvbnN0IHN0b3BwZWQgPSBkaXNjb25uZWN0VGVzdFN1YkJvdCh1bmlxaWQpOwogICAgcmV0dXJuIGNvbm4ucmVwbHkobS5jaGF0LCBzdG9wcGVkCiAgICAgID8gYCR7TUFSS31cbuKPuO+4jyBTdWItYm90IGRlIHBydWViYSBkZXRlbmlkby4gTGEgc2VzacOzbiAuanNvbiBzZSBjb25zZXJ2YTogXGAke3VzZWRQcmVmaXh9Y29kZTJcYCBsbyByZWNvbmVjdGEgc2luIGPDs2RpZ28gbnVldm8uYAogICAgICA6IGAke01BUkt9XG5ObyBoYXkgbmluZ8O6biBzdWItYm90IGRlIHBydWViYSBjb25lY3RhZG8gY29uIGVzZSBuw7ptZXJvLmAsIG0pOwogIH0KCiAgLy8gLmNvZGUyCiAgLy8gTW9kbyBXZWIgKG9wY2lvbmFsKTogYC5jb2RlMiA8bsO6bWVybz4gd2ViYCDigJQgbGEgc2VzacOzbiBzZSBxdWVkYQogIC8vIGVuIFdlYiB0b2RvIGVsIHJhdG8sIHNpbiBlbCBmbGlwIGEgQW5kcm9pZC4gRWwgbsO6bWVybyBzaWd1ZQogIC8vIHNpZW5kbyBhcmdzWzBdOyAnd2ViJyB2YSBkZXNwdcOpcywgeSAtLWZvcnphciBzaWd1ZSBmdW5jaW9uYW5kby4KICBjb25zdCB3ZWJPbmx5ID0gYXJncy5zbGljZSgxKS5zb21lKChhKSA9PiBTdHJpbmcoYSkudG9Mb3dlckNhc2UoKSA9PT0gJ3dlYicpOwogIC8vIEFkdmVydGVuY2lhIChzaW4gYmxvcXVlbyk6IHNpIGVzdGUgbsO6bWVybyBkZSBwcnVlYmEgeWEgY2F5w7MgMisKICAvLyB2ZWNlcyBjb24gNDAxIGVuIDMwIG1pbiwgcHVlZGUgZXN0YXIgbWFyY2FkbzsgbGEgZGVjaXNpw7NuIGRlCiAgLy8gZXNwZXJhciBlcyBkZSBCcnVubywgbGEgcHJ1ZWJhIG5vIGxvIGltcGlkZS4KICBjb25zdCBjb3VudDQwMSA9IGdldFRlc3Q0MDFDb3VudCh1bmlxaWQpOwogIGlmIChjb3VudDQwMSA+PSAyKSB7CiAgICBhd2FpdCBjb25uLnJlcGx5KG0uY2hhdCwgYCR7TUFSS31cbuKaoO+4jyBFc3RlIG7Dum1lcm8geWEgY2F5w7MgJHtjb3VudDQwMX0gdmVjZXMgY29uIDQwMSBlbiAzMCBtaW4uIFB1ZWRlIGVzdGFyIG1hcmNhZG8gcG9yIFdoYXRzQXBwOiBtZWpvciBkZWphcmxvIHJlcG9zYXIgYW50ZXMgZGUgdm9sdmVyIGEgcHJvYmFyLiBTaSBxdWllcmVzIHByb2JhciBpZ3VhbCwgbcOhbmRhbWUgXGAke3VzZWRQcmVmaXh9Y29kZTIgJHt1bmlxaWR9XGAgZGUgbnVldm8uYCwgbSk7CiAgICAvLyBTaSBlbCBtZW5zYWplIGFudGVyaW9yIGVyYSBlbCBzZWd1bmRvIGludGVudG8sIHNlIHNpZ3VlOyBzaSBubywKICAgIC8vIHNlIHBhcmEgYXF1w606IGVsIHVzdWFyaW8gY29uZmlybWEgbWFuZMOhbmRvbG8gb3RyYSB2ZXouCiAgICBpZiAoIWFyZ3MuaW5jbHVkZXMoJy0tZm9yemFyJykpIHJldHVybjsKICB9CgogIGF3YWl0IGNvbm4ucmVwbHkobS5jaGF0LCB3ZWJPbmx5CiAgICA/IGAke01BUkt9XG5WaW5jdWxhbmRvIHN1Yi1ib3QgZGUgcHJ1ZWJhIGVuIG1vZG8gV2Vi4oCmXG5TaW4gZmxpcCBhIEFuZHJvaWQ6IGxhIHNlc2nDs24gc2UgcXVlZGEgZW4gV2ViIChVYnVudHUgKyBDaHJvbWUpIHRvZG8gZWwgcmF0by4gQ29udHJhcGFydGlkYTogZW4gV2ViIG5vIHNlIHZlIGVsIHZpZXctb25jZSDigJQgZXNhIGVzIGxhIGlkZWEgZGUgbGEgcHJ1ZWJhLiBTZXNpw7NuIGRlIHVuIHNvbG8gYXJjaGl2bywgY8OzZGlnbyBNWVNUSUMgdW5hIHNvbGEgdmV6LiBDdWFuZG8gbGxlZ3VlIGVsIGPDs2RpZ28sIHZpbmPDumxhbG8gZW4gZWwgdGVsw6lmb25vIHkgTk8gdG9xdWVzIG5hZGEgbcOhczogZGVqYSBlbCBuw7ptZXJvIHF1aWV0byAzMC02MCBtaW4gYW50ZXMgZGUgcHJvYmFyIGNvbWFuZG9zLmAKICAgIDogYCR7TUFSS31cblZpbmN1bGFuZG8gc3ViLWJvdCBkZSBwcnVlYmHigKZcblNlc2nDs24gZGUgdW4gc29sbyBhcmNoaXZvLCB0dXBsYSBBbmRyb2lkICsgQ2hyb21lIGFjdHVhbCwgY8OzZGlnbyBNWVNUSUMgdW5hIHNvbGEgdmV6LiBDdWFuZG8gbGxlZ3VlIGVsIGPDs2RpZ28sIHZpbmPDumxhbG8gZW4gZWwgdGVsw6lmb25vIHkgTk8gdG9xdWVzIG5hZGEgbcOhczogZGVqYSBlbCBuw7ptZXJvIHF1aWV0byAzMC02MCBtaW4gYW50ZXMgZGUgcHJvYmFyIGNvbWFuZG9zLmAsIG0pOwoKICBhd2FpdCBjb25uZWN0VGVzdFN1YkJvdCh7CiAgICBudW1iZXI6IHVuaXFpZCwKICAgIHdlYk9ubHksCiAgICBlbWl0OiBhc3luYyAoZXZlbnQpID0+IHsKICAgICAgc3dpdGNoIChldmVudC50eXBlKSB7CiAgICAgICAgY2FzZSAnY29kZS1yZXF1ZXN0ZWQnOgogICAgICAgICAgYXdhaXQgY29ubi5zZW5kTWVzc2FnZShtLmNoYXQsIHsgdGV4dDogYCR7TUFSS31cblBpZGllbmRvIGVsIGPDs2RpZ28gTVlTVElD4oCmYCB9LCB7IHF1b3RlZDogbSB9KTsKICAgICAgICAgIGJyZWFrOwogICAgICAgIGNhc2UgJ2NvZGUnOgogICAgICAgICAgYXdhaXQgY29ubi5zZW5kTWVzc2FnZShtLmNoYXQsIHsgdGV4dDogYCR7TUFSS31cblR1IGPDs2RpZ28gZGUgcHJ1ZWJhOlxuXG4qJHtldmVudC5jb2RlfSpcblxuVmluY8O6bGFsbyBlbiBXaGF0c0FwcCDihpIgRGlzcG9zaXRpdm9zIHZpbmN1bGFkb3Mg4oaSIFZpbmN1bGFyIGNvbiBuw7ptZXJvIGRlIHRlbMOpZm9uby4gRWwgY8OzZGlnbyB2YWxlIDYwIHMuYCB9LCB7IHF1b3RlZDogbSB9KTsKICAgICAgICAgIGJyZWFrOwogICAgICAgIGNhc2UgJ2Nvbm5lY3RlZCc6CiAgICAgICAgICBhd2FpdCBjb25uLnNlbmRNZXNzYWdlKG0uY2hhdCwgeyB0ZXh0OiBgJHtNQVJLfVxu4pyFIFN1Yi1ib3QgZGUgcHJ1ZWJhIGNvbmVjdGFkby4ke2V2ZW50LndlYk9ubHkgPyAnXG5Nb2RvIFdlYjogc2luIGZsaXAgYSBBbmRyb2lkICh0dXBsYSBXZWIgdG9kbyBlbCByYXRvKS4nIDogJyd9XG5BaG9yYSBkw6lqYWxvIHF1aWV0byAzMC02MCBtaW4gU0lOIG1hbmRhciBjb21hbmRvczogc2kgY2FlIHNvbG8sIGVzIGxhIHNlc2nDs247IHNpIGNhZSBhbCB1c2FybG8sIGVzIGVsIHVzby4gRW4gMTUgcyB0ZSBsbGVnYSB1biBhdmlzbyBkZSBlc3RhZG8uIFBhcmEgZGV0ZW5lcmxvOiBcYCR7dXNlZFByZWZpeH1zdG9wMlxgLmAgfSwgeyBxdW90ZWQ6IG0gfSk7CiAgICAgICAgICBicmVhazsKICAgICAgICBjYXNlICdjbG9zZWQnOiB7CiAgICAgICAgICBsZXQgdGV4dCA9IG51bGw7CiAgICAgICAgICBpZiAoZXZlbnQua2luZCA9PT0gJ2FscmVhZHktY29ubmVjdGVkJykgdGV4dCA9IGAke01BUkt9XG5Fc2EgcHJ1ZWJhIHlhIGVzdMOhIGNvbmVjdGFkYSwgbm8gc2UgY3Jlw7Mgb3RybyBzb2NrZXQuIFBhcmEgZGV0ZW5lcmxhOiBcYCR7dXNlZFByZWZpeH1zdG9wMlxgLmA7CiAgICAgICAgICBlbHNlIGlmIChldmVudC5raW5kID09PSAncHJvZHVjdGl2ZS1jb25uZWN0ZWQnKSB0ZXh0ID0gYCR7TUFSS31cbkVzZSBuw7ptZXJvIHlhIGVzIHVuIHN1Yi1ib3QgcHJvZHVjdGl2byBjb25lY3RhZG8uIFVzYSBcYC5zZXJib3RcYCAvIFxgLmNvZGVcYCBwYXJhIMOpbCwgbm8gLmNvZGUyLmA7CiAgICAgICAgICBlbHNlIGlmIChldmVudC5raW5kID09PSAnY29kZS1hbHJlYWR5LXNlbnQnKSB0ZXh0ID0gYCR7TUFSS31cbllhIHNlIHRlIGVudmnDsyB1biBjw7NkaWdvIGhhY2UgbWVub3MgZGUgNjAgcyB5IHNpZ3VlIHZhbGllbmRvLiDDmnNhbG8sIG5vIHBpZG8gb3Ryby5gOwogICAgICAgICAgZWxzZSBpZiAoZXZlbnQua2luZCA9PT0gJ2xvZ2dlZC1vdXQnKSB0ZXh0ID0gYCR7TUFSS31cbuKaoO+4jyBMYSBzZXNpw7NuIHNlIGNlcnLDsyAoNDAxIGxvZ2dlZC1vdXQpLiBTZSBndWFyZMOzIGNvcGlhIGRlIGxhIHNlc2nDs24gZW4gYmFja3Vwcy8geSBzZSBib3Jyw7MgZWwgYXJjaGl2by4gUmV2aXNhIEVycm9yZXMgZGVsIHBhbmVsIChkZXRhbGxlIDQwMSkgeSBsYSBjb25zb2xhIGFudGVzIGRlIHZvbHZlciBhIHByb2Jhci5gOwogICAgICAgICAgZWxzZSBpZiAoZXZlbnQua2luZCA9PT0gJ2xvZ2dlZC1vdXQtcmVwZWF0ZWQnKSB0ZXh0ID0gYCR7TUFSS31cbuKaoO+4jyBFbCBuw7ptZXJvIHNlIGNlcnLDsyAke2V2ZW50LmNvdW50IHx8IDJ9IHZlY2VzIGNvbiA0MDEgZW4gMzAgbWluLiBQdWVkZSBlc3RhciBtYXJjYWRvIHBvciBXaGF0c0FwcDogbWVqb3IgZGVqYXJsbyByZXBvc2FyICh1bmEgc2VtYW5hIGVzIGxhIHJlZ2xhIGhpc3TDs3JpY2EpIG8gcHJvYmFyIGNvbiBvdHJvIG7Dum1lcm8gbGltcGlvIERFU1BVw4lTIGRlIHJldmlzYXIgRXJyb3Jlcy5gOwogICAgICAgICAgZWxzZSBpZiAoZXZlbnQua2luZCA9PT0gJ2xpbmstdGltZW91dCcpIHRleHQgPSBgJHtNQVJLfVxu4o+x77iPIE5vIHNlIHB1ZG8gdmluY3VsYXIgZW4gMyBpbnRlbnRvcy4gUmV2aXNhIGxhIGNvbnNvbGEgeSB2dWVsdmUgYSBpbnRlbnRhciBjb24gXGAke3VzZWRQcmVmaXh9Y29kZTJcYC5gOwogICAgICAgICAgZWxzZSBpZiAoZXZlbnQua2luZCA9PT0gJ3JldHJpZXMtZXhoYXVzdGVkJykgdGV4dCA9IGAke01BUkt9XG7imqDvuI8gU2UgYWdvdGFyb24gbG9zIHJlaW50ZW50b3MgZGUgY29uZXhpw7NuLiBSZXZpc2EgRXJyb3JlcyBkZWwgcGFuZWwuYDsKICAgICAgICAgIGVsc2UgaWYgKGV2ZW50LmtpbmQgPT09ICdiYWQtc2Vzc2lvbicpIHRleHQgPSBgJHtNQVJLfVxu4pqg77iPIFNlc2nDs24gaW52w6FsaWRhIChiYWQtc2Vzc2lvbikuIFNlIGd1YXJkw7MgY29waWEgeSBzZSBib3Jyw7MgZWwgYXJjaGl2bzogdnVlbHZlIGEgdmluY3VsYXIgY29uIFxgJHt1c2VkUHJlZml4fWNvZGUyXGAuYDsKICAgICAgICAgIGVsc2UgaWYgKGV2ZW50LmtpbmQgPT09ICdiYWQtNDA1JykgdGV4dCA9IGAke01BUkt9XG7imqDvuI8gU2VzacOzbiBpbnbDoWxpZGEgKDQwNSBjb24gdmVyc2nDs24gZnJlc2NhKS4gU2UgZ3VhcmTDsyBjb3BpYSB5IHNlIGJvcnLDsyBlbCBhcmNoaXZvOiB2dWVsdmUgYSB2aW5jdWxhciBjb24gXGAke3VzZWRQcmVmaXh9Y29kZTJcYC5gOwogICAgICAgICAgZWxzZSBpZiAoZXZlbnQua2luZCA9PT0gJ3JlcGxhY2VkJykgdGV4dCA9IGAke01BUkt9XG7imqDvuI8gQ29uZXhpw7NuIHJlZW1wbGF6YWRhIHBvciBvdHJhIHNlc2nDs24uYDsKICAgICAgICAgIGVsc2UgaWYgKGV2ZW50LmtpbmQgPT09ICdzdG9wcGVkJykgdGV4dCA9IGAke01BUkt9XG7ij7jvuI8gRGV0ZW5pZG8uIExhIHNlc2nDs24gLmpzb24gc2UgY29uc2VydmEuYDsKICAgICAgICAgIGVsc2UgaWYgKGV2ZW50LmtpbmQgPT09ICdjbG9zZWQnKSB0ZXh0ID0gYCR7TUFSS31cbkNvbmV4acOzbiBjZXJyYWRhLCByZWludGVudGFuZG/igKZgOwogICAgICAgICAgZWxzZSBpZiAoZXZlbnQua2luZCA9PT0gJ2xvc3QnKSB0ZXh0ID0gYCR7TUFSS31cbkNvbmV4acOzbiBwZXJkaWRhLCByZWludGVudGFuZG/igKZgOwogICAgICAgICAgZWxzZSBpZiAoZXZlbnQua2luZCA9PT0gJ3RpbWVvdXQnKSB0ZXh0ID0gYCR7TUFSS31cblRpZW1wbyBhZ290YWRvLCByZWludGVudGFuZG/igKZgOwogICAgICAgICAgZWxzZSBpZiAoZXZlbnQua2luZCA9PT0gJ3Vua25vd24nKSB0ZXh0ID0gYCR7TUFSS31cbuKaoO+4jyBEZXNjb25leGnDs24gY29uIG1vdGl2byBkZXNjb25vY2lkbyAoJHtldmVudC5zdGF0dXNDb2RlIHx8ICcnfSkuIFJlaW50ZW50YW5kb+KApmA7CiAgICAgICAgICBpZiAodGV4dCkgYXdhaXQgY29ubi5zZW5kTWVzc2FnZShtLmNoYXQsIHsgdGV4dCB9LCB7IHF1b3RlZDogbSB9KTsKICAgICAgICAgIGJyZWFrOwogICAgICAgIH0KICAgICAgfQogICAgfSwKICB9KTsKfTsKCmhhbmRsZXIuaGVscCA9IFsnY29kZTInLCAnc3RvcDInXTsKaGFuZGxlci50YWdzID0gWydvd25lciddOwpoYW5kbGVyLmNvbW1hbmQgPSAvXihjb2RlMnxzdG9wMikkL2k7CmhhbmRsZXIub3duZXIgPSBmYWxzZTsKaGFuZGxlci5wcml2YXRlID0gdHJ1ZTsKZXhwb3J0IGRlZmF1bHQgaGFuZGxlcjsK
+/*
+ * .code2 / .stop2 — vía de prueba de sub-bot (PRUEBA, no productiva).
+ *
+ * Vincula UN número como sub-bot de prueba con el comportamiento
+ * parcheado de la investigación de causas del 401 (tupla corregida,
+ * código MYSTIC una sola vez por intento, flip Web→Android con
+ * guarda, sesión de un solo archivo .json, instrumentación), sin
+ * tocar los sub-bots productivos (Carbon, el sub-bot de prueba viejo,
+ * el panel): la sesión vive en ./jadibts-test/<número>.json y el
+ * socket solo vive en el registro local de subbottest.js.
+ *
+ * Uso (solo el dueño, solo en el bot principal, solo chat privado):
+ *   .code2 [número]  — pide el código MYSTIC y vincula la prueba.
+ *                      Sin número, usa el número del que escribe.
+ *   .code2 [número] web — igual, pero la sesión se queda en Web
+ *                      todo el rato, sin el flip a Android (para
+ *                      probar si el flip es lo que marca la cuenta;
+ *                      en Web no se ve el view-once).
+ *   .stop2 [número]  — detiene la prueba (la sesión .json se
+ *                      conserva, así .code2 reconecta sin código nuevo).
+ *
+ * El motor vive en src/libraries/subbottest.js; este plugin solo
+ * traduce sus eventos a mensajes, con textos inline en español
+ * (como #testia, PR #605). La prueba NUNCA se auto-conecta al
+ * arrancar y NO genera clave de panel: al conectar, el bot manda
+ * un solo aviso de estado al dueño con 15 s de retraso.
+ */
+
+import { connectTestSubBot, disconnectTestSubBot, getTest401Count } from '../src/libraries/subbottest.js';
+
+const MARK = '🧪 *Prueba .code2*';
+
+let handler = async (m, { conn, args, usedPrefix, command }) => {
+  // Solo corre en el bot principal (como .serbot).
+  if (conn.user.jid !== global.conn.user.jid) {
+    const phone = global.conn.user.jid.split('@')[0];
+    return conn.reply(m.chat, `${MARK}\nEste comando solo corre en el bot principal (${phone}). Mándalo ahí.`, m);
+  }
+
+  // Número: argumento, mención o el que escribe (sin :N de LID).
+  const who = args[0]?.replace(/[^0-9]/g, '')
+    || m.mentionedJid?.[0]
+    || (m.fromMe ? conn.user.jid : m.sender);
+  const uniqid = String(who || '').split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
+  if (!uniqid) return conn.reply(m.chat, `${MARK}\nPásame el número: \`${usedPrefix}code2 <número>\`.`, m);
+
+  // El número del bot principal no puede ser sub-bot de prueba.
+  const mainNumber = String(global.conn.user.jid || '').split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
+  if (uniqid === mainNumber) {
+    return conn.reply(m.chat, `${MARK}\nEse es el número del bot principal, no puede ser sub-bot de prueba.`, m);
+  }
+
+  if (command === 'stop2') {
+    const stopped = disconnectTestSubBot(uniqid);
+    return conn.reply(m.chat, stopped
+      ? `${MARK}\n⏸️ Sub-bot de prueba detenido. La sesión .json se conserva: \`${usedPrefix}code2\` lo reconecta sin código nuevo.`
+      : `${MARK}\nNo hay ningún sub-bot de prueba conectado con ese número.`, m);
+  }
+
+  // .code2
+  // Modo Web (opcional): `.code2 <número> web` — la sesión se queda
+  // en Web todo el rato, sin el flip a Android. El número sigue
+  // siendo args[0]; 'web' va después, y --forzar sigue funcionando.
+  const webOnly = args.slice(1).some((a) => String(a).toLowerCase() === 'web');
+  // Advertencia (sin bloqueo): si este número de prueba ya cayó 2+
+  // veces con 401 en 30 min, puede estar marcado; la decisión de
+  // esperar es de Bruno, la prueba no lo impide.
+  const count401 = getTest401Count(uniqid);
+  if (count401 >= 2) {
+    await conn.reply(m.chat, `${MARK}\n⚠️ Este número ya cayó ${count401} veces con 401 en 30 min. Puede estar marcado por WhatsApp: mejor dejarlo reposar antes de volver a probar. Si quieres probar igual, mándame \`${usedPrefix}code2 ${uniqid}\` de nuevo.`, m);
+    // Si el mensaje anterior era el segundo intento, se sigue; si no,
+    // se para aquí: el usuario confirma mandándolo otra vez.
+    if (!args.includes('--forzar')) return;
+  }
+
+  await conn.reply(m.chat, webOnly
+    ? `${MARK}\nVinculando sub-bot de prueba en modo Web…\nSin flip a Android: la sesión se queda en Web (Ubuntu + Chrome) todo el rato. Contrapartida: en Web no se ve el view-once — esa es la idea de la prueba. Sesión de un solo archivo, código MYSTIC una sola vez. Cuando llegue el código, vincúlalo en el teléfono y NO toques nada más: deja el número quieto 30-60 min antes de probar comandos.`
+    : `${MARK}\nVinculando sub-bot de prueba…\nSesión de un solo archivo, tupla Android + Chrome actual, código MYSTIC una sola vez. Cuando llegue el código, vincúlalo en el teléfono y NO toques nada más: deja el número quieto 30-60 min antes de probar comandos.`, m);
+
+  await connectTestSubBot({
+    number: uniqid,
+    webOnly,
+    emit: async (event) => {
+      switch (event.type) {
+        case 'code-requested':
+          await conn.sendMessage(m.chat, { text: `${MARK}\nPidiendo el código MYSTIC…` }, { quoted: m });
+          break;
+        case 'code':
+          await conn.sendMessage(m.chat, { text: `${MARK}\nTu código de prueba:\n\n*${event.code}*\n\nVincúlalo en WhatsApp → Dispositivos vinculados → Vincular con número de teléfono. El código vale 60 s.` }, { quoted: m });
+          break;
+        case 'connected':
+          await conn.sendMessage(m.chat, { text: `${MARK}\n✅ Sub-bot de prueba conectado.${event.webOnly ? '\nModo Web: sin flip a Android (tupla Web todo el rato).' : ''}\nAhora déjalo quieto 30-60 min SIN mandar comandos: si cae solo, es la sesión; si cae al usarlo, es el uso. En 15 s te llega un aviso de estado. Para detenerlo: \`${usedPrefix}stop2\`.` }, { quoted: m });
+          break;
+        case 'closed': {
+          let text = null;
+          if (event.kind === 'already-connected') text = `${MARK}\nEsa prueba ya está conectada, no se creó otro socket. Para detenerla: \`${usedPrefix}stop2\`.`;
+          else if (event.kind === 'productive-connected') text = `${MARK}\nEse número ya es un sub-bot productivo conectado. Usa \`.serbot\` / \`.code\` para él, no .code2.`;
+          else if (event.kind === 'code-already-sent') text = `${MARK}\nYa se te envió un código hace menos de 60 s y sigue valiendo. Úsalo, no pido otro.`;
+          else if (event.kind === 'logged-out') text = `${MARK}\n⚠️ La sesión se cerró (401 logged-out). Se guardó copia de la sesión en backups/ y se borró el archivo. Revisa Errores del panel (detalle 401) y la consola antes de volver a probar.`;
+          else if (event.kind === 'logged-out-repeated') text = `${MARK}\n⚠️ El número se cerró ${event.count || 2} veces con 401 en 30 min. Puede estar marcado por WhatsApp: mejor dejarlo reposar (una semana es la regla histórica) o probar con otro número limpio DESPUÉS de revisar Errores.`;
+          else if (event.kind === 'link-timeout') text = `${MARK}\n⏱️ No se pudo vincular en 3 intentos. Revisa la consola y vuelve a intentar con \`${usedPrefix}code2\`.`;
+          else if (event.kind === 'retries-exhausted') text = `${MARK}\n⚠️ Se agotaron los reintentos de conexión. Revisa Errores del panel.`;
+          else if (event.kind === 'bad-session') text = `${MARK}\n⚠️ Sesión inválida (bad-session). Se guardó copia y se borró el archivo: vuelve a vincular con \`${usedPrefix}code2\`.`;
+          else if (event.kind === 'bad-405') text = `${MARK}\n⚠️ Sesión inválida (405 con versión fresca). Se guardó copia y se borró el archivo: vuelve a vincular con \`${usedPrefix}code2\`.`;
+          else if (event.kind === 'replaced') text = `${MARK}\n⚠️ Conexión reemplazada por otra sesión.`;
+          else if (event.kind === 'stopped') text = `${MARK}\n⏸️ Detenido. La sesión .json se conserva.`;
+          else if (event.kind === 'closed') text = `${MARK}\nConexión cerrada, reintentando…`;
+          else if (event.kind === 'lost') text = `${MARK}\nConexión perdida, reintentando…`;
+          else if (event.kind === 'timeout') text = `${MARK}\nTiempo agotado, reintentando…`;
+          else if (event.kind === 'unknown') text = `${MARK}\n⚠️ Desconexión con motivo desconocido (${event.statusCode || ''}). Reintentando…`;
+          if (text) await conn.sendMessage(m.chat, { text }, { quoted: m });
+          break;
+        }
+      }
+    },
+  });
+};
+
+handler.help = ['code2', 'stop2'];
+handler.tags = ['owner'];
+handler.command = /^(code2|stop2)$/i;
+handler.owner = false;
+handler.private = true;
+export default handler;
