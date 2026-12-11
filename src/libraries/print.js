@@ -43,11 +43,29 @@ export default async function(m, conn = { user: {} }) {
   // muestra el JID tal cual. El ?. evita el TypeError si jid es undefined.
   const me = isPnUser(conn.user?.jid) ? PhoneNumber('+' + String(conn.user.jid).replace('@s.whatsapp.net', '')).getNumber('international') : (conn.user?.jid || '');
 
+  // Etiqueta del stub (p. ej. cambio de grupo, mensaje revocado): solo
+  // vale si el enum la conoce. Un mensaje normal no tiene stubType (o
+  // trae uno que el enum no conoce) y antes la línea '│📑' se imprimía
+  // VACÍA en el panel por cada mensaje: si no hay etiqueta, la línea no
+  // se imprime.
+  const stubLabel = m.messageStubType ? (WAMessageStubType[m.messageStubType] || '') : '';
+  const headerLines = [
+    '▣────────────···',
+    `│ ${chalk.redBright('%s')}`,
+    `│⏰ㅤ${chalk.black(chalk.bgYellow('%s'))}`,
+    ...(stubLabel ? [`│📑ㅤ${chalk.black(chalk.bgGreen('%s'))}`] : []),
+    `│📊ㅤ${chalk.magenta('%s [%s %sB]')}`,
+    `│📤ㅤ${chalk.green('%s')}`,
+    `│📃ㅤ${chalk.yellow('%s%s')}`,
+    `│📥ㅤ${chalk.green('%s')}`,
+    `│💬ㅤ${chalk.black(chalk.bgYellow('%s'))}`,
+    '▣────────────···',
+  ];
   console.log(
-    `▣────────────···\n│ ${chalk.redBright('%s')}\n│⏰ㅤ${chalk.black(chalk.bgYellow('%s'))}\n│📑ㅤ${chalk.black(chalk.bgGreen('%s'))}\n│📊ㅤ${chalk.magenta('%s [%s %sB]')}\n│📤ㅤ${chalk.green('%s')}\n│📃ㅤ${chalk.yellow('%s%s')}\n│📥ㅤ${chalk.green('%s')}\n│💬ㅤ${chalk.black(chalk.bgYellow('%s'))}\n▣────────────···`.trim(),
+    headerLines.join('\n').trim(),
     me + ' ~' + conn.user.name + `${areJidsSameUser(conn.user?.jid, global.conn?.user?.jid) ? '' : ' (Sub Bot)'}`,
     (m.messageTimestamp ? new Date(1000 * (m.messageTimestamp.low || m.messageTimestamp)) : new Date).toTimeString(),
-    m.messageStubType ? WAMessageStubType[m.messageStubType] : '',
+    ...(stubLabel ? [stubLabel] : []),
     filesize,
     filesize === 0 ? 0 : (filesize / 1009 ** Math.floor(Math.log(filesize) / Math.log(1000))).toFixed(1),
     ['', ...'KMGTP'][Math.floor(Math.log(filesize) / Math.log(1000))] || '',
@@ -212,8 +230,22 @@ export default async function(m, conn = { user: {} }) {
   else if (/ContactsArray/i.test(m.mtype)) console.log(`👨‍👩‍👧‍👦 ${' ' || ''}`);
   else if (/contact/i.test(m.mtype)) console.log(`👨 ${m.msg.displayName || ''}`);
   else if (/audio/i.test(m.mtype)) {
-    const duration = m.msg.seconds;
-    console.log(`${m.msg.ptt ? '🎤ㅤ(PTT ' : '🎵ㅤ('}AUDIO) ${Math.floor(duration / 60).toString().padStart(2, 0)}:${(duration % 60).toString().padStart(2, 0)}`);
+    // Sticker con sonido (audioStickerMessage, campo 134 del proto):
+    // llega como FutureProofMessage y su audio vive anidado en
+    // msg.message.stickerMessage.audioMessage — m.msg.seconds NO
+    // existe y antes imprimía '🎵(AUDIO) NaN:NaN'. Un sticker con
+    // sonido es un sticker (imagen) con audio: el emoji correcto es
+    // 🖼️🎵, no solo 🎵. Y sin duración (audio normal sin seconds),
+    // se muestra --:-- en vez de NaN:NaN.
+    const isStickerAudio = /sticker/i.test(m.mtype);
+    const nestedSeconds = m.msg?.message?.stickerMessage?.audioMessage?.seconds;
+    const rawSeconds = isStickerAudio ? (nestedSeconds ?? m.msg?.seconds) : m.msg?.seconds;
+    const seconds = Number(rawSeconds);
+    const duration = Number.isFinite(seconds) && seconds >= 0
+      ? `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
+      : '--:--';
+    const label = isStickerAudio ? '🖼️🎵ㅤ(STICKER+AUDIO)' : `${m.msg?.ptt ? '🎤ㅤ(PTT ' : '🎵ㅤ('}AUDIO)`;
+    console.log(`${label} ${duration}`);
   }
 }
 
