@@ -42,6 +42,12 @@
 //   el token de auth (P-D). .stop2 marca stopped en memoria y cierra
 //   el socket; el archivo se conserva para reconectar sin código nuevo.
 // - Solo código de emparejamiento (sin QR): .code2 es code-only.
+// - Modo Web (opcional, `.code2 <número> web`): la sesión se queda
+//   en Web todo el rato, sin el flip a Android. Un cliente real de
+//   WhatsApp Web nunca cambia de plataforma; el flip es la única
+//   variable que se aísla en esta prueba (la cuenta marcada cae con
+//   "conflict device_removed" a los pocos segundos de conectar).
+//   Contrapartida: en Web no se ve el view-once.
 //
 // Estrategias para parecerse a un cliente real (ver REPORTE.md de la
 // prueba para las aplicadas y las rechazadas):
@@ -219,8 +225,12 @@ function backupTestSession(number) {
 // Conecta el sub-bot de prueba con código MYSTIC. `emit` recibe los
 // eventos que el plugin traduce a mensajes (igual que connectSubBot):
 // { type: 'code', code }, { type: 'code-requested' },
-// { type: 'connected' },
+// { type: 'connected', webOnly },
 // { type: 'closed', kind, statusCode, retries, count }.
+// `webOnly` (opcional): la sesión se queda en Web todo el rato, sin
+// el flip a Android — para probar si el flip es lo que marca la
+// cuenta. Se guarda en el handle del intento, así sobrevive a los
+// re-inicios de start() (405) y a los reinicios de creloadHandler.
 // kinds: 'already-connected' (la prueba ya está conectada),
 // 'productive-connected' (ese número ya es sub-bot productivo),
 // 'code-already-sent' (el código sigue vigente, < 60 s),
@@ -228,7 +238,7 @@ function backupTestSession(number) {
 // 30 min, solo aviso, sin bloqueo), 'link-timeout' (no se vinculó en
 // 3 intentos), 'retries-exhausted', 'bad-session', 'bad-405',
 // 'replaced', 'stopped', 'closed', 'lost', 'timeout', 'unknown'.
-export async function connectTestSubBot({ number, emit: emitOpt }) {
+export async function connectTestSubBot({ number, emit: emitOpt, webOnly = false }) {
   const uniqid = normalizeTestNumber(number);
   const emit = async (ev) => {
     try {
@@ -270,6 +280,10 @@ export async function connectTestSubBot({ number, emit: emitOpt }) {
     cancelled: false,
     finished: false,
     stopped: false,
+    // Modo Web: vive en el handle (el intento pendiente), no en una
+    // variable suelta, para que pickTestBrowser lo vea igual tras
+    // cada re-inicio de start() y cada creloadHandler.
+    webOnly: !!webOnly,
     code: null,
     codeAt: 0,
     cancel() {
@@ -307,8 +321,12 @@ export async function connectTestSubBot({ number, emit: emitOpt }) {
     // sesión registrada y persistida. Sin registrar (vínculo nuevo)
     // se usa Web, que es lo que pide WhatsApp Business para
     // registrar; al recargar con creds.me ya guardado se pasa a
-    // Android para no perder el view-once.
+    // Android para no perder el view-once. En modo Web (webOnly)
+    // NO hay flip: la sesión se queda en Web aunque ya esté
+    // registrada, porque un cliente real de Web nunca cambia de
+    // plataforma y el flip es la variable que se está probando.
     const pickTestBrowser = () => {
+      if (handle.webOnly) return ['Ubuntu', 'Chrome', TEST_CHROME_VERSION];
       const registered = !!(state.creds && state.creds.me && state.creds.registered);
       if (registered) return ['Android', 'Chrome', TEST_CHROME_VERSION];
       return ['Ubuntu', 'Chrome', TEST_CHROME_VERSION];
@@ -654,7 +672,7 @@ export async function connectTestSubBot({ number, emit: emitOpt }) {
         conn.isInit = true;
         testSubBots.set(uniqid, handle);
         finishPending();
-        await emit({ type: 'connected' });
+        await emit({ type: 'connected', webOnly: handle.webOnly });
         testLog(uniqid, `conectado browser=${connectionOptions.browser.join('/')} sesión=${formatSubBotAge(testSessionAgeMs(uniqid))}`);
         // P-F: UN solo aviso de estado al dueño, 15 s después del
         // primer open del intento (como el welcome del principal).
@@ -668,7 +686,7 @@ export async function connectTestSubBot({ number, emit: emitOpt }) {
             try {
               const ownerNumber = global.owner?.[0]?.[0];
               if (ownerNumber && global.conn?.user) {
-                const text = `🧪 *Prueba .code2 — sub-bot ${uniqid} conectado*\nSesión de un solo archivo, tupla ${connectionOptions.browser.join('/')}. No se mandó clave de panel (la vía de prueba no la usa). Deja el número quieto 30-60 min antes de probar comandos: si cae solo, es la sesión; si cae al usarlo, es el uso.`;
+                const text = `🧪 *Prueba .code2 — sub-bot ${uniqid} conectado*\nSesión de un solo archivo, tupla ${connectionOptions.browser.join('/')}${handle.webOnly ? ' (modo Web, sin flip a Android)' : ''}. No se mandó clave de panel (la vía de prueba no la usa). Deja el número quieto 30-60 min antes de probar comandos: si cae solo, es la sesión; si cae al usarlo, es el uso.`;
                 global.conn.sendMessage(ownerNumber + '@s.whatsapp.net', { text }).catch(() => {});
               }
             } catch {}

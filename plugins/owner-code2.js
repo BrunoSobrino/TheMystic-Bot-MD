@@ -12,6 +12,10 @@
  * Uso (solo el dueño, solo en el bot principal, solo chat privado):
  *   .code2 [número]  — pide el código MYSTIC y vincula la prueba.
  *                      Sin número, usa el número del que escribe.
+ *   .code2 [número] web — igual, pero la sesión se queda en Web
+ *                      todo el rato, sin el flip a Android (para
+ *                      probar si el flip es lo que marca la cuenta;
+ *                      en Web no se ve el view-once).
  *   .stop2 [número]  — detiene la prueba (la sesión .json se
  *                      conserva, así .code2 reconecta sin código nuevo).
  *
@@ -54,6 +58,10 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
   }
 
   // .code2
+  // Modo Web (opcional): `.code2 <número> web` — la sesión se queda
+  // en Web todo el rato, sin el flip a Android. El número sigue
+  // siendo args[0]; 'web' va después, y --forzar sigue funcionando.
+  const webOnly = args.slice(1).some((a) => String(a).toLowerCase() === 'web');
   // Advertencia (sin bloqueo): si este número de prueba ya cayó 2+
   // veces con 401 en 30 min, puede estar marcado; la decisión de
   // esperar es de Bruno, la prueba no lo impide.
@@ -65,10 +73,13 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
     if (!args.includes('--forzar')) return;
   }
 
-  await conn.reply(m.chat, `${MARK}\nVinculando sub-bot de prueba…\nSesión de un solo archivo, tupla Android + Chrome actual, código MYSTIC una sola vez. Cuando llegue el código, vincúlalo en el teléfono y NO toques nada más: deja el número quieto 30-60 min antes de probar comandos.`, m);
+  await conn.reply(m.chat, webOnly
+    ? `${MARK}\nVinculando sub-bot de prueba en modo Web…\nSin flip a Android: la sesión se queda en Web (Ubuntu + Chrome) todo el rato. Contrapartida: en Web no se ve el view-once — esa es la idea de la prueba. Sesión de un solo archivo, código MYSTIC una sola vez. Cuando llegue el código, vincúlalo en el teléfono y NO toques nada más: deja el número quieto 30-60 min antes de probar comandos.`
+    : `${MARK}\nVinculando sub-bot de prueba…\nSesión de un solo archivo, tupla Android + Chrome actual, código MYSTIC una sola vez. Cuando llegue el código, vincúlalo en el teléfono y NO toques nada más: deja el número quieto 30-60 min antes de probar comandos.`, m);
 
   await connectTestSubBot({
     number: uniqid,
+    webOnly,
     emit: async (event) => {
       switch (event.type) {
         case 'code-requested':
@@ -78,7 +89,7 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
           await conn.sendMessage(m.chat, { text: `${MARK}\nTu código de prueba:\n\n*${event.code}*\n\nVincúlalo en WhatsApp → Dispositivos vinculados → Vincular con número de teléfono. El código vale 60 s.` }, { quoted: m });
           break;
         case 'connected':
-          await conn.sendMessage(m.chat, { text: `${MARK}\n✅ Sub-bot de prueba conectado.\nAhora déjalo quieto 30-60 min SIN mandar comandos: si cae solo, es la sesión; si cae al usarlo, es el uso. En 15 s te llega un aviso de estado. Para detenerlo: \`${usedPrefix}stop2\`.` }, { quoted: m });
+          await conn.sendMessage(m.chat, { text: `${MARK}\n✅ Sub-bot de prueba conectado.${event.webOnly ? '\nModo Web: sin flip a Android (tupla Web todo el rato).' : ''}\nAhora déjalo quieto 30-60 min SIN mandar comandos: si cae solo, es la sesión; si cae al usarlo, es el uso. En 15 s te llega un aviso de estado. Para detenerlo: \`${usedPrefix}stop2\`.` }, { quoted: m });
           break;
         case 'closed': {
           let text = null;
