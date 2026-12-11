@@ -7,7 +7,6 @@ src/session/
 MysticSession.json
 MysticSession.json.*.tmp
 jadibts
-jadibts-test
 pluginpilot
 plugins/supersecretlistener.js
 package-lock.json

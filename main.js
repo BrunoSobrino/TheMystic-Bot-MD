@@ -189,11 +189,28 @@ process.on('uncaughtException', (err) => {
 // El login con Android manda ClientPayload ANDROID sin webInfo y el view-once vuelve.
 // (PR #565 cambió a Android desde el inicio y rompió la vinculación; PR #592 puso
 // Android como SO y tampoco la arregló, porque el registro seguía siendo Android.)
+// Chrome actual (estable en Android, verificado 2026-12-11). La tupla
+// vieja llevaba '20.0.04' (Chrome 20, de 2012) y '2.0.0': ninguna es
+// una versión real. OJO: en Baileys2027 la versión (browser[2]) NO se
+// transmite a WhatsApp (no está en el ClientPayload, ni en DeviceProps,
+// ni en companion_hello, ni en el QR): lo que el servidor ve es
+// browser[0] ('Android') y browser[1] ('Chrome'). Corregirla es higiene
+// + diagnóstico (sale en los logs y en Errores), no un cambio de huella
+// de red. Se mantiene 'Android' primero para no perder el view-once.
+const CHROME_VERSION = '159.0.8154.58';
 const pickBrowser = () => {
-  if (state.creds.me || hasExistingSession(SINGLE_FILE)) {
-    return opcion === '1' || methodCodeQR ? ['Android', 'Chrome', '2.0.0'] : ['Android', 'Chrome', '20.0.04'];
+  // Guarda H3: el flip a Android solo cuando la sesión ya está
+  // registrada Y persistida (creds.me + registered). Antes bastaba
+  // con que existiera el archivo de sesión, así que un 515 antes de
+  // completar el vínculo podía reconectar con la plataforma cambiada
+  // a medias: dos plataformas para el mismo dispositivo en segundos,
+  // que es lo que un cliente real nunca hace. Si el 515 llega antes
+  // de que creds.me esté en memoria, el socket nuevo se queda Web y
+  // el flip ocurre en la siguiente reconexión: es la dirección segura.
+  if (state.creds.me && state.creds.registered) {
+    return ['Android', 'Chrome', CHROME_VERSION];
   }
-  return opcion === '1' || methodCodeQR ? ['TheMystic-Bot-MD', 'Safari', '2.0.0'] : ['Ubuntu', 'Chrome', '20.0.04'];
+  return opcion === '1' || methodCodeQR ? ['TheMystic-Bot-MD', 'Safari', CHROME_VERSION] : ['Ubuntu', 'Chrome', CHROME_VERSION];
 };
 
 const connectionOptions = {

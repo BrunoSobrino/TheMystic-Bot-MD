@@ -49,13 +49,38 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
   // para un número inválido. Patrón de mipilot-subbotconfig.js:34.
   const uniqid = String(who || '').split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
 
-  // `.code` sin --code equivale a `.serbot --code`.
-  if (command === 'code' && !args.some((a) => a?.includes('--code'))) args.unshift('--code');
-  const useCode = args.some((a) => a?.includes('--code'));
-  if (useCode) {
-    args[0] = args[0]?.replace('--code', '').trim() || undefined;
-    if (args[1]) args[1] = args[1].replace('--code', '').trim();
+  // Opciones de conexión (insensibles a mayúsculas: --QR, --Code, --WEB,
+  // --Qr... todas valen). Se quitan de args para que lo que quede sea
+  // solo el token (si lo hay). Antes solo se reconocía '--code' en
+  // minúsculas y '--qr' se colaba como token (daba 'token inválido').
+  const flag = (name) => args.some((a) => typeof a === 'string' && a.toLowerCase() === `--${name}`);
+  const hasQr = flag('qr');
+  const hasCode = flag('code');
+  const hasWeb = flag('web');
+  const restArgs = args.filter((a) => typeof a !== 'string' || !/^--(qr|code|web)$/i.test(a));
+
+  // `.code` pide el código directamente (como --code) y NUNCA muestra
+  // el menú, tenga o no argumentos.
+  const isCodeCmd = String(command || '').toLowerCase() === 'code';
+  const useCode = isCodeCmd || hasCode;
+  // --qr es el modo por defecto (QR); si vienen --qr y --code juntos,
+  // gana --code (es el más explícito). --web se puede combinar con
+  // cualquiera de los dos (la sesión se queda en Web, sin flip).
+  const webOnly = hasWeb;
+
+  // Sin argumentos: menú profesional con el panel y las opciones de
+  // conexión (no se conecta nada). Con mención sí se conecta (es el
+  // comportamiento de antes: el mencionado es el número a vincular).
+  const hasMention = !!m.mentionedJid?.[0];
+  if (!isCodeCmd && restArgs.length === 0 && !hasQr && !hasCode && !hasWeb && !hasMention) {
+    const panelUrl = global.panelUrl || '';
+    await parentw.sendMessage(m.chat, { text: serbotMenu(panelUrl) }, { quoted: m });
+    return;
   }
+
+  // Token de sesión (solo .serbot/.jadibot sin flags, como antes):
+  // `.code` nunca usa token (siempre pide el código).
+  const token = isCodeCmd ? null : (restArgs[0] || null);
 
   // Clave del último QR enviado: cada QR nuevo borra el anterior
   // (ya expiró y no sirve), para no llenar el chat de QR viejos.
@@ -71,7 +96,8 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
   await connectSubBot({
     number: uniqid,
     useCode,
-    token: args[0] || null,
+    webOnly,
+    token,
     emit: async (event) => {
       switch (event.type) {
         case 'qr': {
@@ -100,7 +126,7 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
           // si alguien lo escanea después crearía una segunda sesión.
           await deleteLastQR();
           await parentw.sendMessage(m.chat, { text: event.viaToken ? tradutor.texto17 : tradutor.texto18[0] + usedPrefix + command + tradutor.texto18[1] }, { quoted: m });
-          await parentw.sendMessage(m.chat, { text: tradutor.texto19 + usedPrefix + command }, { quoted: m });
+          await parentw.sendMessage(m.chat, { text: tradutor.texto19 + usedPrefix + command + (event.webOnly ? '\n\n🌐 *Modo Web:* sin flip a Android. En este modo no se ve el view-once.' : '') }, { quoted: m });
           break;
         case 'closed': {
           const retries = event.retries || 0;
@@ -141,3 +167,56 @@ handler.tags = ['jadibot'];
 handler.command = /^(jadibot|serbot|getcode|rentbot|code)$/i;
 handler.private = true;
 export default handler;
+
+// Menú de .serbot / .jadibot sin argumentos: qué es un sub-bot, cómo
+// funciona el panel y las opciones de conexión. Texto inline en
+// español, no en src/languages: el menú es
+// propio de este plugin y no depende del idioma del usuario.
+// Los símbolos (═ ╔ ╗ ☞ ➜ ✦ ❥) son de internetpasoapaso.com/simbolos.
+// El enlace del panel sale de global.panelUrl (lo fija server.js):
+// NUNCA se escribe la URL del panel en el repo.
+function serbotMenu(panelUrl) {
+  const panelLine = panelUrl
+    ? `➜ *Panel:*\n${panelUrl}`
+    : '➜ *Panel:* pídele el enlace al dueño del bot.';
+  return `╔═══ 🔮 *THE MYSTIC — SUB-BOT* 🔮 ═══╗
+
+✦ *¿Qué es un sub-bot?*
+Es tu propio número convertido en un bot con los comandos de TheMystic. Tú lo controlas desde el panel web.
+
+✦ *¿Cómo funciona el panel?*
+Desde el panel ves si tu sub-bot está conectado, lo desconectas, lo eliminas y cambias sus ajustes. Cada sub-bot entra con su número y su propia clave: solo tú ves y gestionas tu sub-bot.
+${panelLine}
+
+✦ *¿Cómo conecto mi número?*
+Elige una opción y mándala en este chat:
+
+☞ *.serbot --qr*
+Te mando un QR para escanear: abre WhatsApp ➜ *Dispositivos vinculados* ➜ *Vincular un dispositivo* y escanealo.
+
+☞ *.serbot --code*
+Te mando un código MYSTIC de 8 caracteres: abre WhatsApp ➜ *Dispositivos vinculados* ➜ *Vincular con número de teléfono* y escríbelo.
+
+☞ *.serbot --web*
+Igual que --qr, pero la sesión se queda en Web, sin cambiar a Android. Es para cuentas en riesgo. En este modo NO se ve el view-once.
+
+✦ *Gestionar tu sub-bot*
+• *.listjadibot* ➜ ver tus sub-bots conectados, con su tiempo activo.
+• *.stop* / *.byebot* ➜ pausar tu sub-bot (la sesión se guarda, se reconecta con .serbot). Solo en el sub-bot, solo su dueño.
+• *.deletebot* ➜ eliminar la sesión de un sub-bot (desde el bot principal). También está el botón Eliminar del panel.
+• *.bcbot <mensaje>* ➜ aviso a todos tus sub-bots a la vez (solo dueño raíz, desde el principal).
+
+✦ *Personalizar tu sub-bot* (solo en el sub-bot, solo su dueño)
+• *.setbotname <nombre>* ➜ nombre que sale en el menú.
+• *.delbotname* ➜ quitar el nombre.
+• *.setmenutext <texto>* ➜ texto propio del encabezado del menú.
+• *.delmenutext* ➜ quitar el texto.
+• *.setmenuimg* ➜ foto propia del menú (responde a una imagen).
+• *.delmenuimg* ➜ quitar la foto.
+• *.mybot* ➜ ver tu configuración actual.
+
+✦ *Atajos*
+• *.code* ➜ pide el código directamente, sin menú.
+
+❥ Tu clave del panel llega sola por aquí cuando tu sub-bot conecta por primera vez. Guárdala bien, solo se muestra una vez.`;
+}
