@@ -169,6 +169,24 @@ export function streamErrorDetail(error) {
   }
 }
 
+// Normaliza un número mexicano para el pairing: WhatsApp usa `52 1` +
+// 10 dígitos. La inserción del `1` es idempotente: solo se agrega cuando
+// el número viene como `52` + 10 dígitos (12 dígitos, sin el `1`); si ya
+// viene como `521` + 10 dígitos se deja intacto. Antes se insertaba
+// siempre que empezara con `52` y un número tecleado CON el `1` quedaba
+// con el `1` duplicado (`5211...`, 14 dígitos): el código MYSTIC se pedía
+// para un número que no es el teléfono y el vínculo no se completaba
+// (401 a los 43 s en la prueba .code2 del 2026-12-11). El idiom ya existe
+// en index.js (formatearNumeroTelefono); aquí se usa el regex estricto
+// para no tocar tampoco longitudes inválidas (p. ej. un `5211...` ya
+// corrupto no se vuelve a tocar).
+// Exportado para la vía de prueba .code2 (subbottest.js).
+export function normalizeMxNumber(number) {
+  const digits = String(number || '').replace(/[^0-9]/g, '');
+  if (/^52\d{10}$/.test(digits)) return '521' + digits.slice(2);
+  return digits;
+}
+
 // Formato corto de una edad en ms para los avisos (12 min, 3 h, 45 s).
 // Exportado para la vía de prueba .code2 (subbottest.js).
 export function formatSubBotAge(ms) {
@@ -637,9 +655,11 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
         await emit({ type: 'qr', qr, attempt: qrCount });
       }
       if (qr && useCode) {
-        let senderNumber = uniqid;
-        // Los números de México necesitan el 1 después del 52 para el pairing.
-        if (senderNumber.startsWith('52')) senderNumber = '52' + '1' + senderNumber.slice(2);
+        // Número mexicano normalizado (idempotente): solo se agrega el
+        // `1` si viene sin él; si ya viene como `521` + 10 dígitos no se
+        // toca (antes se duplicaba y el pairing pedía el código para
+        // otro número).
+        let senderNumber = normalizeMxNumber(uniqid);
         // Código de emparejamiento personalizado: 'MYSTIC' + 2 dígitos aleatorios (8 caracteres).
         const pairingCode = 'MYSTIC' + String(Math.floor(Math.random() * 100)).padStart(2, '0');
         const code = await conn.requestPairingCode(senderNumber, pairingCode);

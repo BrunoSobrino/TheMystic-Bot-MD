@@ -70,8 +70,8 @@ import store from './store.js';
 import { reportError } from './errorReport.js';
 import { loadAuthState } from './auth-state.js';
 // Gate 401 del #606 (ya fusionado en master): se reutiliza, no se
-// duplica. Solo se importan los 4 helpers puros del gate.
-import { streamErrorDetail, HARD_LOGOUT_RE, STABILITY_RESET_MS, formatSubBotAge, findSubBot } from './subbot.js';
+// duplica. Solo se importan los helpers puros del gate y normalizeMxNumber.
+import { streamErrorDetail, HARD_LOGOUT_RE, STABILITY_RESET_MS, formatSubBotAge, findSubBot, normalizeMxNumber } from './subbot.js';
 
 // --- Constantes de la prueba -------------------------------------------------
 
@@ -398,9 +398,11 @@ export async function connectTestSubBot({ number, emit: emitOpt }) {
     // nuevo si expiró o si el intento se canceló.
     async function ensurePairingCode() {
       if (state.creds && state.creds.registered) return null;
-      let senderNumber = uniqid;
-      // Los números de México necesitan el 1 después del 52 para el pairing.
-      if (senderNumber.startsWith('52')) senderNumber = '52' + '1' + senderNumber.slice(2);
+      // Número mexicano normalizado (idempotente, helper de subbot.js):
+      // solo se agrega el `1` si viene sin él; si ya viene como `521`
+      // + 10 dígitos no se toca (antes se duplicaba y el pairing pedía
+      // el código para otro número).
+      let senderNumber = normalizeMxNumber(uniqid);
       const now = Date.now();
       if (handle.code && now - handle.codeAt < TEST_CODE_WINDOW_MS) {
         // Reutilizar: mismo código, sin re-emitir (P-B).
