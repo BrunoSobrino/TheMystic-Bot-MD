@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vincular un sub-bot | The Mystic Bot MD</title>
+<meta name="description" content="Vincula tu número de WhatsApp como sub-bot de The Mystic Bot MD.">
+<meta name="author" content="Bruno Sobrino">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#14002e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A4%96%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/dashboard.css?v=__ASSET_V__">
+<script src="/socket.io/socket.io.js"></script>
+<style>
+  .lk-qr { display:block; max-width:280px; width:100%; margin:12px auto; border-radius:12px; }
+  .lk-code { font-size:2rem; letter-spacing:.35em; text-align:center; font-weight:700; margin:16px 0; }
+  .lk-steps { text-align:left; margin:12px 0; padding-left:22px; }
+  .lk-steps li { margin:6px 0; }
+</style>
+</head>
+<body class="login-page">
+<main class="lg-shell">
+  <div class="lg-art">
+    <picture>
+      <source media="(max-width: 899px)" srcset="/login-mobile.jpg">
+      <img src="/login-pc.jpg" alt="The Mystic Bot MD" width="1600" height="900" fetchpriority="high">
+    </picture>
+  </div>
+  <section class="lg-card">
+    <div id="lk-num">
+      <h1>Vincular un sub-bot</h1>
+      <p class="lg-sub">Elige el país e ingresa el número de WhatsApp que será el bot.</p>
+      <form id="lk-form">
+        <label class="lg-label" for="lk-cc">País</label>
+        <div class="lg-field">
+          <select id="lk-cc" aria-label="Código de país">
+            <option value="52" selected>México (+52)</option>
+            <option value="1">USA (+1)</option>
+            <option value="34">España (+34)</option>
+            <option value="57">Colombia (+57)</option>
+            <option value="54">Argentina (+54)</option>
+            <option value="51">Perú (+51)</option>
+            <option value="56">Chile (+56)</option>
+            <option value="58">Venezuela (+58)</option>
+            <option value="593">Ecuador (+593)</option>
+            <option value="502">Guatemala (+502)</option>
+            <option value="55">Brasil (+55)</option>
+            <option value="33">France (+33)</option>
+            <option value="7">Россия (+7)</option>
+            <option value="966">السعودية (+966)</option>
+          </select>
+        </div>
+        <label class="lg-label" for="lk-n">Número de WhatsApp</label>
+        <div class="lg-field">
+          <input id="lk-n" type="tel" inputmode="numeric" placeholder="999 123 4567" autocomplete="username" required>
+        </div>
+        <div class="seg" role="radiogroup" aria-label="Método de vinculación">
+          <label><input type="radio" name="method" value="qr" checked><span>Código QR</span></label>
+          <label><input type="radio" name="method" value="code"><span>Código de emparejamiento</span></label>
+        </div>
+        <p class="muted small">⚠️ Al vincularlo, el dueño del panel puede leer los chats de este sub-bot: se guardan en texto plano en el servidor.</p>
+        <button type="submit" class="lg-btn" id="lk-go">Vincular</button>
+      </form>
+      <p class="muted small" id="lk-err" hidden></p>
+    </div>
+    <div id="lk-wait" hidden>
+      <h1 id="lk-title">Escanea para iniciar sesión</h1>
+      <p class="lg-sub" id="lk-sub">Vinculando la cuenta de WhatsApp</p>
+      <ol class="lk-steps" id="lk-steps"></ol>
+      <div id="lk-vis"></div>
+      <button type="button" class="btn ghost full" id="lk-copy" hidden>Copiar código</button>
+      <button type="button" class="btn ghost danger full" id="lk-cancel">Cancelar</button>
+    </div>
+    <div id="lk-done" hidden>
+      <h1>Sub-bot conectado</h1>
+      <p class="lg-sub" id="lk-done-sub">Tu número ya está vinculado como sub-bot.</p>
+      <a class="btn primary full" href="/login/subbot">Entrar a mi panel</a>
+    </div>
+    <p class="lg-links"><a href="/login">Entrar como dueño →</a> · <a href="/login/subbot">Entrar como sub-bot →</a></p>
+  </section>
+</main>
+<script>
+(function () {
+  var form = document.getElementById('lk-form'),
+      numEl = document.getElementById('lk-num'),
+      waitEl = document.getElementById('lk-wait'),
+      doneEl = document.getElementById('lk-done'),
+      errEl = document.getElementById('lk-err'),
+      titleEl = document.getElementById('lk-title'),
+      subEl = document.getElementById('lk-sub'),
+      stepsEl = document.getElementById('lk-steps'),
+      visEl = document.getElementById('lk-vis'),
+      copyBtn = document.getElementById('lk-copy'),
+      sid = null, sock = null, code = null, method = 'qr';
+  var STEPS_QR = ['Abre WhatsApp en tu teléfono.', 'En Android, toca Menú. En iPhone, toca Ajustes.', 'Toca Dispositivos vinculados y, luego, Vincular dispositivo.', 'Escanea este código QR con la cámara del teléfono.'];
+  var STEPS_CODE = ['Abre WhatsApp en tu teléfono.', 'En Android, toca Menú. En iPhone, toca Ajustes.', 'Toca Dispositivos vinculados y, luego, Vincular dispositivo.', 'Toca Vincular con el número de teléfono e ingresa este código en tu teléfono.'];
+  function showSteps(list) {
+    stepsEl.innerHTML = '';
+    list.forEach(function (s) { var li = document.createElement('li'); li.textContent = s; stepsEl.appendChild(li); });
+  }
+  function reset() {
+    if (sock) { try { sock.disconnect(); } catch (e) {} sock = null; }
+    sid = null; code = null;
+    numEl.hidden = false; waitEl.hidden = true; doneEl.hidden = true;
+    copyBtn.hidden = true; visEl.innerHTML = '';
+  }
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    errEl.hidden = true;
+    var cc = document.getElementById('lk-cc').value;
+    var n = document.getElementById('lk-n').value.replace(/[^0-9]/g, '');
+    if (!n) return;
+    method = (form.querySelector('input[name="method"]:checked') || {}).value || 'qr';
+    var go = document.getElementById('lk-go');
+    go.disabled = true; go.textContent = 'Vinculando...';
+    try {
+      var r = await fetch('/api/link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ number: cc + n, method: method }) });
+      var j = await r.json().catch(function () { return {}; });
+      if (!r.ok) throw new Error(j.error || 'No se pudo iniciar la vinculación.');
+      sid = j.sessionId;
+      numEl.hidden = true; waitEl.hidden = false;
+      titleEl.textContent = method === 'code' ? 'Ingresa el código en el teléfono' : 'Escanea para iniciar sesión';
+      subEl.textContent = 'Vinculando la cuenta de WhatsApp +' + cc + n;
+      showSteps(method === 'code' ? STEPS_CODE : STEPS_QR);
+      visEl.innerHTML = '<p class="muted">Generando ' + (method === 'code' ? 'el código de emparejamiento' : 'el código QR') + '...</p>';
+      sock = io({ auth: { linkSessionId: sid } });
+      sock.on('subbot-qr', function (ev) {
+        if (ev.sessionId !== sid) return;
+        visEl.innerHTML = '';
+        var img = document.createElement('img');
+        img.className = 'lk-qr'; img.alt = 'Código QR'; img.src = ev.dataUrl;
+        visEl.appendChild(img);
+      });
+      sock.on('subbot-code-requested', function (ev) {
+        if (ev.sessionId !== sid) return;
+        visEl.innerHTML = '<p class="muted">Generando el código de emparejamiento...</p>';
+      });
+      sock.on('subbot-code', function (ev) {
+        if (ev.sessionId !== sid) return;
+        code = ev.code;
+        visEl.innerHTML = '';
+        var d = document.createElement('div');
+        d.className = 'lk-code'; d.textContent = code;
+        visEl.appendChild(d);
+        copyBtn.hidden = false;
+      });
+      sock.on('subbot-connected', function (ev) {
+        if (ev.sessionId !== sid) return;
+        waitEl.hidden = true; doneEl.hidden = false;
+        document.getElementById('lk-done-sub').textContent = 'El número +' + ev.number + ' ya está vinculado como sub-bot.';
+      });
+      sock.on('subbot-error', function (ev) {
+        if (ev.sessionId !== sid) return;
+        errEl.textContent = ev.message || 'No se pudo vincular el número.';
+        errEl.hidden = false;
+        reset();
+      });
+      sock.on('connect_error', function () {
+        errEl.textContent = 'No se pudo conectar con el panel. Inténtalo de nuevo.';
+        errEl.hidden = false;
+        reset();
+      });
+    } catch (err) {
+      errEl.textContent = err.message || 'No se pudo iniciar la vinculación.';
+      errEl.hidden = false;
+    }
+    go.disabled = false; go.textContent = 'Vincular';
+  });
+  copyBtn.addEventListener('click', function () {
+    if (code && navigator.clipboard) navigator.clipboard.writeText(code).catch(function () {});
+  });
+  document.getElementById('lk-cancel').addEventListener('click', function () {
+    if (sid) fetch('/api/link/' + encodeURIComponent(sid), { method: 'DELETE' }).catch(function () {});
+    reset();
+  });
+})();
+</script>
+</body>
+</html>

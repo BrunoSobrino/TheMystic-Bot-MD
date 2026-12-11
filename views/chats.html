@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WhatsApp | The Mystic Bot MD</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="/whatsapp-logo.png">
+<style>
+:root{--bg:#111b21;--pan:#202c33;--wall:#0b141a;--out:#005c4b;--in:#202c33;--ink:#e9edef;--mute:#8696a0;--line:#222d34;--acc:#00a884;--hover:#202c33;--chip:#103529;--tick:#53bdeb;--login:#161717;--avbg:#6a7175;--avfg:#cfd4d6;--card:#1d1f1f}
+@media(prefers-color-scheme:light){:root{--bg:#fff;--pan:#f0f2f5;--wall:#efeae2;--out:#d9fdd3;--in:#fff;--ink:#111b21;--mute:#667781;--line:#e9edef;--hover:#f5f6f6;--chip:#d9fdd3;--login:#fcf5eb;--avbg:#dfe5e7;--avfg:#fff;--card:#fff}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--wall);color:var(--ink);font:14px/1.4 "Segoe UI",system-ui,Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.fi{width:100%;height:100%;fill:currentColor}
+.logo{width:40px;height:40px;overflow:hidden;position:relative;flex:none}.logo img{position:absolute;width:200%;left:-50%;top:-50%}
+#app{display:grid;grid-template-columns:64px 400px 1fr;height:100%;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.rail{background:var(--pan);display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0;border-right:1px solid var(--line)}
+.rail>button{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:var(--ink);position:relative}
+.rail>button:hover,.rail .on{background:var(--hover)}.rail .on{background:#00000014}
+.sp{flex:1}.rail .av{width:32px;height:32px}
+.list{background:var(--bg);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.lh{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 4px}.lh h1{margin:0;font-size:22px;font-weight:700}
+.lh button{width:38px;height:38px;border-radius:50%;display:inline-grid;place-items:center}.lh button:hover{background:var(--hover)}
+.list header{padding:0 12px 8px;display:grid;gap:8px}
+.search{width:100%;padding:9px 14px;border-radius:999px;border:0;background:var(--pan);outline:0}
+.chips{display:flex;gap:6px}.chips button{padding:5px 12px;border-radius:999px;background:var(--pan);color:var(--mute)}.chips .on{background:var(--chip);color:var(--acc)}
+ul{list-style:none;margin:0;padding:0;overflow:auto;flex:1}
+.item{display:flex;gap:14px;padding:0 14px;cursor:pointer;align-items:center}.item:hover,.item.on{background:var(--hover)}
+.meta{flex:1;min-width:0;padding:11px 0;border-bottom:1px solid var(--line)}
+.av{width:49px;height:49px;border-radius:50%;background:var(--avbg);color:var(--avfg);overflow:hidden;flex:none;display:grid;place-items:end center}.av img{width:100%;height:100%;object-fit:cover}.av .fi{width:78%;height:78%}.av.big{width:200px;height:200px}.av.gear{background:var(--acc);color:#fff;place-items:center}.av.gear .ic{width:26px;height:26px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.name{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pv{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.time{color:var(--mute);font-size:12px}.pin{width:16px;height:16px;color:var(--mute);flex:none}
+.badge{background:var(--acc);color:#111b21;border-radius:999px;min-width:20px;padding:0 6px;text-align:center;font-size:12px;font-weight:700}
+.empty{color:var(--mute);text-align:center;padding:32px 24px;margin:auto}
+.conv{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--wall)}
+.conv>header{background:var(--pan);display:flex;align-items:center;gap:14px;padding:9px 16px;cursor:pointer}.conv .av{width:40px;height:40px}
+.back{display:none;font-size:20px}
+.msgs{flex:1;overflow:auto;padding:16px 8%;display:flex;flex-direction:column;gap:3px}
+.b{max-width:65%;padding:6px 9px 4px;border-radius:8px;background:var(--in);align-self:flex-start;white-space:pre-wrap;word-break:break-word;box-shadow:0 1px .5px #0000002e}
+.b.me{background:var(--out);align-self:flex-end}.b small{display:block;text-align:end;color:var(--mute);font-size:11px}.tick{color:var(--tick)}
+.who{color:var(--acc);font-size:12.5px;font-weight:600}.b img{max-width:260px;border-radius:6px;display:block}
+.b.ctl{padding-bottom:0;width:min(420px,90%)}.b.ctl .tg{display:flex;justify-content:space-between;gap:14px;align-items:center;margin-top:4px}
+.act{display:block;width:calc(100% + 18px);margin:8px -9px 0;padding:10px;border-top:1px solid var(--line);color:#027eb5;font-weight:600;text-align:center}
+.sw{appearance:none;width:38px;height:22px;border-radius:11px;background:var(--avbg);position:relative;flex:none;cursor:pointer;transition:.15s}.sw:checked{background:var(--acc)}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.15s}.sw:checked::after{left:18px}
+.day{align-self:center;background:var(--pan);color:var(--mute);padding:3px 10px;border-radius:8px;font-size:12px;margin:8px 0}
+.send{background:var(--pan);display:flex;gap:8px;padding:10px 16px}.send input{flex:1;padding:10px 14px;border-radius:10px;border:0;background:var(--bg);outline:0}
+.go{background:var(--acc);color:#111b21;border-radius:10px;padding:0 16px;font-weight:700}
+.drawer{position:fixed;top:0;inset-inline-end:0;bottom:0;width:min(400px,100%);background:var(--bg);border-inline-start:1px solid var(--line);overflow:auto;z-index:5}
+.drawer .top{display:flex;align-items:center;gap:16px;background:var(--pan);padding:16px;font-weight:600}.drawer .body{padding:24px;display:grid;gap:14px;justify-items:center;text-align:center}
+.drawer select{width:100%;padding:10px;border-radius:10px;border:0;background:var(--pan)}.drawer a{color:var(--acc);text-decoration:none;font-weight:600}
+#link{position:fixed;inset:0;background:var(--login);display:grid;place-items:center;align-content:center;gap:22px;z-index:10;padding:16px;overflow:auto}
+.brand{display:flex;align-items:center;gap:8px;font-size:22px;font-weight:600;width:min(860px,100%)}.brand select{margin-inline-start:auto;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
+.card{position:relative;background:var(--card);border:1px solid #0002;border-radius:28px;padding:40px 48px;width:min(860px,100%)}
+.card h2{font-size:30px;font-weight:400;margin:0 0 6px}
+.x{position:absolute;top:14px;inset-inline-end:18px;font-size:18px}
+#lk-form{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+#lk-form select,#lk-form input{padding:12px 16px;border-radius:999px;border:1px solid var(--mute);background:none;font-size:16px}#lk-form input{flex:1;min-width:150px}
+.big{padding:12px 28px;border-radius:999px;background:#1daa61;color:#fff;font-weight:700}
+.lnk{color:var(--ink);padding:8px 0;font-weight:600;border-bottom:2px solid #1daa61}
+.err{color:#f15c6d;min-height:1.4em}.foot{color:var(--mute);text-align:center;font-size:14px}
+.split{display:flex;gap:32px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:18px 0}
+ol{list-style:none;counter-reset:s;padding:0;margin:0;flex:1;min-width:240px;font-size:18px}
+ol li{counter-increment:s;display:flex;gap:14px;align-items:center;padding:10px 0;position:relative}
+ol li::before{content:counter(s);width:32px;height:32px;border:1px solid var(--ink);border-radius:50%;display:grid;place-items:center;font-size:14px;flex:none;background:var(--card);z-index:1}
+ol li:not(:last-child)::after{content:"";position:absolute;inset-inline-start:15px;top:42px;bottom:-10px;border-inline-start:1px solid var(--ink)}
+.qr{width:260px;height:260px;border-radius:8px;background:#fff}
+.code{display:flex;gap:8px;align-items:center;background:#f3f3f3;padding:24px;border-radius:12px;color:#111}
+.k{width:44px;height:56px;display:grid;place-items:center;background:#fff;border:1px solid #ccc;border-radius:8px;font-size:24px;font-weight:600}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--pan);padding:10px 16px;border-radius:10px;z-index:20;box-shadow:0 4px 16px #0006}
+@media(max-width:1000px){#app{grid-template-columns:64px 1fr}.list{grid-column:2}.conv{display:none}body.open #app{grid-template-columns:1fr}body.open .list,body.open .rail{display:none}body.open .conv{display:flex;grid-column:1}.back{display:block}.msgs{padding:12px}.b{max-width:85%}}
+@media(max-width:560px){.card{padding:28px 20px}.k{width:30px;height:44px;font-size:18px}.code{padding:12px;gap:4px}}
+</style>
+<script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+<svg style="display:none" aria-hidden="true"><defs>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 4h16v12H8l-4 4V4z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 3h6l-1 6 3 3H7l3-3-1-6zM12 12v8"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2"/><path d="M3 24c0-6 5-8 9-8s9 2 9 8z"/></symbol>
+<symbol id="i-grp" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.6"/><circle cx="17" cy="9" r="2.6"/><path d="M1 22c0-5 4-7 8-7s8 2 8 7zM16 15c4 0 7 1.5 7 5v2h-5z"/></symbol>
+</defs></svg>
+
+<div id="app">
+  <nav class="rail">
+    <button class="on" id="r-chats" aria-label="Chats"><svg class="ic"><use href="#i-chat"/></svg></button>
+    <span class="sp"></span>
+    <button id="r-set" aria-label="Ajustes"><svg class="ic"><use href="#i-gear"/></svg></button>
+    <button id="r-me" aria-label="Perfil"></button>
+  </nav>
+  <section class="list">
+    <div class="lh"><h1 data-t="chats">Chats</h1><span><button id="b-del" aria-label="Borrar historial"><svg class="ic"><use href="#i-trash"/></svg></button><button id="b-link" aria-label="Vincular"><svg class="ic"><use href="#i-plus"/></svg></button></span></div>
+    <header>
+      <input class="search" id="q" data-tp="search" autocomplete="off">
+      <div class="chips"><button data-f="all" class="on" data-t="all">Todos</button><button data-f="unread" data-t="unread">No leídos</button><button data-f="group" data-t="groups">Grupos</button></div>
+    </header>
+    <ul id="chats"></ul>
+  </section>
+  <section class="conv">
+    <div class="empty" id="blank"><div class="logo" style="width:96px;height:96px;margin:0 auto 12px"><img src="/whatsapp-logo.png" alt="WhatsApp"></div><span data-t="blank"></span></div>
+    <header id="ch" hidden><button class="back" id="back" aria-label="←">←</button><div class="av" id="ch-av"></div><div><b id="ch-name"></b><div class="time" id="ch-sub"></div></div></header>
+    <div class="msgs" id="msgs" hidden></div>
+    <form class="send" id="send" hidden><input id="txt" data-tp="msg" autocomplete="off"><button class="go">➤</button></form>
+  </section>
+</div>
+
+<aside class="drawer" id="drawer" hidden>
+  <div class="top"><button id="dr-x" aria-label="✕">✕</button><span id="dr-title"></span></div>
+  <div class="body" id="dr-body"></div>
+</aside>
+
+<div id="link" hidden>
+  <div class="brand"><div class="logo"><img src="/whatsapp-logo.png" alt=""></div>WhatsApp<select class="langs" aria-label="Idioma"></select></div>
+  <div class="card">
+    <button class="x" id="lk-x" aria-label="✕">✕</button>
+    <div id="lk-num">
+      <h2 data-t="linkT"></h2><p class="time" data-t="linkS"></p>
+      <form id="lk-form">
+        <select id="lk-cc" aria-label="+"><option value="52">México (+52)</option><option value="1">USA (+1)</option><option value="34">España (+34)</option><option value="57">Colombia (+57)</option><option value="54">Argentina (+54)</option><option value="51">Perú (+51)</option><option value="56">Chile (+56)</option><option value="58">Venezuela (+58)</option><option value="593">Ecuador (+593)</option><option value="502">Guatemala (+502)</option><option value="55">Brasil (+55)</option><option value="33">France (+33)</option><option value="7">Россия (+7)</option><option value="966">السعودية (+966)</option></select>
+        <input id="lk-n" inputmode="numeric" placeholder="999 123 4567" required>
+        <button class="big" data-t="next"></button>
+      </form>
+      <button class="lnk" id="lk-qr" type="button" data-t="viaQr"></button>
+      <p class="err" id="lk-err"></p>
+    </div>
+    <div id="lk-wait" hidden>
+      <h2 id="lk-title"></h2><p id="lk-sub"></p>
+      <div class="split"><ol id="lk-steps"></ol><div id="lk-vis"></div></div>
+      <button class="lnk" id="lk-cancel" type="button" data-t="connect.cancel"></button>
+    </div>
+  </div>
+  <p class="foot">🔒 <span data-t="e2e"></span></p>
+</div>
+
+<script>
+const $=(s)=>document.querySelector(s);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const api=async(u,o={})=>{const r=await fetch(u,{headers:{'Content-Type':'application/json'},...o,body:o.body&&JSON.stringify(o.body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Error '+r.status);return j};
+const fmt=(ts)=>new Date(ts*1000).toLocaleTimeString(lang,{hour:'2-digit',minute:'2-digit'});
+const dur=(ms)=>{const m=Math.floor(ms/6e4),h=Math.floor(m/60),d=Math.floor(h/24);return d?`${d}d ${h%24}h`:h?`${h}h ${m%60}m`:`${m}m`};
+const title=(c)=>c.name||'+'+c.jid.split('@')[0];
+const toast=(x)=>{const e=el('div','toast',x);document.body.append(e);setTimeout(()=>e.remove(),3500)};
+const svg=(id,cl)=>`<svg class="${cl||'fi'}"><use href="#i-${id}"/></svg>`;
+
+/* ---- Idiomas: mismas 6 del panel y misma preferencia (mystic-panel-lang) ---- */
+const LANGS={es:'Español',en:'English',ar:'العربية',fr:'Français','pt-br':'Português',ru:'Русский'};
+const T={
+es:{chats:'Chats',search:'Buscar un chat o iniciar uno nuevo',all:'Todos',unread:'No leídos',groups:'Grupos',msg:'Escribe un mensaje',blank:'Elige un chat para ver la conversación.',empty:'Aún no hay chats. Los mensajes nuevos aparecerán aquí.',nobot:'Vincula un número para empezar.',linkT:'Vincular un número',linkS:'Elige el país e ingresa el número de WhatsApp que será el bot.',next:'Siguiente',viaQr:'Iniciar sesión con código QR',scanT:'Escanea para iniciar sesión',codeT:'Ingresa el código en el teléfono',linking:'Vinculando la cuenta de WhatsApp',s1:'Abre WhatsApp en tu teléfono.',s2:'En Android, toca Menú. En iPhone, toca Ajustes.',s3:'Toca Dispositivos vinculados y, luego, Vincular dispositivo.',s4:'Toca Vincular con el número de teléfono e ingresa este código en tu teléfono.',s5:'Escanea este código QR con la cámara del teléfono.',profile:'Perfil',panel:'Panel completo',group:'Grupo',disc:'Desconectar sub-bot',sure:'¿Seguro?',e2e:'Tus mensajes personales están cifrados de extremo a extremo.',ctl:'Ajustes',unsup:'Mensaje no compatible',subOffline:'Tu sub-bot está desconectado. Pídele al dueño que lo reconecte.',cfgName:'Nombre del bot',cfgMenu:'Texto del menú',delOne:'¿Borrar el historial de chats guardado de este bot? Esta acción no se puede deshacer.',delAll:'¿Borrar el historial de chats de TODOS los bots? Esta acción no se puede deshacer.',delDone:'Historial borrado',delAllBtn:'Borrar todo el historial'},
+en:{chats:'Chats',search:'Search or start a new chat',all:'All',unread:'Unread',groups:'Groups',msg:'Type a message',blank:'Pick a chat to see the conversation.',empty:'No chats yet. New messages will show up here.',nobot:'Link a number to get started.',linkT:'Link a number',linkS:'Choose the country and enter the WhatsApp number that will be the bot.',next:'Next',viaQr:'Log in with QR code',scanT:'Scan to log in',codeT:'Enter code on phone',linking:'Linking WhatsApp account',s1:'Open WhatsApp on your phone.',s2:'On Android tap Menu. On iPhone tap Settings.',s3:'Tap Linked devices, then Link a device.',s4:'Tap Link with phone number instead and enter this code on your phone.',s5:'Scan this QR code with your phone camera.',profile:'Profile',panel:'Full panel',group:'Group',disc:'Disconnect sub-bot',sure:'Are you sure?',e2e:'Your personal messages are end-to-end encrypted.',ctl:'Settings',unsup:'Unsupported message',delOne:'Delete the saved chat history of this bot? This cannot be undone.',delAll:'Delete the chat history of ALL bots? This cannot be undone.',delDone:'History deleted',delAllBtn:'Delete all history'},
+ar:{chats:'المحادثات',search:'بحث أو بدء محادثة جديدة',all:'الكل',unread:'غير المقروءة',groups:'المجموعات',msg:'اكتب رسالة',blank:'اختر محادثة لعرضها.',empty:'لا توجد محادثات بعد. ستظهر الرسائل الجديدة هنا.',nobot:'اربط رقمًا للبدء.',linkT:'ربط رقم',linkS:'اختر الدولة وأدخل رقم واتساب الذي سيكون البوت.',next:'التالي',viaQr:'تسجيل الدخول برمز QR',scanT:'امسح للدخول',codeT:'أدخل الرمز في الهاتف',linking:'جارٍ ربط حساب واتساب',s1:'افتح واتساب على هاتفك.',s2:'على أندرويد اضغط القائمة. على آيفون اضغط الإعدادات.',s3:'اضغط الأجهزة المرتبطة ثم ربط جهاز.',s4:'اضغط الربط برقم الهاتف وأدخل هذا الرمز في هاتفك.',s5:'امسح رمز QR هذا بكاميرا هاتفك.',profile:'الملف الشخصي',panel:'اللوحة الكاملة',group:'مجموعة',disc:'فصل البوت الفرعي',sure:'هل أنت متأكد؟',e2e:'رسائلك الشخصية مشفرة من طرف إلى طرف.',ctl:'الإعدادات',unsup:'رسالة غير مدعومة',delOne:'حذف سجل المحادثات المحفوظ لهذا البوت؟ لا يمكن التراجع عن هذا الإجراء.',delAll:'حذف سجل المحادثات لجميع البوتات؟ لا يمكن التراجع عن هذا الإجراء.',delDone:'تم حذف السجل',delAllBtn:'حذف كل السجل'},
+fr:{chats:'Discussions',search:'Rechercher ou démarrer une discussion',all:'Toutes',unread:'Non lues',groups:'Groupes',msg:'Écrivez un message',blank:'Choisissez une discussion pour la voir.',empty:'Aucune discussion. Les nouveaux messages apparaîtront ici.',nobot:'Associez un numéro pour commencer.',linkT:'Associer un numéro',linkS:'Choisissez le pays et saisissez le numéro WhatsApp du bot.',next:'Suivant',viaQr:'Se connecter avec un code QR',scanT:'Scannez pour vous connecter',codeT:'Saisissez le code sur le téléphone',linking:'Association du compte WhatsApp',s1:'Ouvrez WhatsApp sur votre téléphone.',s2:'Sur Android, touchez Menu. Sur iPhone, touchez Réglages.',s3:'Touchez Appareils connectés, puis Connecter un appareil.',s4:'Touchez Associer avec le numéro de téléphone et saisissez ce code.',s5:'Scannez ce code QR avec l’appareil photo du téléphone.',profile:'Profil',panel:'Panneau complet',group:'Groupe',disc:'Déconnecter le sous-bot',sure:'Êtes-vous sûr ?',e2e:'Vos messages personnels sont chiffrés de bout en bout.',ctl:'Paramètres',unsup:'Message non pris en charge',delOne:'Supprimer l’historique des discussions enregistrées de ce bot ? Cette action est irréversible.',delAll:'Supprimer l’historique des discussions de TOUS les bots ? Cette action est irréversible.',delDone:'Historique supprimé',delAllBtn:'Tout supprimer'},
+'pt-br':{chats:'Conversas',search:'Pesquisar ou começar uma nova conversa',all:'Tudo',unread:'Não lidas',groups:'Grupos',msg:'Digite uma mensagem',blank:'Escolha uma conversa para vê-la.',empty:'Ainda não há conversas. Novas mensagens aparecerão aqui.',nobot:'Vincule um número para começar.',linkT:'Vincular um número',linkS:'Escolha o país e digite o número de WhatsApp que será o bot.',next:'Avançar',viaQr:'Entrar com código QR',scanT:'Escaneie para entrar',codeT:'Digite o código no telefone',linking:'Vinculando a conta do WhatsApp',s1:'Abra o WhatsApp no seu telefone.',s2:'No Android, toque em Menu. No iPhone, toque em Configurações.',s3:'Toque em Aparelhos conectados e depois em Conectar um aparelho.',s4:'Toque em Conectar com número de telefone e digite este código.',s5:'Escaneie este código QR com a câmera do telefone.',profile:'Perfil',panel:'Painel completo',group:'Grupo',disc:'Desconectar sub-bot',sure:'Tem certeza?',e2e:'Suas mensagens pessoais são protegidas com criptografia de ponta a ponta.',ctl:'Configurações',unsup:'Mensagem não compatível',delOne:'Apagar o histórico de conversas salvo deste bot? Esta ação não pode ser desfeita.',delAll:'Apagar o histórico de conversas de TODOS os bots? Esta ação não pode ser desfeita.',delDone:'Histórico apagado',delAllBtn:'Apagar todo o histórico'},
+ru:{chats:'Чаты',search:'Поиск или новый чат',all:'Все',unread:'Непрочитанные',groups:'Группы',msg:'Введите сообщение',blank:'Выберите чат, чтобы открыть переписку.',empty:'Чатов пока нет. Новые сообщения появятся здесь.',nobot:'Привяжите номер, чтобы начать.',linkT:'Привязать номер',linkS:'Выберите страну и введите номер WhatsApp бота.',next:'Далее',viaQr:'Войти по QR-коду',scanT:'Сканируйте, чтобы войти',codeT:'Введите код на телефоне',linking:'Привязка аккаунта WhatsApp',s1:'Откройте WhatsApp на телефоне.',s2:'На Android нажмите «Меню». На iPhone нажмите «Настройки».',s3:'Нажмите «Связанные устройства», затем «Привязка устройства».',s4:'Нажмите «Привязать по номеру телефона» и введите этот код.',s5:'Отсканируйте этот QR-код камерой телефона.',profile:'Профиль',panel:'Полная панель',group:'Группа',disc:'Отключить суб-бота',sure:'Вы уверены?',e2e:'Ваши личные сообщения защищены сквозным шифрованием.',ctl:'Настройки',unsup:'Сообщение не поддерживается',delOne:'Удалить сохранённую историю чатов этого бота? Это действие нельзя отменить.',delAll:'Удалить историю чатов ВСЕХ ботов? Это действие нельзя отменить.',delDone:'История удалена',delAllBtn:'Удалить всю историю'}};
+let lang=localStorage.getItem('mystic-panel-lang');if(!LANGS[lang])lang='es';
+const D={};
+const t=(k)=>T[lang]?.[k]??D[lang]?.[k]??T.es[k]??D.es?.[k]??k;
+const tl=(k,f)=>{const v=t(k);return v===k?f:v};
+function fillLangs(){document.querySelectorAll('.langs').forEach((s)=>{s.replaceChildren(...Object.entries(LANGS).map(([v,n])=>{const o=el('option',null,n);o.value=v;return o}));s.value=lang;s.onchange=()=>setLang(s.value)})}
+function stat(){document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.querySelectorAll('[data-t]').forEach((e)=>e.textContent=t(e.dataset.t));document.querySelectorAll('[data-tp]').forEach((e)=>e.placeholder=t(e.dataset.tp));document.querySelectorAll('.langs').forEach((s)=>s.value=lang)}
+async function setLang(l){lang=l;try{localStorage.setItem('mystic-panel-lang',l)}catch{}
+  if(!D[l])try{Object.assign(D,await api('/api/i18n?lang='+l))}catch{}
+  stat();draw();if(cur?.startsWith?.('ctl:'))openCtl(ctlOf(cur))}
+
+/* ---- Estado ---- */
+let st=null,bot=null,pending=null,sig='',chats=[],cur=null,curChat=null,flt='all',sid=null,shown=false;const pics={};
+let me={role:'owner'};
+const sock=io({autoConnect:false});
+// Rol antes que el socket: el sub-usuario nunca ve la UI de dueño
+// (ni el auto-open del overlay de vincular) por un estado que llegue antes.
+api('/api/me').then((m)=>{if(m&&m.role)me=m}).catch(()=>{}).finally(()=>{if(me.role==='subbot')$('#b-link').style.display='none';sock.connect()});
+function bots(){
+  // Sub-usuario: solo su propio sub-bot (estado recortado por el servidor);
+  // se incluye aunque esté desconectado, para ver su estado sin vincular.
+  if(st?.role==='subbot'){const s=st.subbot;return s?[{n:s.number,name:s.name||'+'+s.number,jid:s.jid,on:s.status==='online'?1:0,up:s.uptime}]:[]}
+  const l=[];if(st?.main?.connected)l.push({n:st.main.number,name:st.main.name||t('main.bot'),main:true,jid:st.main.jid,on:1,up:st.main.uptime});for(const s of st?.subbots||[])if(s.status==='online')l.push({n:s.number,name:s.name||'+'+s.number,jid:s.jid,on:1,up:s.uptime});return l}
+const mainBot=()=>bots().find((b)=>b.main)||{n:st?.main?.number,name:st?.main?.name||t('main.bot'),main:true,jid:st?.main?.jid,on:0};
+sock.on('status',(s)=>{
+  st=s;const l=bots(),old=bot;
+  if(pending&&l.some((b)=>b.n===pending)){bot=pending;pending=null}
+  if(!l.length){bot=null;chats=[];meBtn();draw();if(!shown){shown=true;if(me.role!=='subbot')openLink()}return}
+  shown=true;if(!l.some((b)=>b.n===bot))bot=l[0].n;
+  const ns=l.map((b)=>b.n).join()+bot;if(ns!==sig){sig=ns;meBtn()}
+  if(bot!==old)load();else draw();
+});
+async function load(){cur=null;showConv(0);if(!bot)return;try{chats=await api('/api/chats/'+bot)}catch{chats=[]}draw()}
+
+/* ---- Avatares (foto real si existe) ---- */
+function av(jid,group,bn,cls){
+  const d=el('div','av'+(cls?' '+cls:''));d.innerHTML=svg(group?'grp':'user');bn=bn||bot;const k=bn+jid;
+  const ap=(u)=>{if(!u)return;const i=el('img');i.src=u;i.onerror=()=>i.remove();d.replaceChildren(i)};
+  if(k in pics)ap(pics[k]);else if(bn&&jid){pics[k]=null;api(`/api/chats/${bn}/avatar?jid=${encodeURIComponent(jid)}`).then((r)=>{pics[k]=r.url;ap(r.url);if(r.url&&!d.isConnected)draw()}).catch(()=>{})}
+  return d;
+}
+function meBtn(){const b=$('#r-me');b.replaceChildren(bot?av('me',0,bot):el('span'))}
+
+/* ---- Lista (con chats fijados arriba) ---- */
+function draw(){
+  const q=$('#q').value.toLowerCase(),ul=$('#chats'),rows=[];
+  if(!q&&flt==='all'){
+    if(me.role==='subbot'){
+      const S=bots().find((b)=>b.n===bot);
+      if(S)rows.push(pinRow(S,t('ctl')+' '+S.name,1));
+    }else{
+      const M=mainBot(),S=bots().find((b)=>b.n===bot&&!b.main);
+      rows.push(pinRow(M,t('main.bot'),0));if(S)rows.push(pinRow(S,t('ctl')+' '+S.name,1));
+    }
+  }
+  const list=chats.filter((c)=>(flt==='all'||(flt==='unread'&&c.unread)||(flt==='group'&&c.group))&&(title(c)+(c.last||'')).toLowerCase().includes(q));
+  list.forEach((c)=>{
+    const li=el('li','item'+(c.jid===cur?' on':'')),m=el('div','meta'),r1=el('div','row'),r2=el('div','row');
+    r1.append(el('span','name',title(c)),el('span','time',c.ts?fmt(c.ts):''));
+    r2.append(el('span','pv',c.last||''));if(c.unread)r2.append(el('span','badge',c.unread));
+    m.append(r1,r2);li.append(av(c.jid,c.group),m);li.onclick=()=>open(c.jid);rows.push(li)});
+  if(!rows.length)rows.push(el('li','empty',bot?(me.role==='subbot'&&!bots().find((b)=>b.n===bot)?.on?t('subOffline'):t('empty')):(me.role==='subbot'?t('subOffline'):t('nobot'))));
+  ul.replaceChildren(...rows);
+}
+function pinRow(b,label,gear){
+  const li=el('li','item'+(cur==='ctl:'+b.n+(gear?'s':'')?' on':'')),m=el('div','meta'),r1=el('div','row'),r2=el('div','row');
+  r1.append(el('span','name',label));
+  r2.append(el('span','pv',b.on?t('sub.online'):t('sub.offline')));const p=el('span');p.innerHTML=svg('pin','pin');r2.append(p);
+  m.append(r1,r2);
+  let a;if(gear){a=el('div','av gear');a.innerHTML=svg('gear','ic')}else a=av('me',0,b.n);
+  li.append(a,m);li.onclick=()=>openCtl(b,gear);return li;
+}
+
+/* ---- Conversación ---- */
+function showConv(on){$('#blank').hidden=!!on;$('#ch').hidden=!on;$('#msgs').hidden=!on;$('#send').hidden=true;if(!on)document.body.classList.remove('open')}
+function hdr(name,sub,a){a.id='ch-av';$('#ch-av').replaceWith(a);$('#ch-name').textContent=name;$('#ch-sub').textContent=sub}
+let ld='';
+const dayOf=(ts)=>{const d=new Date(ts*1000);return d.toDateString()===new Date().toDateString()?'':d.toLocaleDateString(lang,{day:'numeric',month:'long',year:'numeric'})};
+const LB={image:'📷',video:'🎞',audio:'🎤',sticker:'🏷',doc:'📄',location:'📍',contact:'👤',poll:'📊',other:''};
+function add(m){
+  const box=$('#msgs'),d=dayOf(m.ts);if(d!==ld){if(d)box.append(el('div','day',d));ld=d}
+  const b=el('div','b'+(m.fromMe?' me':''));
+  if(m.who)b.append(el('div','who',m.who));
+  if(m.thumb){const i=el('img');i.src=m.thumb;b.append(i)}
+  if(m.kind!=='text'&&!m.thumb)b.append(el('div',null,LB[m.kind]||t('unsup')));
+  if(m.text)b.append(el('div',null,m.text));
+  const s=el('small',null,fmt(m.ts)+(m.fromMe?' ':''));if(m.fromMe)s.append(el('span','tick','✓✓'));
+  b.append(s);box.append(b);
+}
+async function open(jid){
+  cur=jid;curChat=chats.find((x)=>x.jid===jid);const c=curChat;document.body.classList.add('open');showConv(1);
+  hdr(title(c),c.group?t('group'):'+'+jid.split('@')[0],av(jid,c.group));$('#send').hidden=false;
+  const ms=await api(`/api/chats/${bot}/messages?jid=${encodeURIComponent(jid)}&limit=150`).catch(()=>[]);
+  const box=$('#msgs');box.replaceChildren();ld='';ms.forEach(add);box.scrollTop=box.scrollHeight;
+  if(c.unread){c.unread=0;api(`/api/chats/${bot}/read`,{method:'POST',body:{jid}}).catch(()=>{})}
+  draw();$('#txt').focus();
+}
+const ctlOf=(k)=>{const g=k.endsWith('s'),n=k.slice(4).replace(/s$/,'');return bots().find((b)=>b.n===n)||mainBot()};
+/* Chat fijado de control: estado y ajustes como mensajes del bot */
+async function openCtl(b,gear){
+  cur='ctl:'+b.n+(gear?'s':'');curChat=null;document.body.classList.add('open');showConv(1);
+  hdr(gear?t('ctl')+' '+b.name:t('main.bot'),b.on?t('sub.online'):t('sub.offline'),gear?(()=>{const a=el('div','av gear');a.innerHTML=svg('gear','ic');return a})():av('me',0,b.n));
+  const box=$('#msgs');box.replaceChildren();ld='';
+  const st1=el('div','b ctl'),w=el('div','who',b.name);st1.append(w,el('div',null,'+'+b.n),el('div',null,(b.on?t('sub.online'):t('sub.offline'))+(b.up?' · '+t('main.uptime')+': '+dur(b.up):'')),el('small',null,fmt(Date.now()/1e3)));box.append(st1);
+  if(!b.on){draw();return}
+  try{
+    if(me.role==='subbot'){
+      // Sub-usuario: solo nombre y texto del menú de SU sub-bot
+      // (GET/POST /api/subbots/:jid/config); nada de ajustes de dueño.
+      const r=await api(`/api/subbots/${encodeURIComponent(b.jid)}/config`);
+      const cfg=r.config||{};
+      [['name',t('cfgName'),cfg.name||''],['menuText',t('cfgMenu'),cfg.menuText||'']].forEach(([key,label,val])=>{
+        const m=el('div','b ctl'),row=el('div','tg'),tx=el('div'),inp=el('input');
+        tx.append(el('b',null,label));inp.value=val;inp.style.cssText='flex:1;padding:8px 10px;border-radius:8px;border:0;background:var(--bg);min-width:0';
+        inp.onchange=()=>api(`/api/subbots/${encodeURIComponent(b.jid)}/config`,{method:'POST',body:{[key]:inp.value}}).then(()=>toast('✓')).catch((x)=>toast(x.message));
+        row.append(tx,inp);m.append(row,el('small',null,'⚙'));box.append(m)});
+    }else{
+    const r=await api('/api/settings?bot='+(b.main?'main':encodeURIComponent(b.jid)));
+    r.botMeta.forEach((s)=>{
+      const m=el('div','b ctl'),row=el('div','tg'),tx=el('div'),i=el('input','sw');
+      tx.append(el('b',null,tl(`setting.${s.key}.label`,s.label)),el('div','time',tl(`setting.${s.key}.desc`,s.desc)));
+      i.type='checkbox';i.checked=!!r.botSettings[s.key];
+      i.onchange=()=>api('/api/settings',{method:'POST',body:{bot:b.main?'main':b.jid,key:s.key,value:i.checked}}).catch((x)=>{toast(x.message);i.checked=!i.checked});
+      row.append(tx,i);m.append(row,el('small',null,'⚙'));box.append(m)});
+    }
+  }catch(x){box.append(el('div','day',x.message))}
+  // Acciones de dueño (reiniciar principal / desconectar sub-bot): el
+  // sub-usuario no las ve (ambos endpoints son solo-dueño).
+  if(me.role!=='subbot'){
+  const m=el('div','b ctl'),a=el('button','act',b.main?t('main.restart'):t('disc'));
+  a.onclick=()=>{if(confirm(t('sure')))api(b.main?'/api/restart':`/api/subbots/${encodeURIComponent(b.jid)}/disconnect`,{method:'POST'}).then(()=>toast('✓')).catch((x)=>toast(x.message))};
+  m.append(el('div',null,'⚠'),a);box.append(m);
+  }
+  draw();
+}
+sock.on('chat-message',({bot:bt,jid,chat,msg})=>{
+  if(bt!==bot)return;
+  let c=chats.find((x)=>x.jid===jid);if(!c)chats.push(c=chat);else Object.assign(c,chat);
+  if(msg&&jid===cur){const box=$('#msgs'),end=box.scrollHeight-box.scrollTop-box.clientHeight<80;add(msg);if(end)box.scrollTop=box.scrollHeight;
+    if(!msg.fromMe){c.unread=0;api(`/api/chats/${bot}/read`,{method:'POST',body:{jid}}).catch(()=>{})}}
+  chats.sort((a,b)=>b.ts-a.ts);draw();
+});
+$('#send').onsubmit=async(e)=>{e.preventDefault();const x=$('#txt').value.trim();if(!x||!cur||cur.startsWith('ctl:'))return;$('#txt').value='';
+  try{await api(`/api/chats/${bot}/send`,{method:'POST',body:{jid:cur,text:x}})}catch(z){toast(z.message)}};
+$('#q').oninput=draw;
+document.querySelectorAll('.chips button').forEach((b)=>b.onclick=()=>{flt=b.dataset.f;document.querySelectorAll('.chips button').forEach((x)=>x.classList.toggle('on',x===b));draw()});
+$('#back').onclick=(e)=>{e.stopPropagation();cur=null;showConv(0);draw()};
+
+/* ---- Cajón: info del contacto y perfil del bot ---- */
+function drawer(titleTxt,nodes){$('#drawer').hidden=false;$('#dr-title').textContent=titleTxt;$('#dr-body').replaceChildren(...nodes)}
+$('#ch').onclick=()=>{if(!curChat)return;const c=curChat;drawer(title(c),[av(c.jid,c.group,bot,'big'),el('h2',null,title(c)),el('div','time',c.group?t('group'):'+'+c.jid.split('@')[0])])};
+function profile(){
+  const b=bots().find((x)=>x.n===bot);if(!b){if(me.role!=='subbot')openLink();return}
+  const nodes=[av('me',0,bot,'big'),el('h2',null,b.name),el('div','time','+'+b.n)];
+  if(me.role!=='subbot'){
+    const sel=el('select');bots().forEach((x)=>{const o=el('option',null,x.name+' (+'+x.n+')');o.value=x.n;sel.append(o)});sel.value=bot;
+    sel.onchange=()=>{bot=sel.value;$('#drawer').hidden=true;meBtn();load()};
+    nodes.push(sel);
+    const d=el('a',null,t('delAllBtn'));d.href='#';
+    d.onclick=async(e)=>{e.preventDefault();if(!confirm(t('delAll')))return;try{await api('/api/chats',{method:'DELETE'});chats=[];cur=null;showConv(0);draw();$('#drawer').hidden=true;toast(t('delDone'))}catch(x){toast(x.message)}};
+    nodes.push(d);
+  }
+  const ls=el('select','langs');
+  const p=el('a',null,t('panel'));p.href='/panel';const o=el('a',null,t('nav.logout'));o.href='/logout';
+  nodes.push(ls,p,o);drawer(t('profile'),nodes);fillLangs();
+}
+$('#r-me').onclick=profile;$('#r-set').onclick=profile;$('#dr-x').onclick=()=>{$('#drawer').hidden=true};
+
+/* ---- Vincular número (QR o código) ---- */
+function openLink(){$('#link').hidden=false;$('#lk-num').hidden=false;$('#lk-wait').hidden=true;$('#lk-err').textContent=''}
+async function start(method){
+  const n=$('#lk-cc').value+$('#lk-n').value.replace(/\D/g,'');$('#lk-err').textContent='';
+  try{const r=await api('/api/connect',{method:'POST',body:{number:n,method}});sid=r.sessionId;wait(method,n)}catch(x){$('#lk-err').textContent=x.message}
+}
+function wait(method,n){
+  const qr=method==='qr';$('#lk-num').hidden=true;$('#lk-wait').hidden=false;
+  $('#lk-title').textContent=t(qr?'scanT':'codeT');$('#lk-sub').textContent=t('linking')+' +'+n;
+  $('#lk-steps').replaceChildren(...(qr?['s1','s3','s5']:['s1','s2','s3','s4']).map((k)=>el('li',null,t(k))));
+  $('#lk-vis').replaceChildren(el('p','time','...'));
+}
+$('#lk-form').onsubmit=(e)=>{e.preventDefault();start('code')};
+$('#lk-qr').onclick=()=>{if($('#lk-n').reportValidity())start('qr')};
+sock.on('subbot-qr',(e)=>{if(e.sessionId!==sid)return;const i=el('img','qr');i.alt='QR';i.src=e.dataUrl;$('#lk-vis').replaceChildren(i)});
+sock.on('subbot-code',(e)=>{if(e.sessionId!==sid)return;const w=el('div','code');[...e.code.replace(/[^A-Za-z0-9]/g,'').toUpperCase()].forEach((ch,i)=>{if(i===4)w.append(el('span',null,'-'));w.append(el('span','k',ch))});$('#lk-vis').replaceChildren(w)});
+sock.on('subbot-connected',(e)=>{if(e.sessionId!==sid)return;sid=null;pending=e.number;$('#link').hidden=true;toast('✓')});
+sock.on('subbot-error',(e)=>{if(e.sessionId!==sid)return;sid=null;$('#lk-num').hidden=false;$('#lk-wait').hidden=true;$('#lk-err').textContent=e.message});
+$('#lk-cancel').onclick=()=>{if(sid)api('/api/connect/'+sid,{method:'DELETE'}).catch(()=>{});sid=null;openLink()};
+$('#lk-x').onclick=()=>{$('#link').hidden=true};$('#b-link').onclick=openLink;
+
+/* ---- Borrar historial guardado (Fase 6): este bot (dueño con el bot
+   actual, sub-bot con el suyo propio) y, en el cajón de perfil, todo
+   el historial (solo dueño). Siempre con confirmación. ---- */
+$('#b-del').onclick=async()=>{
+  if(!bot){toast(t('nobot'));return}
+  if(!confirm(t('delOne')))return;
+  try{await api(`/api/chats/${bot}`,{method:'DELETE'});chats=[];cur=null;showConv(0);draw();toast(t('delDone'))}catch(x){toast(x.message)}
+};
+
+fillLangs();setLang(lang);
+</script>
+</body>
+</html>

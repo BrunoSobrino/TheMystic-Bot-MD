@@ -22,6 +22,19 @@ import path from 'path';
 const MAX_NAME = 60;
 const MAX_MENUTEXT = 2000;
 const IMAGE_EXTS = { jpg: 'jpg', jpeg: 'jpg', png: 'png', webp: 'webp' };
+// La imagen del menú SOLO vale con el nombre que escribe
+// setSubBotMenuImage (menu-image.jpg/png/webp). Un config.json con
+// otro valor en menuImage (p. ej. '../../otro-archivo' o una ruta
+// absoluta) se descarta: sin esto, getSubBotMenuImage haría
+// path.join(jadibts, número, menuImage) con ese valor y el endpoint
+// GET /api/subbots/:jid/config/image serviría cualquier archivo del
+// servidor que terminara en imagen (o cualquier archivo, con el MIME
+// por defecto). El panel nunca escribe otro valor, así que el
+// allowlist no rompe nada legítimo.
+const MENU_IMAGE_RE = /^menu-image\.(jpg|png|webp)$/;
+function cleanMenuImage(v) {
+  return typeof v === 'string' && MENU_IMAGE_RE.test(v.trim()) ? v.trim() : null;
+}
 
 function normalizeNumber(number) {
   // Un JID LID trae sufijo (ej. 5219833079450:5@lid): se quita el
@@ -56,7 +69,7 @@ function cleanConfig(raw) {
   if (raw && typeof raw === 'object') {
     if (typeof raw.name === 'string' && raw.name.trim()) cfg.name = raw.name.trim().slice(0, MAX_NAME);
     if (typeof raw.menuText === 'string' && raw.menuText.trim()) cfg.menuText = raw.menuText.trim().slice(0, MAX_MENUTEXT);
-    if (typeof raw.menuImage === 'string' && raw.menuImage.trim()) cfg.menuImage = raw.menuImage.trim();
+    if (typeof raw.menuImage === 'string' && raw.menuImage.trim()) cfg.menuImage = cleanMenuImage(raw.menuImage);
     if (isValidPanelPassword(raw.panelPassword)) cfg.panelPassword = { salt: raw.panelPassword.salt, hash: raw.panelPassword.hash };
   }
   return cfg;
@@ -94,7 +107,7 @@ export function setSubBotConfig(number, patch = {}) {
   const cfg = getSubBotConfig(clean);
   if (patch.name !== undefined) cfg.name = patch.name && String(patch.name).trim() ? String(patch.name).trim().slice(0, MAX_NAME) : null;
   if (patch.menuText !== undefined) cfg.menuText = patch.menuText && String(patch.menuText).trim() ? String(patch.menuText).trim().slice(0, MAX_MENUTEXT) : null;
-  if (patch.menuImage !== undefined) cfg.menuImage = patch.menuImage && String(patch.menuImage).trim() ? String(patch.menuImage).trim() : null;
+  if (patch.menuImage !== undefined) cfg.menuImage = cleanMenuImage(patch.menuImage);
   // La clave del panel solo se toca si el patch la trae explícitamente
   // (la gestiona subbotPanelAuth.js); un patch de nombre/texto/imagen
   // nunca la borra.
@@ -107,7 +120,7 @@ export function getSubBotMenuImage(number) {
   const clean = normalizeNumber(number);
   if (!clean) return null;
   const cfg = getSubBotConfig(clean);
-  if (!cfg.menuImage) return null;
+  if (!cfg.menuImage || !MENU_IMAGE_RE.test(cfg.menuImage)) return null;
   try {
     return fs.readFileSync(path.join('.', 'jadibts', clean, cfg.menuImage));
   } catch {
@@ -124,7 +137,7 @@ export function setSubBotMenuImage(number, buffer, ext) {
   fs.mkdirSync(dir, { recursive: true });
   // Borrar la imagen anterior si tenía otra extensión.
   const old = getSubBotConfig(clean).menuImage;
-  if (old && old !== `menu-image.${safeExt}`) {
+  if (old && old !== `menu-image.${safeExt}` && MENU_IMAGE_RE.test(old)) {
     try { fs.unlinkSync(path.join(dir, old)); } catch {}
   }
   const filename = `menu-image.${safeExt}`;
@@ -139,7 +152,7 @@ export function deleteSubBotMenuImage(number) {
   const clean = normalizeNumber(number);
   if (!clean) return emptyConfig();
   const cfg = getSubBotConfig(clean);
-  if (cfg.menuImage) {
+  if (cfg.menuImage && MENU_IMAGE_RE.test(cfg.menuImage)) {
     try { fs.unlinkSync(path.join('.', 'jadibts', clean, cfg.menuImage)); } catch {}
   }
   cfg.menuImage = null;

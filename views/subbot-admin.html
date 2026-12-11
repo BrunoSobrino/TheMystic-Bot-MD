@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Administrar sub-bot | Panel del bot | The Mystic Bot MD</title>
+<meta name="description" content="Vista del dueño para administrar un sub-bot.">
+<meta name="author" content="Bruno Sobrino">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1220" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A4%96%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/dashboard.css?v=__ASSET_V__">
+</head>
+<body>
+<header class="app-header">
+  <div class="brand"><span class="logo">🧿</span><h1>Panel del bot</h1></div>
+  <a class="btn small ghost" href="/panel">← Panel</a>
+</header>
+<main id="main">
+  <section class="page active">
+    <div class="page-head">
+      <h2>Sub-bot <span id="sb-number">…</span></h2>
+      <a class="btn small ghost" href="/chats">Ver chats</a>
+    </div>
+    <div class="card hero" id="sb-hero">
+      <div class="hero-top">
+        <span class="avatar" id="sb-avatar">?</span>
+        <div class="hero-id">
+          <h2><span class="dot" id="sb-dot"></span><span id="sb-name">Cargando...</span></h2>
+          <p class="muted" id="sb-num"></p>
+        </div>
+        <span class="badge" id="sb-badge"></span>
+      </div>
+      <div class="hero-up"><span class="muted">Tiempo activo</span><span class="uptime" id="sb-uptime">—</span></div>
+      <p class="muted small" id="sb-reason"></p>
+    </div>
+
+    <h3 class="group">Personalización del menú</h3>
+    <div class="card">
+      <p class="muted small">Nombre, texto y foto del menú solo para este sub-bot. La foto y el nombre de la cuenta de WhatsApp no se pueden cambiar.</p>
+      <label class="field-label" for="cfg-name">Nombre en el menú</label>
+      <input type="text" id="cfg-name" maxlength="60" placeholder="The Mystic - Bot">
+      <label class="field-label" for="cfg-menutext">Texto del menú</label>
+      <textarea id="cfg-menutext" rows="4" maxlength="2000"></textarea>
+      <label class="field-label">Foto del menú</label>
+      <img id="cfg-image-preview" alt="" hidden>
+      <input type="file" id="cfg-image" accept="image/jpeg,image/png,image/webp" class="vh">
+      <label for="cfg-image" class="filepick"><span id="cfg-image-name">Elegir imagen (JPG, PNG o WebP)</span></label>
+      <div class="row">
+        <button id="cfg-save" class="btn primary" type="button">Guardar personalización</button>
+        <button id="cfg-remove-image" class="btn ghost danger" type="button">Quitar foto</button>
+      </div>
+    </div>
+
+    <h3 class="group">Acciones del dueño</h3>
+    <div class="card">
+      <div class="row">
+        <button id="sb-reconnect" class="btn primary" type="button">Reconectar</button>
+        <button id="sb-disconnect" class="btn ghost warn" type="button">Desconectar</button>
+        <button id="sb-regen" class="btn ghost" type="button">Regenerar clave del panel</button>
+        <button id="sb-delete" class="btn ghost danger" type="button">Eliminar sub-bot</button>
+      </div>
+      <p class="muted small" id="sb-key" hidden></p>
+      <p class="muted small" id="sb-msg" hidden></p>
+    </div>
+    <a class="btn ghost full" href="/panel">← Volver al panel</a>
+  </section>
+</main>
+<div id="toasts" role="status" aria-live="polite"></div>
+<script>
+(function () {
+  var JID = '__SUBBOT_JID__';
+  var NUMBER = JID.split('@')[0];
+  var $ = function (id) { return document.getElementById(id); };
+  var msgEl = $('sb-msg'), keyEl = $('sb-key');
+  function toast(text) {
+    var el = document.createElement('div');
+    el.className = 'toast'; el.textContent = text;
+    $('toasts').appendChild(el);
+    setTimeout(function () { el.remove(); }, 3400);
+  }
+  function showMsg(text) { msgEl.textContent = text; msgEl.hidden = false; }
+  async function api(u, o) {
+    o = o || {};
+    var r = await fetch(u, { headers: { 'Content-Type': 'application/json' }, method: o.method || 'GET', body: o.body ? JSON.stringify(o.body) : undefined });
+    var j = await r.json().catch(function () { return {}; });
+    if (!r.ok) throw new Error(j.error || ('Error ' + r.status));
+    return j;
+  }
+  function fmtUptime(ms) {
+    if (ms == null) return '—';
+    var s = Math.floor(ms / 1000), m = Math.floor(s / 60), h = Math.floor(m / 60), d = Math.floor(h / 24);
+    return d ? d + 'd ' + (h % 24) + 'h' : h ? h + 'h ' + (m % 60) + 'm' : m + 'm ' + (s % 60) + 's';
+  }
+  async function loadStatus() {
+    try {
+      var st = await api('/api/status');
+      var b = (st.subbots || []).find(function (x) { return x.number === NUMBER; });
+      $('sb-number').textContent = '+' + NUMBER;
+      $('sb-num').textContent = '+' + NUMBER;
+      if (!b) { $('sb-name').textContent = '+' + NUMBER; $('sb-badge').textContent = 'Sin conexión'; $('sb-badge').className = 'badge offline'; return; }
+      $('sb-name').textContent = b.name || ('+' + NUMBER);
+      $('sb-avatar').textContent = (b.name || '?').trim().charAt(0).toUpperCase();
+      $('sb-dot').className = 'dot ' + (b.status === 'online' ? 'on live' : b.status === 'connecting' ? 'warn' : b.status === 'error' ? 'off' : '');
+      $('sb-badge').className = 'badge ' + b.status;
+      $('sb-badge').textContent = { online: 'En línea', connecting: 'Conectando', offline: 'Sin conexión', error: 'Con error' }[b.status] || b.status;
+      $('sb-uptime').textContent = fmtUptime(b.uptime);
+      $('sb-reason').textContent = b.reason || '';
+    } catch (e) { $('sb-name').textContent = 'Sin conexión con el panel'; }
+  }
+  async function loadConfig() {
+    try {
+      var j = await api('/api/subbots/' + encodeURIComponent(JID) + '/config');
+      $('cfg-name').value = j.config.name || '';
+      $('cfg-menutext').value = j.config.menuText || '';
+      $('cfg-image-preview').hidden = !j.config.hasImage;
+      if (j.config.hasImage) $('cfg-image-preview').src = '/api/subbots/' + encodeURIComponent(JID) + '/config/image';
+    } catch (e) {}
+  }
+  $('cfg-save').addEventListener('click', async function () {
+    try {
+      await api('/api/subbots/' + encodeURIComponent(JID) + '/config', { method: 'POST', body: { name: $('cfg-name').value, menuText: $('cfg-menutext').value } });
+      toast('Personalización guardada');
+    } catch (e) { showMsg(e.message); }
+  });
+  $('cfg-image').addEventListener('change', function () {
+    var f = $('cfg-image').files[0];
+    if (!f) return;
+    $('cfg-image-name').textContent = f.name;
+    var rd = new FileReader();
+    rd.onload = async function () {
+      try {
+        await api('/api/subbots/' + encodeURIComponent(JID) + '/config/image', { method: 'POST', body: { content: rd.result } });
+        loadConfig(); toast('Foto guardada');
+      } catch (e) { showMsg(e.message); }
+    };
+    rd.readAsDataURL(f);
+  });
+  $('cfg-remove-image').addEventListener('click', async function () {
+    try { await api('/api/subbots/' + encodeURIComponent(JID) + '/config/image', { method: 'DELETE' }); loadConfig(); toast('Foto quitada'); }
+    catch (e) { showMsg(e.message); }
+  });
+  $('sb-reconnect').addEventListener('click', async function () {
+    try { await api('/api/subbots/' + encodeURIComponent(JID) + '/reconnect', { method: 'POST' }); toast('Reconectando...'); loadStatus(); }
+    catch (e) { showMsg(e.message); }
+  });
+  $('sb-disconnect').addEventListener('click', async function () {
+    try { await api('/api/subbots/' + encodeURIComponent(JID) + '/disconnect', { method: 'POST' }); toast('Sub-bot desconectado'); loadStatus(); }
+    catch (e) { showMsg(e.message); }
+  });
+  $('sb-regen').addEventListener('click', async function () {
+    try {
+      var j = await api('/api/subbots/' + encodeURIComponent(JID) + '/panel-password', { method: 'POST' });
+      keyEl.textContent = 'Nueva clave del panel (solo se muestra una vez): ' + j.password;
+      keyEl.hidden = false;
+      toast('Clave regenerada');
+    } catch (e) { showMsg(e.message); }
+  });
+  $('sb-delete').addEventListener('click', async function () {
+    if (!confirm('¿Eliminar este sub-bot? Su sesión se borra y no se puede recuperar.')) return;
+    try { await api('/api/subbots/' + encodeURIComponent(JID), { method: 'DELETE' }); window.location.href = '/panel'; }
+    catch (e) { showMsg(e.message); }
+  });
+  loadStatus(); loadConfig();
+  setInterval(loadStatus, 10000);
+})();
+</script>
+</body>
+</html>

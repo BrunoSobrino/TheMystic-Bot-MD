@@ -1130,6 +1130,7 @@ function renderStatus(status) {
           ${b.status === 'offline' || b.status === 'error' ? `<button class="btn small ghost" data-reconnect="${escapeHtml(b.jid)}" aria-label="${t('sub.reconnect')}" title="${t('sub.reconnect')}">${ic('refresh')}</button>` : ''}
           ${b.status === 'online' ? `<button class="btn small ghost" data-disconnect="${escapeHtml(b.jid)}" aria-label="${t('sub.disconnect')}" title="${t('sub.disconnect')}">${ic('power')}</button>` : ''}
           <button class="btn small ghost" data-regen-key="${escapeHtml(b.jid)}" aria-label="${t('sub.regenKey')}" title="${t('sub.regenKey')}">🔑</button>
+          <a class="btn small ghost" href="/admin/subbots/${encodeURIComponent(b.jid)}">Administrar</a>
           <button class="btn small ghost danger" data-delete="${escapeHtml(b.jid)}" aria-label="${t('sub.delete')}" title="${t('sub.delete')}">${ic('trash')}</button>
         </div>
       </div></div>`).join('')
