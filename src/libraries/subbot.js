@@ -20,7 +20,7 @@
  *   { type: 'code', code }                      el código de emparejamiento (8 dígitos)
  *   { type: 'version-error' }                   no se pudo obtener la versión de Baileys
  *   { type: 'invalid-token' }                   el token base64 no es válido
- *   { type: 'connected', viaToken }             la sesión abrió (sub-bot conectado)
+ *   { type: 'connected', viaToken, webOnly }   la sesión abrió (sub-bot conectado)
  *   { type: 'closed', kind, statusCode, retries, until }
  *     kind: 'retries-exhausted' | 'bad-session' | 'logged-out' |
  *           'logged-out-repeated' | 'restricted' | 'already-connected' |
@@ -33,7 +33,7 @@
  * para que el panel web actualice la lista de sub-bots en vivo.
  */
 
-import { areJidsSameUser, DisconnectReason, jidNormalizedUser, makeCacheableSignalKeyStore, useMultiFileAuthState } from 'baileys';
+import { areJidsSameUser, DisconnectReason, jidNormalizedUser, makeCacheableSignalKeyStore, useMultiFileAuthState, useSingleFileAuthState } from 'baileys';
 import NodeCache from 'node-cache';
 import P from 'pino';
 import fs from 'fs';
@@ -87,6 +87,19 @@ export const HARD_LOGOUT_RE = /device_removed|logged_out|deleted/i;
 // ./src/session/subbot-restrictions.json (número -> { until, count }).
 const SUBBOT_RESTRICTIONS_FILE = './src/session/subbot-restrictions.json';
 
+// Chrome actual en Android (estable, verificado 2026-12-11). Ver el
+// comentario en main.js: la versión (browser[2]) NO se transmite a
+// WhatsApp; corregirla es higiene + diagnóstico, no huella de red.
+export const SUBBOT_CHROME_VERSION = '159.0.8154.58';
+// El código de emparejamiento vale 60 s (igual que P2 del #604).
+const CODE_WINDOW_MS = 60 * 1000;
+// Aviso de clave del panel tras el primer open (P-F, como el welcome
+// del principal que espera 15 s para no parecer automatizado).
+const PANEL_PASSWORD_DELAY_MS = 15 * 1000;
+// Copias de sesión antes de purgar en un 401 (P-E): gitignorado
+// (jadibts está en .gitignore) y NUNCA se suben a ningún PR.
+const SUBBOT_BACKUP_DIR = './jadibts/backups';
+
 function readSubBotRestrictions() {
   try {
     const data = JSON.parse(fs.readFileSync(SUBBOT_RESTRICTIONS_FILE, 'utf-8'));
@@ -130,9 +143,14 @@ function recordSubBot401(number) {
   return entry;
 }
 
-// Edad de la sesión en ms (Date.now() - mtime de creds.json), o null
-// si no se puede leer (carpeta borrada, sin creds.json).
+// Edad de la sesión en ms (Date.now() - mtime del archivo de sesión),
+// o null si no se puede leer (sesión borrada, sin archivo).
 function subBotSessionAgeMs(number) {
+  // Sesión de un solo archivo (nueva) o creds.json de la carpeta
+  // multi-archivo (existente): la edad se lee del archivo que exista.
+  try {
+    return Date.now() - fs.statSync(sessionFile(number)).mtimeMs;
+  } catch {}
   try {
     return Date.now() - fs.statSync(`${sessionFolder(number)}/creds.json`).mtimeMs;
   } catch {
@@ -196,7 +214,8 @@ export function formatSubBotAge(ms) {
   return `${Math.floor(ms / 3600000)} h`;
 }
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+// (Sin sleep: el código MYSTIC se emite sin esperar 5 s; el usuario
+// tarda más que eso en leer y teclear el código.)
 
 // Avisa al dueño por WhatsApp y deja el motivo en la sección Errores
 // del panel cuando algo pasa con un sub-bot (se desconecta, no
@@ -242,30 +261,172 @@ export function sessionFolder(number) {
   return `./jadibts/${number}`;
 }
 
+// Archivo único de sesión de un sub-bot (Fase 3): ./jadibts/<número>.json
+// (auth de un solo archivo de Baileys2027, el mismo del bot principal
+// MysticSession.json y de la vía de prueba .code2). Un archivo por
+// número; el token de auth es el único que lo escribe (atómico,
+// tmp + rename, modo 0600).
+export function sessionFile(number) {
+  return `./jadibts/${normalizeNumber(number)}.json`;
+}
+
+// ¿Tiene este número una sesión guardada (de un solo archivo o
+// multi-archivo)? La usa el panel para decidir si es nuevo (QR/código)
+// o reconexión.
+export function hasSubBotSession(number) {
+  const clean = normalizeNumber(number);
+  if (!clean) return false;
+  try {
+    if (fs.existsSync(sessionFile(clean))) return true;
+  } catch {}
+  try {
+    if (fs.existsSync(`${sessionFolder(clean)}/creds.json`)) return true;
+  } catch {}
+  return false;
+}
+
+// ¿La sesión de este número sigue en multi-archivo (carpeta con
+// creds.json)? Las sesiones existentes NO se migran a la fuerza: se
+// siguen leyendo y escribiendo en su carpeta; solo los vínculos nuevos
+// usan el archivo único.
+function isLegacySession(number) {
+  try {
+    return fs.existsSync(`${sessionFolder(normalizeNumber(number))}/creds.json`);
+  } catch {
+    return false;
+  }
+}
+
+// Escritura atómica (tmp + rename, modo 0600) para los archivos que
+// este código escribe a mano (restaurar un token, limpiar la marca
+// vieja de creds.json). El token de auth de un solo archivo ya escribe
+// atómico por su cuenta (Baileys2027).
+function atomicWriteFile(file, content) {
+  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmp, content, { mode: 0o600 });
+  fs.renameSync(tmp, file);
+  try { fs.chmodSync(file, 0o600); } catch {}
+}
+
+// Log de instrumentación (P-E): consola del panel + prefijo fijo para
+// encontrarlo. Nunca incluye el código de emparejamiento ni claves.
+function subbotLog(number, ...args) {
+  console.log(`[🤖 subbot] ${number}`, ...args);
+}
+
+// Copia la sesión a ./jadibts/backups/ antes de borrarla en un 401
+// (P-E). Se llama DESPUÉS de saveCreds (flush), así la copia tiene
+// las creds al día. Devuelve el nombre de la copia o null si no se
+// pudo. La carpeta es gitignorada y la copia NUNCA se sube a ningún PR.
+function backupSubBotSession(number) {
+  const clean = normalizeNumber(number);
+  if (!clean) return null;
+  const src = isLegacySession(clean) ? `${sessionFolder(clean)}/creds.json` : sessionFile(clean);
+  try {
+    fs.mkdirSync(SUBBOT_BACKUP_DIR, { recursive: true });
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const dest = `${SUBBOT_BACKUP_DIR}/${clean}-${stamp}.json`;
+    fs.copyFileSync(src, dest);
+    return `${clean}-${stamp}.json`;
+  } catch {
+    return null;
+  }
+}
+
+// Borra SOLO la sesión (archivo único o creds.json de la carpeta),
+// sin tocar la config del panel (config.json, imagen) ni la marca de
+// detenido. La usa el 405 con versión fresca: hay que re-vincular,
+// pero la personalización y la clave del panel se conservan.
+function removeSubBotSession(number) {
+  const clean = normalizeNumber(number);
+  if (!clean) return;
+  try {
+    if (isLegacySession(clean)) fs.unlinkSync(`${sessionFolder(clean)}/creds.json`);
+    else fs.unlinkSync(sessionFile(clean));
+  } catch {}
+}
+
+// Purga completa de la sesión de un sub-bot (bad-session, 401): borra
+// la sesión (archivo único o carpeta multi-archivo entera, como
+// antes) y la marca de detenido. La config del panel vive en la
+// carpeta multi-archivo, así que en ese caso se borra con ella (igual
+// que antes); en archivo único la carpeta de config se borra también
+// para que "eliminar" siga dejando todo limpio.
+function purgeSubBotSession(number) {
+  const clean = normalizeNumber(number);
+  if (!clean) return;
+  removeSubBotSession(clean);
+  try { fs.rmSync(sessionFolder(clean), { recursive: true, force: true }); } catch {}
+  try { fs.unlinkSync(stoppedSidecarPath(clean)); } catch {}
+}
+
+// Marca de "detenido" (.stop / Desconectar del panel): archivo sidecar
+// ./jadibts/<número>.stopped (vacío; su presencia es la marca). NO
+// vive en la sesión: antes era `fstop` dentro de creds.json y cada
+// cambio reescribía el archivo entero (read-modify-write sin lock,
+// P-D/H5: un creds.update de Baileys entre la lectura y la escritura
+// se perdía). El archivo de sesión ahora solo lo toca el token de auth.
+function stoppedSidecarPath(number) {
+  return `./jadibts/${normalizeNumber(number)}.stopped`;
+}
+
+// Recuerda si un sub-bot se detuvo a propósito (.stop o Desconectar del
+// panel): se guarda en el sidecar (ver arriba), que es lo que lee el
+// arranque automático (initializeSubBots) para NO volver a conectarlo
+// al reiniciar el bot. Al reconectar se quita, así la última decisión
+// es la que manda.
+export function setSubBotStopped(number, stopped) {
+  const clean = normalizeNumber(number);
+  if (!clean) return false;
+  // Sidecar: crear o borrar; la sesión NO se toca.
+  try {
+    fs.mkdirSync('./jadibts', { recursive: true });
+    if (stopped) fs.writeFileSync(stoppedSidecarPath(clean), '');
+    else fs.unlinkSync(stoppedSidecarPath(clean));
+  } catch {}
+  // Limpieza única de la marca vieja: si la carpeta multi-archivo
+  // todavía trae `fstop` en su creds.json, se quita la clave (sin
+  // reescribir nada más) para que la última decisión mande también
+  // tras un reinicio. Solo se TOCA para quitar la marca, nunca para
+  // ponerla: la marca vive en el sidecar.
+  if (!stopped) {
+    try {
+      const credsPath = `${sessionFolder(clean)}/creds.json`;
+      const creds = JSON.parse(fs.readFileSync(credsPath, 'utf-8'));
+      if ('fstop' in creds) {
+        delete creds.fstop;
+        atomicWriteFile(credsPath, JSON.stringify(creds));
+      }
+    } catch {}
+  }
+  return true;
+}
+
+// ¿Está detenido este sub-bot? Vale el sidecar; si no hay sidecar,
+// vale la marca vieja en creds.json (sesiones multi-archivo que aún
+// no pasaron por setSubBotStopped con este cambio).
+export function isSubBotStopped(number) {
+  const clean = normalizeNumber(number);
+  if (!clean) return false;
+  try {
+    if (fs.existsSync(stoppedSidecarPath(clean))) return true;
+  } catch {}
+  try {
+    const creds = JSON.parse(fs.readFileSync(`${sessionFolder(clean)}/creds.json`, 'utf-8'));
+    if (creds.fstop === true) return true;
+  } catch {}
+  return false;
+}
+
 function normalizeNumber(number) {
   // Un JID LID trae sufijo (ej. 5219833079450:5@lid): se quita el
   // ":5" para que el número coincida con la carpeta de sesión.
   return String(number || '').split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
 }
 
-// Recuerda si un sub-bot se detuvo a propósito (.stop o Desconectar del
-// panel): se guarda en su creds.json como `fstop: true`, que es lo que
-// lee el arranque automático (subBotManager.initializeSubBots) para NO
-// volver a conectarlo al reiniciar el bot. Al reconectar se pone en
-// false, así la última decisión es la que manda.
-export function setSubBotStopped(number, stopped) {
-  const clean = normalizeNumber(number);
-  if (!clean) return false;
-  const credsPath = `${sessionFolder(clean)}/creds.json`;
-  try {
-    const creds = JSON.parse(fs.readFileSync(credsPath, 'utf-8'));
-    creds.fstop = !!stopped;
-    fs.writeFileSync(credsPath, JSON.stringify(creds));
-    return true;
-  } catch {
-    return false;
-  }
-}
+// (setSubBotStopped / isSubBotStopped viven arriba, junto a los
+// helpers de sesión: la marca de detenido es un sidecar, no `fstop`
+// dentro de creds.json.)
 
 // Busca un sub-bot conectado por su JID o por su número.
 export function findSubBot(jidOrNumber) {
@@ -321,18 +482,16 @@ export async function deleteSubBot(jidOrNumber) {
     } catch {}
     removeFromConns(conn);
   }
-  if (number) {
-    try {
-      fs.rmSync(sessionFolder(number), { recursive: true, force: true });
-    } catch {}
-  }
+  if (number) purgeSubBotSession(number);
   return true;
 }
 
 /*
  * Conecta un sub-bot. `number` es el número a vincular (solo dígitos),
  * `useCode` pide código de emparejamiento en vez de QR, `token` es un
- * token base64 de sesión (opcional, como `.serbot <token>`).
+ * token base64 de sesión (opcional, como `.serbot <token>`), `webOnly`
+ * deja la sesión en Web todo el rato, sin el flip a Android (para
+ * cuentas en riesgo; contrapartida: en Web no se ve el view-once).
  * Devuelve un handle `{ number, cancel }` para cancelar la conexión
  * mientras espera el escaneo/código.
  */
@@ -341,7 +500,7 @@ export async function deleteSubBot(jidOrNumber) {
 // siguientes; Baileys genera uno nuevo mientras queden refs).
 const MAX_QR_ATTEMPTS = 3;
 
-export async function connectSubBot({ number, useCode = false, token = null, emit = () => {} }) {
+export async function connectSubBot({ number, useCode = false, token = null, webOnly = false, emit = () => {} }) {
   const uniqid = normalizeNumber(number);
   // P1: ya conectado: no se crea un segundo socket con la misma sesión
   // (el panel ya lo rechaza con findSubBot, pero .serbot/.code no).
@@ -427,6 +586,15 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
 
   const handle = {
     number: uniqid,
+    // Modo Web: vive en el handle (el intento), no en una variable
+    // suelta, para que pickSubBrowser lo vea igual tras cada re-inicio
+    // de start() (405) y cada creloadHandler (515/restart).
+    webOnly: !!webOnly,
+    // Código MYSTIC del intento (P-B): se pide una sola vez y se
+    // reutiliza vigente (< 60 s); vive en el handle para que sobreviva
+    // a los re-inicios de start() y a los reinicios de creloadHandler.
+    pairingCode: null,
+    pairingCodeAt: 0,
     cancel() {
       cancelled = true;
       clearStabilityTimer();
@@ -463,13 +631,21 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
   pendingSubBots.set(uniqid, handle);
 
   async function start() {
-    fs.mkdirSync(sessionFolder(uniqid), { recursive: true });
+    fs.mkdirSync('./jadibts', { recursive: true });
 
     // Restaurar la sesión desde un token (.serbot <token base64>).
+    // En archivo único el token (solo creds) se guarda como
+    // { creds }: el backend de un solo archivo lee `creds` de ahí y
+    // las claves empiezan vacías. En multi-archivo va a creds.json
+    // como antes. Escritura atómica (P-D).
     if (currentToken) {
       try {
         const creds = JSON.parse(Buffer.from(currentToken, 'base64').toString('utf-8'));
-        fs.writeFileSync(`${sessionFolder(uniqid)}/creds.json`, JSON.stringify(creds, null, '\t'));
+        if (isLegacySession(uniqid)) {
+          atomicWriteFile(`${sessionFolder(uniqid)}/creds.json`, JSON.stringify(creds, null, '\t'));
+        } else {
+          atomicWriteFile(sessionFile(uniqid), JSON.stringify({ creds }, null, '\t'));
+        }
       } catch {
         if (!cancelled) await emit({ type: 'invalid-token' });
         finishPending();
@@ -487,23 +663,36 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
       return handle;
     }
 
-    const { state, saveCreds } = await useMultiFileAuthState(sessionFolder(uniqid));
+    // Sesión: archivo único para vínculos nuevos; multi-archivo solo
+    // si la carpeta con creds.json ya existe (Fase 3, sin migración
+    // forzada: las sesiones existentes se siguen leyendo en su
+    // carpeta). El backend de un solo archivo es el mismo del bot
+    // principal (MysticSession.json): escribe atómico (tmp + rename,
+    // modo 0600) y solo lo toca el token de auth.
+    const legacy = isLegacySession(uniqid);
+    const { state, saveCreds } = legacy
+      ? await useMultiFileAuthState(sessionFolder(uniqid))
+      : await useSingleFileAuthState(sessionFile(uniqid));
     // La sesión ya existía antes de este intento (tiene identidad
     // guardada): un 401 antes del primer `open` no es una sesión que
     // nació muerta (ver el gate 401 en connectionUpdate).
     hadRegisteredCreds = !!state.creds?.me;
     const msgRetryCounterCache = new NodeCache({ stdTTL: 0, checkperiod: 0 });
     const userDevicesCache = new NodeCache({ stdTTL: 0, checkperiod: 0 });
-    // Navegador según si el sub-bot ya tiene sesión: Web para vincular
-    // (WhatsApp Business acepta el QR/código), Android para ya conectado
-    // (view-once). Igual que el bot principal en main.js (pickBrowser):
-    // se vincula como Web y al reconectar tras el primer vínculo (515)
-    // creloadHandler cambia a Android antes de recrear el socket.
+    // P-A + H3: tupla corregida (Chrome actual, no '20.0.04' ni
+    // '2.0.0'), pero el flip a Android solo con sesión registrada Y
+    // persistida (creds.me + registered). Sin registrar se usa Web,
+    // que es lo que pide WhatsApp Business para vincular; al recargar
+    // con la sesión ya registrada se pasa a Android para no perder el
+    // view-once. En modo Web (webOnly) NO hay flip: la sesión se
+    // queda en Web aunque ya esté registrada (un cliente real de Web
+    // nunca cambia de plataforma; contrapartida: en Web no se ve el
+    // view-once).
     const pickSubBrowser = () => {
-      if (state.creds.me) {
-        return useCode ? ['Android', 'Chrome', '20.0.04'] : ['Android', 'Chrome', '2.0.0'];
-      }
-      return useCode ? ['Ubuntu', 'Chrome', '20.0.04'] : ['TheMystic-Bot-MD', 'Safari', '2.0.0'];
+      if (handle.webOnly) return ['Ubuntu', 'Chrome', SUBBOT_CHROME_VERSION];
+      const registered = !!(state.creds && state.creds.me && state.creds.registered);
+      if (registered) return ['Android', 'Chrome', SUBBOT_CHROME_VERSION];
+      return useCode ? ['Ubuntu', 'Chrome', SUBBOT_CHROME_VERSION] : ['TheMystic-Bot-MD', 'Safari', SUBBOT_CHROME_VERSION];
     };
     const connectionOptions = {
       printQRInTerminal: false,
@@ -515,7 +704,9 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
       // El browser lo elige pickSubBrowser() según si ya hay sesión (ver
       // arriba): Web para vincular, Android para ya conectado (view-once).
       browser: pickSubBrowser(),
-      markOnlineOnConnect: true,
+      // P-F: como el principal. El sub-bot no pone presencia online
+      // al conectar: un cliente real no anuncia nada al conectar.
+      markOnlineOnConnect: false,
       generateHighQualityLinkPreview: true,
       syncFullHistory: false,
       getMessage: async (key) => {
@@ -546,6 +737,8 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
     conn = makeWASocket(connectionOptions);
     conn.isInit = false;
     conn.uptime = Date.now();
+    // P-E: tupla + timestamp + estado de registro en cada socket nuevo.
+    subbotLog(uniqid, `socket nuevo browser=${connectionOptions.browser.join('/')} registered=${!!(state.creds && state.creds.registered)} me=${!!(state.creds && state.creds.me)}`);
     let isInit = true;
     let handlerModule = global.handler;
 
@@ -577,11 +770,11 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
         // reconectar con ella vuelve a dar 405. Se actualiza
         // connectionOptions.version (y la variable version) para que el
         // socket nuevo use la actual. La sesión NO se toca: el auth
-        // multi-archivo (jadibts/) se reusa tal cual, así que reconecta
-        // sin reescanear. Si la búsqueda falla, se sigue con la versión
-        // que ya se tenía (no se lanza error: un reintento con la vieja
-        // es mejor que no reconectar). Sin logs: ya se corroboró que el
-        // refresco funciona y los avisos eran ruido.
+        // (archivo único o carpeta multi-archivo) se reusa tal cual, así
+        // que reconecta sin reescanear. Si la búsqueda falla, se sigue
+        // con la versión que ya se tenía (no se lanza error: un reintento
+        // con la vieja es mejor que no reconectar). Sin logs: ya se
+        // corroboró que el refresco funciona y los avisos eran ruido.
         try {
           const fresh = await fetchLatestWaVersion();
           if (fresh && Array.isArray(fresh)) {
@@ -599,6 +792,9 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
         conn.isInit = false;
         conn.uptime = Date.now();
         isInit = true;
+        // P-E: tupla + estado de registro en cada socket nuevo (la
+        // guarda H3 se re-evalúa aquí con las creds ya persistidas).
+        subbotLog(uniqid, `socket nuevo browser=${connectionOptions.browser.join('/')} registered=${!!(state.creds && state.creds.registered)} me=${!!(state.creds && state.creds.me)}`);
         const n = number();
         if (n && global.dataconst[n]) global.dataconst[n]++;
       }
@@ -631,6 +827,45 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
       return true;
     }
 
+    // Pide el código MYSTIC UNA sola vez por intento (P-B). Si ya hay
+    // uno vigente (< 60 s) se re-registra EL MISMO en el socket actual
+    // (la librería, PR #16 de Baileys2027, lo ata al socket nuevo) sin
+    // mandar otro mensaje: el usuario ya lo tiene. Solo se pide uno
+    // nuevo si expiró o si el intento se canceló. El código nunca se
+    // escribe en logs. Sin el sleep de 5 s que tenía el productivo:
+    // el usuario tarda más que eso en leer y teclear el código.
+    async function ensurePairingCode() {
+      if (state.creds && state.creds.registered) return null;
+      // Número mexicano normalizado (idempotente): solo se agrega el
+      // `1` si viene sin él; si ya viene como `521` + 10 dígitos no se
+      // toca (antes se duplicaba y el pairing pedía el código para
+      // otro número).
+      const senderNumber = normalizeMxNumber(uniqid);
+      const now = Date.now();
+      if (handle.pairingCode && now - handle.pairingCodeAt < CODE_WINDOW_MS) {
+        // Reutilizar: mismo código, sin re-emitir (P-B).
+        try {
+          await conn.requestPairingCode(senderNumber, handle.pairingCode);
+        } catch (e) {
+          subbotLog(uniqid, `no se pudo re-registrar el código vigente: ${e?.message || e}`);
+        }
+        subbotLog(uniqid, 'código reutilizado en socket (vigente < 60 s, sin re-emitir)');
+        return handle.pairingCode;
+      }
+      // Código de emparejamiento personalizado: 'MYSTIC' + 2 dígitos aleatorios (8 caracteres).
+      const pairingCode = 'MYSTIC' + String(Math.floor(Math.random() * 100)).padStart(2, '0');
+      const code = await conn.requestPairingCode(senderNumber, pairingCode);
+      handle.pairingCode = code;
+      handle.pairingCodeAt = Date.now();
+      subbotLog(uniqid, 'código pedido (nuevo)');
+      await emit({ type: 'code-requested' });
+      await emit({ type: 'code', code });
+      // P2: se anota cuándo se envió el código para no re-emitir
+      // otro antes de que expire (60 s).
+      lastCodeAt.set(uniqid, Date.now());
+      return code;
+    }
+
     async function connectionUpdate(update) {
       // Un intento cancelado (otro .serbot/.code para el mismo número
       // lo reemplazó) no emite nada más ni se reinicia: su socket ya
@@ -655,20 +890,14 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
         await emit({ type: 'qr', qr, attempt: qrCount });
       }
       if (qr && useCode) {
-        // Número mexicano normalizado (idempotente): solo se agrega el
-        // `1` si viene sin él; si ya viene como `521` + 10 dígitos no se
-        // toca (antes se duplicaba y el pairing pedía el código para
-        // otro número).
-        let senderNumber = normalizeMxNumber(uniqid);
-        // Código de emparejamiento personalizado: 'MYSTIC' + 2 dígitos aleatorios (8 caracteres).
-        const pairingCode = 'MYSTIC' + String(Math.floor(Math.random() * 100)).padStart(2, '0');
-        const code = await conn.requestPairingCode(senderNumber, pairingCode);
-        await emit({ type: 'code-requested' });
-        await sleep(5000);
-        await emit({ type: 'code', code });
-        // P2: se anota cuándo se envió el código para no re-emitir
-        // otro antes de que expire (60 s).
-        lastCodeAt.set(uniqid, Date.now());
+        // Cada evento qr es una oportunidad de (re)pedir el código,
+        // pero P-B manda pedirlo UNA vez por intento: el qr repetido
+        // solo re-registra el mismo código vigente.
+        try {
+          await ensurePairingCode();
+        } catch (e) {
+          subbotLog(uniqid, `error al pedir el código: ${e?.message || e}`);
+        }
       }
 
       if (connection === 'close') {
@@ -706,27 +935,33 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
           // una sesión mala): se reintenta UNA vez con la versión fresca,
           // SIN borrar la sesión. creloadHandler(true) ya re-busca la
           // versión antes de recrear el socket. Si vuelve a dar 405 con
-          // la versión fresca, entonces sí es sesión mala: se borra
-          // creds.json y se vuelve a vincular (QR/código). El flag evita
-          // el bucle de 405.
+          // la versión fresca, entonces sí es sesión mala: se borra la
+          // sesión (archivo único o creds.json) y se vuelve a vincular
+          // (QR/código). El flag evita el bucle de 405.
           if (!retried405) {
             retried405 = true;
             await creloadHandler(true).catch(console.error);
             return;
           }
-          try {
-            fs.unlinkSync(`${sessionFolder(uniqid)}/creds.json`);
-          } catch {}
-          notifySubBotEvent({ number: uniqid, title: '\u26A0\uFE0F Desconectado', detail: 'Sesión inválida (405 con versión fresca). Se borró creds.json, hay que volver a vincular con .serbot.', kind: 'bad-405', statusCode });
+          removeSubBotSession(uniqid);
+          // La sesión borrada ya no vale: el próximo vínculo pide un
+          // código nuevo (no se reutiliza el del intento anterior).
+          handle.pairingCode = null;
+          handle.pairingCodeAt = 0;
+          notifySubBotEvent({ number: uniqid, title: '\u26A0\uFE0F Desconectado', detail: 'Sesión inválida (405 con versión fresca). Se borró la sesión, hay que volver a vincular con .serbot.', kind: 'bad-405', statusCode });
           // Sin limpiar el token el reintento volvería a escribir el mismo
           // token inválido y caería en un bucle de 405.
           currentToken = null;
           return start();
         }
         if (statusCode === DisconnectReason.badSession) {
-          notifySubBotEvent({ number: uniqid, title: '\u26A0\uFE0F Desconectado', detail: 'Sesión inválida (bad-session). Se borró la carpeta de sesión, hay que volver a vincular con .serbot.', kind: 'bad-session', statusCode });
+          // P-E: antes de purgar, flush y copia de la sesión (la copia
+          // es gitignorada y NUNCA se sube a ningún PR).
+          try { await saveCreds(); } catch {}
+          const backupBadSession = backupSubBotSession(uniqid);
+          notifySubBotEvent({ number: uniqid, title: '\u26A0\uFE0F Desconectado', detail: `Sesión inválida (bad-session). Se borró la sesión${backupBadSession ? ` (copia guardada: ${backupBadSession})` : ''}, hay que volver a vincular con .serbot.`, kind: 'bad-session', statusCode });
           await emit({ type: 'closed', kind: 'bad-session', statusCode, retries });
-          fs.rmSync(sessionFolder(uniqid), { recursive: true, force: true });
+          purgeSubBotSession(uniqid);
           finishPending();
         } else if (statusCode === DisconnectReason.loggedOut) {
           // Gate 401 (P-A, estructura de Marimo reimplementada sin
@@ -761,7 +996,14 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
           // intento actual sigue pendiente, es él mismo, no otro.
           const sessionAgeMs = subBotSessionAgeMs(uniqid);
           const otherPending = pendingSubBots.get(uniqid) && pendingSubBots.get(uniqid) !== handle;
-          const diag = ` [sesión: ${formatSubBotAge(sessionAgeMs)} · browser: ${connectionOptions.browser.join('/')} · otro intento: ${otherPending ? 'sí' : 'no'}]${detail401 ? ` · detalle 401: ${detail401.slice(0, 200)}` : ''}`;
+          // P-E: antes de purgar, flush y copia de la sesión (sin la
+          // copia, el 401 se lleva la única evidencia de qué tenía la
+          // sesión). La edad se leyó ANTES del flush: saveCreds
+          // reescribe el archivo y su mtime pasaría a ser "ahora".
+          // La copia es gitignorada y NUNCA se sube a ningún PR.
+          try { await saveCreds(); } catch {}
+          const backup401 = backupSubBotSession(uniqid);
+          const diag = ` [sesión: ${formatSubBotAge(sessionAgeMs)} · browser: ${connectionOptions.browser.join('/')} · otro intento: ${otherPending ? 'sí' : 'no'}${backup401 ? ` · copia: ${backup401}` : ''}]${detail401 ? ` · detalle 401: ${detail401.slice(0, 200)}` : ''}`;
           const newSessionNote = sessionAgeMs != null && sessionAgeMs < 3600000
             ? ' La sesión tenía menos de 1 hora: WhatsApp está revocando sesiones nuevas en esta cuenta.'
             : '';
@@ -771,13 +1013,13 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
           const repeated401 = recordSubBot401(uniqid);
           if (repeated401) {
             const untilStr = new Date(repeated401.until).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
-            notifySubBotEvent({ number: uniqid, title: '\u26A0\uFE0F Desconectado', detail: `Este sub-bot se cerró 2 veces seguidas con 401. La cuenta puede estar restringida por WhatsApp: NO lo vuelvas a vincular hasta las ${untilStr}, o la restricción se puede alargar. Se borró la carpeta de sesión.${newSessionNote}${diag}`, kind: 'logged-out-repeated', statusCode });
+            notifySubBotEvent({ number: uniqid, title: '\u26A0\uFE0F Desconectado', detail: `Este sub-bot se cerró 2 veces seguidas con 401. La cuenta puede estar restringida por WhatsApp: NO lo vuelvas a vincular hasta las ${untilStr}, o la restricción se puede alargar. Se borró la sesión.${newSessionNote}${diag}`, kind: 'logged-out-repeated', statusCode });
             await emit({ type: 'closed', kind: 'logged-out-repeated', statusCode, retries, until: repeated401.until });
           } else {
-            notifySubBotEvent({ number: uniqid, title: '\u26A0\uFE0F Desconectado', detail: `Sesión cerrada desde el teléfono (logged-out). Se borró la carpeta de sesión, hay que volver a vincular con .serbot.${newSessionNote}${diag}`, kind: 'logged-out', statusCode });
+            notifySubBotEvent({ number: uniqid, title: '\u26A0\uFE0F Desconectado', detail: `Sesión cerrada desde el teléfono (logged-out). Se borró la sesión, hay que volver a vincular con .serbot.${newSessionNote}${diag}`, kind: 'logged-out', statusCode });
             await emit({ type: 'closed', kind: 'logged-out', statusCode, retries });
           }
-          fs.rmSync(sessionFolder(uniqid), { recursive: true, force: true });
+          purgeSubBotSession(uniqid);
           finishPending();
         } else if (statusCode === DisconnectReason.connectionReplaced) {
           notifySubBotEvent({ number: uniqid, title: '\u26A0\uFE0F Desconectado', detail: 'Conexión reemplazada por otra sesión.', kind: 'replaced', statusCode });
@@ -834,7 +1076,7 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
         }
         global.conns.push(conn);
         finishPending();
-        await emit({ type: 'connected', viaToken: !!currentToken });
+        await emit({ type: 'connected', viaToken: !!currentToken, webOnly: handle.webOnly });
         // Conectado (activado): ya NO se avisa por WhatsApp al dueño
         // (antes: '✅ Conectado', solo WhatsApp, sin registro en
         // Errores). El estado en vivo del panel sigue mostrando el
@@ -844,12 +1086,25 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
         // se le manda a su dueño por WhatsApp con el bot principal.
         // No se registra la clave en consola ni en logs. Si falla, no
         // rompe la conexión.
+        // P-F: la clave NO se manda al instante al conectar (antes
+        // salía inmediata): se espera 15 s, como la bienvenida del
+        // principal, para no parecer automatizado. Si el sub-bot ya
+        // no está conectado cuando vence el plazo, no se manda.
         try {
           const { password, isNew } = ensureSubBotPanelPassword(uniqid);
           if (isNew && password && global.conn?.user) {
             const panelLine = global.panelUrl ? `Panel: ${global.panelUrl}\n` : '';
             const text = `🔐 *Acceso al panel de tu sub-bot*\n${panelLine}Usuario: ${uniqid}\nClave: ${password}\nGuárdala bien, solo se muestra una vez. Puedes cambiarla desde tu panel.`;
-            global.conn.sendMessage(uniqid + '@s.whatsapp.net', { text }).catch(() => {});
+            setTimeout(() => {
+              try {
+                // Solo si el socket actual del intento sigue vivo: los
+                // sockets viejos quedan en global.conns hasta el
+                // siguiente `open` (H8), así que buscar en conns no
+                // basta para saber si sigue conectado.
+                if (cancelled || conn?.ws?.readyState !== 1) return;
+                global.conn.sendMessage(uniqid + '@s.whatsapp.net', { text }).catch(() => {});
+              } catch {}
+            }, PANEL_PASSWORD_DELAY_MS);
           }
         } catch {}
         if (number()) global.dataconst[number()] = 1;
@@ -886,7 +1141,8 @@ export async function connectSubBot({ number, useCode = false, token = null, emi
 // limpio que .serbot y el panel. No imprime nada en consola: los
 // avisos van a global.startupNotices, que muestra el panel web.
 // Respeta la última decisión: una sesión marcada como detenida
-// (creds.json con fstop:true, por .stop o Desconectar) NO se arranca.
+// (sidecar .stopped, o el fstop viejo en creds.json, por .stop o
+// Desconectar) NO se arranca.
 export async function initializeSubBots() {
   const notice = (text) => {
     if (!Array.isArray(global.startupNotices)) global.startupNotices = [];
@@ -910,50 +1166,70 @@ export async function initializeSubBots() {
   }
   let started = 0;
   let skipped = 0;
-  for (const dir of fs.readdirSync('./jadibts', { withFileTypes: true })) {
-    if (!dir.isDirectory() || !/^[0-9]+$/.test(dir.name)) continue;
-    const credsPath = `./jadibts/${dir.name}/creds.json`;
-    if (!fs.existsSync(credsPath)) {
-      notifySubBotEvent({ number: dir.name, title: '\u26A0\uFE0F No se auto-conectó', detail: 'No tiene sesión guardada. Hay que vincularlo con .serbot.', kind: 'no-creds' });
+  // Sesiones guardadas: carpetas multi-archivo (existentes) Y archivos
+  // únicos .json (nuevos). Una carpeta de solo config (sin creds.json,
+  // p. ej. solo con config.json del panel) NO es una sesión y se ignora,
+  // salvo el aviso de siempre si tampoco hay archivo único.
+  const numbers = new Set();
+  for (const entry of fs.readdirSync('./jadibts', { withFileTypes: true })) {
+    if (entry.isDirectory() && /^[0-9]+$/.test(entry.name)) {
+      if (fs.existsSync(`./jadibts/${entry.name}/creds.json`)) numbers.add(entry.name);
+      else if (!fs.existsSync(sessionFile(entry.name))) {
+        notifySubBotEvent({ number: entry.name, title: '\u26A0\uFE0F No se auto-conectó', detail: 'No tiene sesión guardada. Hay que vincularlo con .serbot.', kind: 'no-creds' });
+        skipped++;
+      }
+    } else if (entry.isFile() && /^([0-9]+)\.json$/.test(entry.name)) {
+      numbers.add(entry.name.replace(/\.json$/, ''));
+    }
+  }
+  for (const number of numbers) {
+    // Marca de detenido (sidecar o fstop viejo en creds.json): no se arranca.
+    if (isSubBotStopped(number)) {
+      notifySubBotEvent({ number, title: '\u23F8\uFE0F No se auto-conectó', detail: 'Está detenido (.stop). Usa .serbot para reconectarlo.', kind: 'stopped', whatsapp: false });
+      notice(`Sub-bot ${number}: detenido, no se auto-conecta (usa Reconectar).`);
       skipped++;
       continue;
     }
-    let creds;
+    // La sesión tiene que leerse (si el archivo está corrupto, no se arranca).
+    let readable = false;
     try {
-      creds = JSON.parse(fs.readFileSync(credsPath, 'utf-8'));
+      if (isLegacySession(number)) {
+        JSON.parse(fs.readFileSync(`./jadibts/${number}/creds.json`, 'utf-8'));
+      } else {
+        const data = JSON.parse(fs.readFileSync(sessionFile(number), 'utf-8'));
+        if (!data || typeof data !== 'object' || !data.creds) throw new Error('sin creds');
+      }
+      readable = true;
     } catch {
-      notifySubBotEvent({ number: dir.name, title: '\u26A0\uFE0F No se auto-conectó', detail: 'No se pudo leer su sesión.', kind: 'unreadable-creds' });
-      notice(`Sub-bot ${dir.name}: no se pudo leer su sesión, no se arranca.`);
-      skipped++;
-      continue;
+      readable = false;
     }
-    if (creds.fstop === true) {
-      notifySubBotEvent({ number: dir.name, title: '\u23F8\uFE0F No se auto-conectó', detail: 'Está detenido (.stop). Usa .serbot para reconectarlo.', kind: 'stopped', whatsapp: false });
-      notice(`Sub-bot ${dir.name}: detenido, no se auto-conecta (usa Reconectar).`);
+    if (!readable) {
+      notifySubBotEvent({ number, title: '\u26A0\uFE0F No se auto-conectó', detail: 'No se pudo leer su sesión.', kind: 'unreadable-creds' });
+      notice(`Sub-bot ${number}: no se pudo leer su sesión, no se arranca.`);
       skipped++;
       continue;
     }
     try {
       await connectSubBot({
-        number: dir.name,
+        number,
         useCode: false,
         emit: async (event) => {
-          if (event.type === 'connected') notice(`Sub-bot ${dir.name} conectado.`);
+          if (event.type === 'connected') notice(`Sub-bot ${number} conectado.`);
           else if (event.type === 'closed') {
             const reason = event.kind === 'bad-session' ? 'sesión inválida, se borró'
               : event.kind === 'logged-out' ? 'sesión cerrada desde el teléfono'
               : event.kind === 'retries-exhausted' ? 'se agotaron los reintentos'
               : event.kind === 'stopped' ? 'detenido'
               : 'desconectado';
-            notice(`Sub-bot ${dir.name}: ${reason}.`);
-          } else if (event.type === 'version-error') notice(`Sub-bot ${dir.name}: no se pudo obtener la versión de WhatsApp Web.`);
-          else if (event.type === 'invalid-token') notice(`Sub-bot ${dir.name}: token inválido.`);
+            notice(`Sub-bot ${number}: ${reason}.`);
+          } else if (event.type === 'version-error') notice(`Sub-bot ${number}: no se pudo obtener la versión de WhatsApp Web.`);
+          else if (event.type === 'invalid-token') notice(`Sub-bot ${number}: token inválido.`);
         },
       });
       started++;
     } catch (e) {
-      notifySubBotEvent({ number: dir.name, title: '\u26A0\uFE0F No se auto-conectó', detail: `Error al arrancar: ${e?.message || e}`, kind: 'startup-error' });
-      notice(`Sub-bot ${dir.name}: error al arrancar (${e?.message || e}).`);
+      notifySubBotEvent({ number, title: '\u26A0\uFE0F No se auto-conectó', detail: `Error al arrancar: ${e?.message || e}`, kind: 'startup-error' });
+      notice(`Sub-bot ${number}: error al arrancar (${e?.message || e}).`);
       skipped++;
     }
   }
