@@ -1072,7 +1072,7 @@ export async function connectSubBot({ number, useCode = false, token = null, web
           const { password, isNew } = ensureSubBotPanelPassword(uniqid);
           if (isNew && password && global.conn?.user) {
             const panelLine = global.panelUrl ? `Panel: ${global.panelUrl}\n` : '';
-            const text = `🔐 *Acceso al panel de tu sub-bot*\n${panelLine}Usuario: ${uniqid}\nClave: ${password}\nGuárdala bien, solo se muestra una vez. Puedes cambiarla desde tu panel.`;
+            const text = `🔐 *Acceso al panel de tu sub-bot*\n${panelLine}Usuario: ${uniqid}\nClave: ${password}\nGuárdala bien, solo se muestra una vez. Puedes cambiarla desde tu panel.\n\n⚠️ Aviso: el dueño del panel puede leer los chats de este sub-bot.`;
             setTimeout(() => {
               try {
                 // Solo si el socket actual del intento sigue vivo: los
