@@ -40,7 +40,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { connectSubBot, listSubBots, findSubBot, disconnectSubBot, deleteSubBot, sessionFolder, subbotEvents, getSubBotRestriction } from './src/libraries/subbot.js';
+import { connectSubBot, listSubBots, findSubBot, disconnectSubBot, deleteSubBot, hasSubBotSession, subbotEvents, getSubBotRestriction } from './src/libraries/subbot.js';
 import { getSubBotConfig, setSubBotConfig, getSubBotMenuImage, setSubBotMenuImage, deleteSubBotMenuImage } from './src/libraries/subbotConfig.js';
 import { listErrors, getError, deleteError, clearErrors, errorEvents } from './src/libraries/errorReport.js';
 import { verifySubBotPanelPassword, regenerateSubBotPanelPassword, setSubBotPanelPassword } from './src/libraries/subbotPanelAuth.js';
@@ -201,7 +201,8 @@ function connect(conn, PORT) {
   // recuerda aunque se desconecte, para que el panel lo siga mostrando
   // con su estado en vez de que desaparezca de la lista. Al arrancar
   // se listan las sesiones guardadas en ./jadibts/ como "offline"
-  // (se pueden reconectar desde el panel).
+  // (se pueden reconectar desde el panel): carpetas multi-archivo
+  // (existentes) y archivos únicos .json (nuevos).
   const subBotStates = new Map(); // number -> { jid, number, name, status, reason, updatedAt }
   function setSubBotState(number, patch) {
     const prev = subBotStates.get(number) || { jid: number + '@s.whatsapp.net', number, name: '+' + number, status: 'offline', reason: '', updatedAt: Date.now() };
@@ -209,7 +210,8 @@ function connect(conn, PORT) {
   }
   try {
     for (const dir of fs.readdirSync('./jadibts', { withFileTypes: true })) {
-      if (dir.isDirectory() && /^[0-9]+$/.test(dir.name)) setSubBotState(dir.name, { status: 'offline', reason: 'Sin conectar desde el arranque' });
+      if (dir.isDirectory() && /^[0-9]+$/.test(dir.name) && fs.existsSync(`./jadibts/${dir.name}/creds.json`)) setSubBotState(dir.name, { status: 'offline', reason: 'Sin conectar desde el arranque' });
+      else if (dir.isFile() && /^([0-9]+)\.json$/.test(dir.name)) setSubBotState(dir.name.replace(/\.json$/, ''), { status: 'offline', reason: 'Sin conectar desde el arranque' });
     }
   } catch {}
 
@@ -584,7 +586,7 @@ function connect(conn, PORT) {
     // otro QR encima: se reconecta con el botón Reconectar de la lista.
     // Antes se dejaba crear y el panel mostraba el aviso "conectado"
     // con la lista todavía en "Conectando...".
-    if (fs.existsSync(sessionFolder(number))) return res.status(400).json({ error: 'Ese sub-bot ya existe. Usa el botón Reconectar en la lista de sub-bots.' });
+    if (hasSubBotSession(number)) return res.status(400).json({ error: 'Ese sub-bot ya existe. Usa el botón Reconectar en la lista de sub-bots.' });
     for (const s of connectSessions.values()) {
       if (s.number === number) return res.status(400).json({ error: 'Ya hay una conexión en curso para ese número' });
     }
@@ -633,7 +635,7 @@ function connect(conn, PORT) {
     // hora que indica el registro.
     const restrictedReconnect = getSubBotRestriction(number);
     if (restrictedReconnect) return res.status(400).json({ error: `Ese sub-bot está en enfriamiento hasta las ${new Date(restrictedReconnect.until).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })} por cierres repetidos (401). Espera a esa hora para vincularlo.` });
-    if (!fs.existsSync(sessionFolder(number))) return res.status(400).json({ error: 'Sin sesión guardada: conéctalo de nuevo por QR o código' });
+    if (!hasSubBotSession(number)) return res.status(400).json({ error: 'Sin sesión guardada: conéctalo de nuevo por QR o código' });
     setSubBotState(number, { status: 'connecting', reason: 'Reconectando...' });
     logWebAction('reconexión de sub-bot', '+' + number);
     logActivity(`Reconectando sub-bot ${number}...`);
@@ -748,7 +750,7 @@ function connect(conn, PORT) {
   app.post('/api/subbots/:jid/panel-password', requireOwner, async (req, res) => {
     const number = normalizeNumber(req.params.jid);
     if (!number) return res.status(400).json({ error: 'Sub-bot no válido' });
-    if (!fs.existsSync(sessionFolder(number))) return res.status(400).json({ error: 'Sub-bot no encontrado' });
+    if (!hasSubBotSession(number)) return res.status(400).json({ error: 'Sub-bot no encontrado' });
     const password = regenerateSubBotPanelPassword(number);
     if (!password) return res.status(500).json({ error: 'No se pudo generar la clave' });
     try {
