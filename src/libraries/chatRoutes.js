@@ -8,13 +8,15 @@
  *   GET  /api/chats/:bot/messages     mensajes de un chat (?jid=&limit=)
  *   POST /api/chats/:bot/read         marca un chat como leído
  *   POST /api/chats/:bot/send         envía un texto desde ese bot
+ *   DELETE /api/chats/:bot            borra el historial guardado de ese bot
+ *   DELETE /api/chats                borra todo el historial (solo dueño)
  * En vivo: emite 'chat-message' por socket.io a los sockets del dueño
  * y a los del sub-bot dueño de ese bot (vía emitToBot; si no se pasa,
  * solo a los dueños).
  */
 import fs from 'fs';
 import vm from 'vm';
-import { listChats, getMessages, markRead, chatEvents } from './chatViewer.js';
+import { listChats, getMessages, markRead, deleteBotData, deleteAllData, chatEvents } from './chatViewer.js';
 
 export default function chatRoutes({ app, requireAuth, getSession, emitToOwners, emitToBot, getMainConn, findSubBot, normalizeNumber, logWebAction, __dirname, path }) {
   const connFor = (number) => {
@@ -37,6 +39,15 @@ export default function chatRoutes({ app, requireAuth, getSession, emitToOwners,
     if (session.role === 'subbot' && session.number && session.number === normalizeNumber(req.params.bot)) return next();
     if (req.path.startsWith('/api/')) return res.status(403).json({ error: 'No autorizado' });
     return res.redirect('/login');
+  }
+
+  // Solo dueño (para DELETE /api/chats, todo el historial): sin sesión
+  // 401, sub-usuario 403 (igual que requireChatAccess con otro bot).
+  function requireOwnerApi(req, res, next) {
+    const session = getSession(req);
+    if (!session) return res.status(401).json({ error: 'No autorizado' });
+    if (session.role === 'owner') return next();
+    return res.status(403).json({ error: 'No autorizado' });
   }
 
   app.get('/chats', requireAuth, (req, res) => {
@@ -72,6 +83,24 @@ export default function chatRoutes({ app, requireAuth, getSession, emitToOwners,
     }
     logWebAction('envío de mensaje', `chat ${jid.split('@')[0]} (bot +${number})`);
     return res.json({ ok: true });
+  });
+
+  // Borrado del historial guardado (Fase 6, control manual de recursos
+  // del servidor). DELETE /api/chats/:bot borra solo ese bot (dueño:
+  // cualquiera; sub-bot: solo el suyo, vía requireChatAccess).
+  // DELETE /api/chats borra todo (solo dueño). El borrado persiste de
+  // inmediato en chat-viewer.json (no espera al intervalo de 30 s).
+  app.delete('/api/chats/:bot', requireChatAccess, (req, res) => {
+    const n = normalizeNumber(req.params.bot);
+    const deleted = deleteBotData(n);
+    logWebAction('borrado de historial de chats', `bot +${n}`);
+    res.json({ ok: true, deleted });
+  });
+
+  app.delete('/api/chats', requireOwnerApi, (req, res) => {
+    const deleted = deleteAllData();
+    logWebAction('borrado de historial de chats', 'todos los bots');
+    res.json({ ok: true, deleted });
   });
 
   // Logo oficial de WhatsApp (views/whatsapp-logo.png)
