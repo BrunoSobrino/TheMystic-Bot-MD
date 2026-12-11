@@ -176,9 +176,22 @@ export default handler;
 // El enlace del panel sale de global.panelUrl (lo fija server.js):
 // NUNCA se escribe la URL del panel en el repo.
 function serbotMenu(panelUrl) {
-  const panelLine = panelUrl
-    ? `➜ *Panel:*\n${panelUrl}`
+  // Sin barra final: todas las rutas se construyen desde la misma base.
+  const base = String(panelUrl || '').replace(/\/+$/, '');
+  const panelLine = base
+    ? `➜ *Panel:*\n${base}`
     : '➜ *Panel:* pídele el enlace al dueño del bot.';
+  // Rutas del panel (PR #612): solo si hay URL, para no imprimir
+  // enlaces rotos. La vista de admin es por sub-bot, así que se
+  // muestra el patrón con <número>, no un enlace concreto.
+  const panelRoutes = base ? `
+➜ *Vincular un sub-bot:* ${base}/ — página pública, sin contraseña.
+➜ *Dueño:* ${base}/panel — tu bot principal y todos tus sub-bots.
+➜ *Entrar como dueño:* ${base}/login — contraseña fija o código de un solo uso que te llega por WhatsApp.
+➜ *Entrar como sub-bot:* ${base}/login/subbot — tu número y tu clave.
+➜ *Chats:* ${base}/chats — tus chats en tiempo real, estilo WhatsApp Web. El dueño ve todos; cada sub-bot solo los suyos.
+➜ *Administrar un sub-bot:* ${base}/admin/subbots/<número> — estado, ajustes, clave, reconectar, desconectar, eliminar y sus chats.
+⚠ *Privacidad:* el dueño puede leer los chats de los sub-bots (se guardan en texto plano). El historial se puede borrar: el dueño todo o por bot; cada sub-bot solo el suyo.` : '';
   return `╔═══ 🔮 *THE MYSTIC — SUB-BOT* 🔮 ═══╗
 
 ✦ *¿Qué es un sub-bot?*
@@ -186,7 +199,7 @@ Es tu propio número convertido en un bot con los comandos de TheMystic. Tú lo 
 
 ✦ *¿Cómo funciona el panel?*
 Desde el panel ves si tu sub-bot está conectado, lo desconectas, lo eliminas y cambias sus ajustes. Cada sub-bot entra con su número y su propia clave: solo tú ves y gestionas tu sub-bot.
-${panelLine}
+${panelLine}${panelRoutes}
 
 ✦ *¿Cómo conecto mi número?*
 Elige una opción y mándala en este chat:
