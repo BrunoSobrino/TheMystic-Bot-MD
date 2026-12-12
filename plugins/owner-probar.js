@@ -139,6 +139,82 @@ const handler = async (m, { conn, text }) => {
       return ok('quiz estilo Meta AI (quizSection)');
     }
 
+    // ── AIRich tabla/imagen + interactivos fake/nativo (demos) ────────────
+    // tabla e imagen se envían como reenvío de Meta AI (forwarded +
+    // forwardWrapper + botJid de Meta AI): es lo que hace que Android
+    // renderice la tarjeta AIRich (verificado en vivo 2026-12-11); como
+    // mensaje propio del bot, Android la enmascara.
+    if (sub === 'tabla') {
+      if (typeof baileys.AIRich !== 'function') return notAvailable('AIRich');
+      const rich = new baileys.AIRich(conn);
+      rich.setTitle('Comandos TheMystic-Bot');
+      rich.addText('📋 Lista rápida');
+      rich.addTable([
+        ['Comando', 'Descripción'],
+        ['.ping', 'Latencia del bot'],
+        ['.menu', 'Menú del bot'],
+        ['.serbot', 'Crear un sub-bot']
+      ]);
+      rich.addText('TheMystic-Bot-MD');
+      await rich.send(m.chat, { forwarded: true, forwardWrapper: true, botJid: baileys.AIRich.DEFAULT_BOT_JID || '867051314767696@bot' });
+      return ok('tabla AIRich (addTable, reenvío de Meta AI)');
+    }
+
+    if (sub === 'imagen') {
+      if (typeof baileys.AIRich !== 'function') return notAvailable('AIRich');
+      const rich = new baileys.AIRich(conn);
+      rich.setTitle('Prueba de imagen');
+      // Imagen pública y estable de Wikimedia Commons (Blue Marble, NASA/
+      // Apollo 17, dominio público), miniatura 960x960 para no cargar el
+      // original de 3000x3000. Firma: addImage(url, { width, height, status }).
+      rich.addImage('https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/The_Blue_Marble_%28remastered%29.jpg/960px-The_Blue_Marble_%28remastered%29.jpg', { width: 960, height: 960, status: 'READY' });
+      rich.addText('Imagen de prueba desde Wikimedia Commons (Blue Marble, Apollo 17).');
+      await rich.send(m.chat, { forwarded: true, forwardWrapper: true, botJid: baileys.AIRich.DEFAULT_BOT_JID || '867051314767696@bot' });
+      return ok('imagen AIRich (addImage, reenvío de Meta AI)');
+    }
+
+    // Interactivos vía el atajo curried sendInteractiveMessage de
+    // builders.ts: sendInteractiveMessage(conn)(jid, data, quoted). El
+    // builder Interactive lee header.title y body.text (un body como string
+    // se pierde: bodyText cae a title), y resolveNativeFlowButtons deja pasar
+    // los botones ya formateados { name, buttonParamsJson }. No se añade
+    // additionalNodes/biz a mano: el relay del socket añade el nodo biz de
+    // flujo nativo.
+    if (sub === 'fake') {
+      if (typeof baileys.sendInteractiveMessage !== 'function') return notAvailable('sendInteractiveMessage');
+      await baileys.sendInteractiveMessage(conn)(m.chat, {
+        header: { title: 'TheMystic-Bot' },
+        body: { text: 'Panel de control' },
+        footer: 'Sistema de Control',
+        buttons: [{ name: 'inapp_signup', buttonParamsJson: '{}' }]
+      }, m);
+      return ok('fake interactivo (inapp_signup)');
+    }
+
+    if (sub === 'nativo') {
+      if (typeof baileys.sendInteractiveMessage !== 'function') return notAvailable('sendInteractiveMessage');
+      await baileys.sendInteractiveMessage(conn)(m.chat, {
+        header: { title: 'TheMystic-Bot' },
+        body: { text: 'Elige una opción de la lista nativa.' },
+        footer: 'Sistema de Control',
+        buttons: [{
+          name: 'single_select',
+          buttonParamsJson: JSON.stringify({
+            title: 'Ver opciones',
+            sections: [{
+              title: 'Opciones de prueba',
+              rows: [
+                { title: 'Opción 1', description: 'Primera opción', id: 'opcion1' },
+                { title: 'Opción 2', description: 'Segunda opción', id: 'opcion2' },
+                { title: 'Opción 3', description: 'Tercera opción', id: 'opcion3' }
+              ]
+            }]
+          })
+        }]
+      }, m);
+      return ok('lista nativa (single_select)');
+    }
+
     // ── Reenvío de respuesta rica REAL de Meta AI (prueba) ─────────────────
     // Responde a un mensaje de Meta AI con .probar reenvio: el bot lo reenvía
     // tal cual con forwardRichResponse (firma de Meta intacta, sin re-firmar).
