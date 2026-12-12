@@ -435,15 +435,58 @@ const handler = async (m, { conn, text }) => {
 
     // ── EXISTENTE (Baileys2027) ─────────────────────────────────────────────
     if (sub === 'botones') {
-      await conn.sendMessage(m.chat, {
-        text: 'Prueba de botones quick-reply.',
-        footer: 'Botones de prueba',
-        buttons: [
-          { id: 'probar_btn_1', displayText: 'Opción 1' },
-          { id: 'probar_btn_2', displayText: 'Opción 2' }
-        ]
-      }, { quoted: m });
-      return ok('botones quick-reply');
+      // Botones clásicos quick-reply (buttonsMessage): se ven en WhatsApp
+      // Web y en Android, a diferencia de los CTA/flujo nativo. Truco de
+      // cabecera de ubicación (headerType 6 = LOCATION en el proto): el
+      // locationMessage con jpegThumbnail renderiza la imagen arriba y
+      // name/address debajo, como una tarjeta. Va envuelto en
+      // viewOnceMessage. Nota: conn.sendMessage con { buttons } NO sirve
+      // para esto: generateWAMessageContent lo convierte en
+      // interactiveMessage quick_reply e ignora la imagen.
+      if (typeof baileys.generateWAMessageFromContent !== 'function') return notAvailable('generateWAMessageFromContent');
+      const botName = global.wm || 'TheMystic-Bot';
+      // Miniatura con sharp (dependencia del bot desde el PR #597), cargado
+      // en diferido y con fallo suave: sin sharp o sin imagen, el demo se
+      // manda igual sin jpegThumbnail. Fuente: global.imagen1 (Buffer del
+      // menú que carga config.js) o, si no está, una imagen pública estable.
+      let thumb = null;
+      try {
+        const sharpMod = await import('sharp');
+        const sharp = sharpMod.default || sharpMod;
+        let source = Buffer.isBuffer(global.imagen1) ? global.imagen1 : null;
+        if (!source) {
+          const res = await fetch('https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/The_Blue_Marble_%28remastered%29.jpg/960px-The_Blue_Marble_%28remastered%29.jpg');
+          if (res.ok) source = Buffer.from(await res.arrayBuffer());
+        }
+        if (source) thumb = await sharp(source).resize(300, 300, { fit: 'inside' }).jpeg({ quality: 90 }).toBuffer();
+      } catch {
+        thumb = null;
+      }
+      const msg = baileys.generateWAMessageFromContent(m.chat, {
+        viewOnceMessage: {
+          message: {
+            buttonsMessage: {
+              locationMessage: {
+                degreesLatitude: 0,
+                degreesLongitude: 0,
+                name: botName,
+                address: 'TheMystic-Bot-MD',
+                jpegThumbnail: thumb || undefined
+              },
+              contentText: 'Prueba de botones clásicos quick-reply.',
+              footerText: botName,
+              buttons: [
+                { buttonId: '.ping', buttonText: { displayText: 'Ping' }, type: 1 },
+                { buttonId: '.menu', buttonText: { displayText: 'Menú' }, type: 1 }
+              ],
+              headerType: 6,
+              contextInfo: { mentionedJid: [m.sender] }
+            }
+          }
+        }
+      }, { quoted: m, userJid: conn.user.id });
+      await conn.relayMessage(m.chat, msg.message, { messageId: msg.key.id });
+      return ok('botones clásicos quick-reply (buttonsMessage, cabecera de ubicación)');
     }
 
     if (sub === 'lista') {
