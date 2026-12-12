@@ -102,8 +102,21 @@ const handler = async (m, { conn, text }) => {
 
     if (sub === 'html') {
       if (typeof baileys.sendHtmlApp !== 'function') return notAvailable('sendHtmlApp');
-      const html = '<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:sans-serif;text-align:center;padding:24px}button{padding:10px 18px;font-size:16px}</style></head><body><h1>Mini-app de prueba</h1><p>Esto es una mini-app HTML enviada por el bot.</p><button onclick="document.getElementById(\'r\').textContent=\'¡Funciona!\'">Tócame</button><p id="r"></p></body></html>';
-      await baileys.sendHtmlApp(conn, m.chat, html, { title: 'Prueba HTML' });
+      // La mini-app solo renderiza si el ancho Y el alto van bien definidos
+      // (viewport + CSS 260x160, verificado en vivo 2026-12-11). Aun así es
+      // solo WhatsApp Business: el WhatsApp normal la rechaza ("actualizar
+      // WhatsApp") por límite del cliente; ahí la vía es .probar htmlart.
+      const html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=260, initial-scale=1"><style>html,body{margin:0;padding:0;width:260px;height:160px}body{font-family:sans-serif;text-align:center}</style></head><body><h1>Mini-app de prueba</h1><p>Enviada por el bot como reenvío de Meta AI.</p></body></html>';
+      await baileys.sendHtmlApp(conn, m.chat, html, {
+        title: 'Prueba HTML',
+        height: 160,
+        bypassDownload: true,
+        label: 'Mini-app de prueba',
+        quoted: m,
+        forwarded: true,
+        forwardWrapper: true,
+        botJid: (baileys.AIRich && baileys.AIRich.DEFAULT_BOT_JID) || '867051314767696@bot'
+      });
       return ok('mini-app HTML (sendHtmlApp)');
     }
 
