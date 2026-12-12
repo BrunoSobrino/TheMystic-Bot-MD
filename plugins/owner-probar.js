@@ -22,6 +22,9 @@
 //   .probar copy|call|url|webview -> botones CTA
 //   .probar fakedoc|fakecontacto|fakeubicacion|fakeimagen|fakevideo|fakeaudio|fakesticker|fakepedido|fakeproducto
 //   .probar airich|html|htmldoc|htmlart|metaai|botones|lista|encuesta|carrusel
+//     airich y metaai se envían como reenvío de Meta AI (forwarded +
+//     botJid de Meta AI) para que Android renderice la tarjeta; html y
+//     htmlart ya reenvían por defecto (Baileys2027 PR #14).
 //   .probar reenvio          -> reenvía una respuesta rica REAL de Meta AI
 //     (responde a ese mensaje): usa forwardRichResponse, con la firma de Meta
 //     intacta. Si el citado no trae richResponseMessage, avisa en vez de romper.
@@ -96,7 +99,10 @@ const handler = async (m, { conn, text }) => {
       rich.addText('Esto es un mensaje AIRich de prueba desde el bot.');
       rich.addSuggest(['¿Qué es AIRich?', 'Probar HTML', 'Ver botones']);
       rich.addFooterAction({ text: 'Ver Baileys2027', type: 'OPEN_FULL_VIEW', url: 'https://github.com/BrunoSobrino/Baileys2027' });
-      await rich.send(m.chat);
+      // Reenvío de Meta AI: Android solo renderiza la tarjeta AIRich cuando
+      // viene como forward de Meta AI (botJid de Meta AI); como mensaje
+      // propio del bot la enmascara. Verificado en vivo con `=>` (2026-12-11).
+      await rich.send(m.chat, { forwarded: true, forwardWrapper: true, botJid: baileys.AIRich.DEFAULT_BOT_JID || '867051314767696@bot' });
       return ok('AIRich (texto + píldoras + acción de pie)');
     }
 
@@ -148,7 +154,8 @@ const handler = async (m, { conn, text }) => {
           })
         ]
       });
-      await baileys.sendAIRichMessage(conn, m.chat, { sections: [quiz] });
+      // Igual que airich: reenvío de Meta AI para que Android renderice el quiz.
+      await baileys.sendAIRichMessage(conn, m.chat, { sections: [quiz], forwarded: true, forwardWrapper: true, botJid: (baileys.AIRich && baileys.AIRich.DEFAULT_BOT_JID) || '867051314767696@bot' });
       return ok('quiz estilo Meta AI (quizSection)');
     }
 
