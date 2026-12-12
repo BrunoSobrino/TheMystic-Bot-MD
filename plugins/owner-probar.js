@@ -102,8 +102,21 @@ const handler = async (m, { conn, text }) => {
 
     if (sub === 'html') {
       if (typeof baileys.sendHtmlApp !== 'function') return notAvailable('sendHtmlApp');
-      const html = '<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:sans-serif;text-align:center;padding:24px}button{padding:10px 18px;font-size:16px}</style></head><body><h1>Mini-app de prueba</h1><p>Esto es una mini-app HTML enviada por el bot.</p><button onclick="document.getElementById(\'r\').textContent=\'¡Funciona!\'">Tócame</button><p id="r"></p></body></html>';
-      await baileys.sendHtmlApp(conn, m.chat, html, { title: 'Prueba HTML' });
+      // La mini-app solo renderiza si el ancho Y el alto van bien definidos
+      // (viewport + CSS 260x160, verificado en vivo 2026-12-11). Aun así es
+      // solo WhatsApp Business: el WhatsApp normal la rechaza ("actualizar
+      // WhatsApp") por límite del cliente; ahí la vía es .probar htmlart.
+      const html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=260, initial-scale=1"><style>html,body{margin:0;padding:0;width:260px;height:160px}body{font-family:sans-serif;text-align:center}</style></head><body><h1>Mini-app de prueba</h1><p>Enviada por el bot como reenvío de Meta AI.</p></body></html>';
+      await baileys.sendHtmlApp(conn, m.chat, html, {
+        title: 'Prueba HTML',
+        height: 160,
+        bypassDownload: true,
+        label: 'Mini-app de prueba',
+        quoted: m,
+        forwarded: true,
+        forwardWrapper: true,
+        botJid: (baileys.AIRich && baileys.AIRich.DEFAULT_BOT_JID) || '867051314767696@bot'
+      });
       return ok('mini-app HTML (sendHtmlApp)');
     }
 
@@ -137,6 +150,82 @@ const handler = async (m, { conn, text }) => {
       });
       await baileys.sendAIRichMessage(conn, m.chat, { sections: [quiz] });
       return ok('quiz estilo Meta AI (quizSection)');
+    }
+
+    // ── AIRich tabla/imagen + interactivos fake/nativo (demos) ────────────
+    // tabla e imagen se envían como reenvío de Meta AI (forwarded +
+    // forwardWrapper + botJid de Meta AI): es lo que hace que Android
+    // renderice la tarjeta AIRich (verificado en vivo 2026-12-11); como
+    // mensaje propio del bot, Android la enmascara.
+    if (sub === 'tabla') {
+      if (typeof baileys.AIRich !== 'function') return notAvailable('AIRich');
+      const rich = new baileys.AIRich(conn);
+      rich.setTitle('Comandos TheMystic-Bot');
+      rich.addText('📋 Lista rápida');
+      rich.addTable([
+        ['Comando', 'Descripción'],
+        ['.ping', 'Latencia del bot'],
+        ['.menu', 'Menú del bot'],
+        ['.serbot', 'Crear un sub-bot']
+      ]);
+      rich.addText('TheMystic-Bot-MD');
+      await rich.send(m.chat, { forwarded: true, forwardWrapper: true, botJid: baileys.AIRich.DEFAULT_BOT_JID || '867051314767696@bot' });
+      return ok('tabla AIRich (addTable, reenvío de Meta AI)');
+    }
+
+    if (sub === 'imagen') {
+      if (typeof baileys.AIRich !== 'function') return notAvailable('AIRich');
+      const rich = new baileys.AIRich(conn);
+      rich.setTitle('Prueba de imagen');
+      // Imagen pública y estable de Wikimedia Commons (Blue Marble, NASA/
+      // Apollo 17, dominio público), miniatura 960x960 para no cargar el
+      // original de 3000x3000. Firma: addImage(url, { width, height, status }).
+      rich.addImage('https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/The_Blue_Marble_%28remastered%29.jpg/960px-The_Blue_Marble_%28remastered%29.jpg', { width: 960, height: 960, status: 'READY' });
+      rich.addText('Imagen de prueba desde Wikimedia Commons (Blue Marble, Apollo 17).');
+      await rich.send(m.chat, { forwarded: true, forwardWrapper: true, botJid: baileys.AIRich.DEFAULT_BOT_JID || '867051314767696@bot' });
+      return ok('imagen AIRich (addImage, reenvío de Meta AI)');
+    }
+
+    // Interactivos vía el atajo curried sendInteractiveMessage de
+    // builders.ts: sendInteractiveMessage(conn)(jid, data, quoted). El
+    // builder Interactive lee header.title y body.text (un body como string
+    // se pierde: bodyText cae a title), y resolveNativeFlowButtons deja pasar
+    // los botones ya formateados { name, buttonParamsJson }. No se añade
+    // additionalNodes/biz a mano: el relay del socket añade el nodo biz de
+    // flujo nativo.
+    if (sub === 'fake') {
+      if (typeof baileys.sendInteractiveMessage !== 'function') return notAvailable('sendInteractiveMessage');
+      await baileys.sendInteractiveMessage(conn)(m.chat, {
+        header: { title: 'TheMystic-Bot' },
+        body: { text: 'Panel de control' },
+        footer: 'Sistema de Control',
+        buttons: [{ name: 'inapp_signup', buttonParamsJson: '{}' }]
+      }, m);
+      return ok('fake interactivo (inapp_signup)');
+    }
+
+    if (sub === 'nativo') {
+      if (typeof baileys.sendInteractiveMessage !== 'function') return notAvailable('sendInteractiveMessage');
+      await baileys.sendInteractiveMessage(conn)(m.chat, {
+        header: { title: 'TheMystic-Bot' },
+        body: { text: 'Elige una opción de la lista nativa.' },
+        footer: 'Sistema de Control',
+        buttons: [{
+          name: 'single_select',
+          buttonParamsJson: JSON.stringify({
+            title: 'Ver opciones',
+            sections: [{
+              title: 'Opciones de prueba',
+              rows: [
+                { title: 'Opción 1', description: 'Primera opción', id: 'opcion1' },
+                { title: 'Opción 2', description: 'Segunda opción', id: 'opcion2' },
+                { title: 'Opción 3', description: 'Tercera opción', id: 'opcion3' }
+              ]
+            }]
+          })
+        }]
+      }, m);
+      return ok('lista nativa (single_select)');
     }
 
     // ── Reenvío de respuesta rica REAL de Meta AI (prueba) ─────────────────
@@ -359,15 +448,58 @@ const handler = async (m, { conn, text }) => {
 
     // ── EXISTENTE (Baileys2027) ─────────────────────────────────────────────
     if (sub === 'botones') {
-      await conn.sendMessage(m.chat, {
-        text: 'Prueba de botones quick-reply.',
-        footer: 'Botones de prueba',
-        buttons: [
-          { id: 'probar_btn_1', displayText: 'Opción 1' },
-          { id: 'probar_btn_2', displayText: 'Opción 2' }
-        ]
-      }, { quoted: m });
-      return ok('botones quick-reply');
+      // Botones clásicos quick-reply (buttonsMessage): se ven en WhatsApp
+      // Web y en Android, a diferencia de los CTA/flujo nativo. Truco de
+      // cabecera de ubicación (headerType 6 = LOCATION en el proto): el
+      // locationMessage con jpegThumbnail renderiza la imagen arriba y
+      // name/address debajo, como una tarjeta. Va envuelto en
+      // viewOnceMessage. Nota: conn.sendMessage con { buttons } NO sirve
+      // para esto: generateWAMessageContent lo convierte en
+      // interactiveMessage quick_reply e ignora la imagen.
+      if (typeof baileys.generateWAMessageFromContent !== 'function') return notAvailable('generateWAMessageFromContent');
+      const botName = global.wm || 'TheMystic-Bot';
+      // Miniatura con sharp (dependencia del bot desde el PR #597), cargado
+      // en diferido y con fallo suave: sin sharp o sin imagen, el demo se
+      // manda igual sin jpegThumbnail. Fuente: global.imagen1 (Buffer del
+      // menú que carga config.js) o, si no está, una imagen pública estable.
+      let thumb = null;
+      try {
+        const sharpMod = await import('sharp');
+        const sharp = sharpMod.default || sharpMod;
+        let source = Buffer.isBuffer(global.imagen1) ? global.imagen1 : null;
+        if (!source) {
+          const res = await fetch('https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/The_Blue_Marble_%28remastered%29.jpg/960px-The_Blue_Marble_%28remastered%29.jpg');
+          if (res.ok) source = Buffer.from(await res.arrayBuffer());
+        }
+        if (source) thumb = await sharp(source).resize(300, 300, { fit: 'inside' }).jpeg({ quality: 90 }).toBuffer();
+      } catch {
+        thumb = null;
+      }
+      const msg = baileys.generateWAMessageFromContent(m.chat, {
+        viewOnceMessage: {
+          message: {
+            buttonsMessage: {
+              locationMessage: {
+                degreesLatitude: 0,
+                degreesLongitude: 0,
+                name: botName,
+                address: 'TheMystic-Bot-MD',
+                jpegThumbnail: thumb || undefined
+              },
+              contentText: 'Prueba de botones clásicos quick-reply.',
+              footerText: botName,
+              buttons: [
+                { buttonId: '.ping', buttonText: { displayText: 'Ping' }, type: 1 },
+                { buttonId: '.menu', buttonText: { displayText: 'Menú' }, type: 1 }
+              ],
+              headerType: 6,
+              contextInfo: { mentionedJid: [m.sender] }
+            }
+          }
+        }
+      }, { quoted: m, userJid: conn.user.id });
+      await conn.relayMessage(m.chat, msg.message, { messageId: msg.key.id });
+      return ok('botones clásicos quick-reply (buttonsMessage, cabecera de ubicación)');
     }
 
     if (sub === 'lista') {
