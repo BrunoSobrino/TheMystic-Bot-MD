@@ -104,7 +104,7 @@ export default function chatRoutes({ app, requireAuth, getSession, emitToOwners,
   });
 
   // Logo oficial de WhatsApp (views/whatsapp-logo.png)
-  app.get('/whatsapp-logo.png', requireAuth, (req, res) => res.sendFile(path.join(__dirname, 'views', 'whatsapp-logo.png')));
+  app.get('/whatsapp-logo.png', (req, res) => res.sendFile(path.join(__dirname, 'views', 'whatsapp-logo.png')));
 
   // Textos del panel principal (views/dashboard.js) para reutilizar sus
   // traducciones (nombres de ajustes, botones...) en el visor de chats.

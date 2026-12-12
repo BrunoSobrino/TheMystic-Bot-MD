@@ -7,173 +7,545 @@
 <meta name="description" content="Vincula tu número de WhatsApp como sub-bot de The Mystic Bot MD.">
 <meta name="author" content="Bruno Sobrino">
 <meta name="robots" content="noindex, nofollow">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#14002e">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fcf5eb">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A4%96%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="/dashboard.css?v=__ASSET_V__">
 <script src="/socket.io/socket.io.js"></script>
 <style>
-  .lk-qr { display:block; max-width:280px; width:100%; margin:12px auto; border-radius:12px; }
-  .lk-code { font-size:2rem; letter-spacing:.35em; text-align:center; font-weight:700; margin:16px 0; }
-  .lk-steps { text-align:left; margin:12px 0; padding-left:22px; }
-  .lk-steps li { margin:6px 0; }
+  * { box-sizing: border-box; }
+  :root {
+    --wa-green: #00a884;
+    --wa-green-dark: #008069;
+    --wa-green-btn: #00a884;
+    --wa-bg: #fcf5eb;
+    --wa-card: #ffffff;
+    --wa-text: #111b21;
+    --wa-muted: #667781;
+    --wa-border: #e9edef;
+    --wa-input-border: #8696a0;
+    --wa-code-bg: #f0f2f5;
+    --wa-code-box: #ffffff;
+    --wa-code-border: #d1d7db;
+    --wa-danger: #d93025;
+  }
+  body.theme-dark {
+    --wa-bg: #111b21;
+    --wa-card: #222e35;
+    --wa-text: #e9edef;
+    --wa-muted: #8696a0;
+    --wa-border: #374045;
+    --wa-input-border: #8696a0;
+    --wa-code-bg: #f0f2f5;
+    --wa-code-box: #ffffff;
+    --wa-code-border: #d1d7db;
+  }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    background: var(--wa-bg);
+    color: var(--wa-text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  a { color: var(--wa-green); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wa-page { width: 100%; max-width: 920px; padding: 48px 20px 16px; flex: 1; display: flex; flex-direction: column; align-items: center; }
+  .wa-card {
+    width: 100%;
+    background: var(--wa-card);
+    border: 1px solid var(--wa-border);
+    border-radius: 24px;
+    padding: 44px 48px 36px;
+  }
+  @media (max-width: 640px) {
+    .wa-page { padding: 20px 12px 8px; }
+    .wa-card { padding: 28px 20px 24px; border-radius: 16px; }
+  }
+  h1 { font-size: 28px; font-weight: 400; margin: 0 0 8px; line-height: 1.25; }
+  @media (max-width: 640px) { h1 { font-size: 24px; } }
+  .wa-sub { font-size: 15px; color: var(--wa-muted); margin: 0 0 24px; line-height: 1.5; }
+  .wa-sub strong { color: var(--wa-text); font-weight: 600; }
+
+  /* ---- Pantalla B: número ---- */
+  .wa-num { max-width: 460px; margin: 0 auto; text-align: center; }
+  .wa-num h1 { text-align: center; }
+  .wa-num .wa-sub { text-align: center; }
+  .wa-field { margin: 0 0 14px; text-align: left; }
+  .wa-field select, .wa-field input {
+    width: 100%;
+    font: inherit;
+    font-size: 15px;
+    color: var(--wa-text);
+    background: var(--wa-card);
+    border: 1px solid var(--wa-input-border);
+    border-radius: 999px;
+    padding: 13px 20px;
+    outline: none;
+  }
+  .wa-field select:focus, .wa-field input:focus { border-color: var(--wa-green); box-shadow: 0 0 0 1px var(--wa-green); }
+  .wa-numbox { display: flex; align-items: center; border: 1px solid var(--wa-input-border); border-radius: 999px; background: var(--wa-card); }
+  .wa-numbox:focus-within { border-color: var(--wa-green); box-shadow: 0 0 0 1px var(--wa-green); }
+  .wa-numbox .wa-prefix { padding-left: 20px; font-size: 15px; color: var(--wa-text); white-space: nowrap; }
+  .wa-numbox input { border: 0; box-shadow: none !important; padding-left: 6px; }
+  .wa-numbox input:focus { border: 0; box-shadow: none; }
+  .wa-warn { font-size: 13px; color: var(--wa-muted); line-height: 1.5; margin: 18px 0; text-align: left; }
+  .wa-btn {
+    display: inline-block;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    background: var(--wa-green-btn);
+    border: 0;
+    border-radius: 999px;
+    padding: 12px 44px;
+    cursor: pointer;
+  }
+  .wa-btn:hover { background: var(--wa-green-dark); }
+  .wa-btn:disabled { opacity: .6; cursor: default; }
+  .wa-switch { margin-top: 22px; font-size: 15px; }
+  .wa-switch a { font-weight: 500; }
+  .wa-err { color: var(--wa-danger); font-size: 14px; margin: 12px 0 0; min-height: 1.2em; }
+  .wa-err:empty { display: none; }
+
+  /* ---- Pasos numerados (A y C) ---- */
+  .wa-steps { list-style: none; margin: 20px 0; padding: 0; counter-reset: step; }
+  .wa-steps li {
+    counter-increment: step;
+    position: relative;
+    padding: 0 0 18px 44px;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .wa-steps li:last-child { padding-bottom: 0; }
+  .wa-steps li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0; top: -1px;
+    width: 28px; height: 28px;
+    border: 1px solid var(--wa-muted);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; color: var(--wa-text);
+    background: var(--wa-card);
+  }
+  .wa-steps li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: 14px; top: 30px; bottom: 2px;
+    width: 1px;
+    background: var(--wa-muted);
+    opacity: .6;
+  }
+  .wa-steps li b { font-weight: 600; }
+
+  /* ---- Pantalla A: QR ---- */
+  .wa-qr-grid { display: flex; gap: 48px; align-items: flex-start; }
+  .wa-qr-grid .wa-qr-col { flex: 1 1 auto; min-width: 0; }
+  .wa-qr-side { flex: 0 0 264px; text-align: center; }
+  @media (max-width: 700px) {
+    .wa-qr-grid { flex-direction: column-reverse; gap: 20px; }
+    .wa-qr-side { flex-basis: auto; width: 100%; }
+  }
+  .wa-help { font-size: 15px; margin: 4px 0 0; }
+  .wa-qr-wrap { position: relative; display: inline-block; line-height: 0; }
+  .wa-qr-wrap img.wa-qr { display: block; width: 264px; max-width: 100%; height: auto; border-radius: 8px; }
+  .wa-qr-logo {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    width: 64px; height: 64px;
+    background: #fff;
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 1px 4px rgba(0,0,0,.18);
+    line-height: 0;
+  }
+  .wa-qr-logo img { width: 52px; height: 52px; display: block; }
+  .wa-qr-wait { font-size: 14px; color: var(--wa-muted); margin: 12px 0; }
+  .wa-qr-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--wa-border); }
+  .wa-keep { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+  .wa-keep input { width: 18px; height: 18px; accent-color: var(--wa-green); cursor: pointer; }
+  .wa-keep .wa-info { color: var(--wa-muted); cursor: help; }
+  .wa-cancel { background: none; border: 0; padding: 0; font: inherit; font-size: 14px; color: var(--wa-muted); cursor: pointer; }
+  .wa-cancel:hover { text-decoration: underline; }
+
+  /* ---- Pantalla C: código (tema oscuro) ---- */
+  .wa-back { background: none; border: 0; padding: 0; font-size: 22px; line-height: 1; color: var(--wa-muted); cursor: pointer; margin-bottom: 16px; }
+  .wa-back:hover { color: var(--wa-text); }
+  .wa-code-strip {
+    background: var(--wa-code-bg);
+    border-radius: 12px;
+    padding: 26px 16px;
+    margin: 24px 0;
+    display: flex; justify-content: center;
+  }
+  .wa-code-boxes { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .wa-digit {
+    width: 44px; height: 52px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--wa-code-box);
+    border: 1px solid var(--wa-code-border);
+    border-radius: 8px;
+    font-size: 24px; font-weight: 600; color: #111b21;
+  }
+  .wa-dash { font-size: 24px; font-weight: 600; color: #111b21; }
+  @media (max-width: 640px) {
+    .wa-digit { width: 34px; height: 44px; font-size: 20px; }
+    .wa-code-boxes { gap: 6px; }
+  }
+  .wa-code-actions { text-align: center; margin: 8px 0 4px; }
+  .wa-copy {
+    background: none; border: 1px solid var(--wa-border); color: var(--wa-green);
+    font: inherit; font-size: 14px; font-weight: 600;
+    border-radius: 999px; padding: 8px 20px; cursor: pointer;
+  }
+  .wa-copy:hover { background: rgba(0,168,132,.08); }
+
+  /* ---- Pantalla done ---- */
+  .wa-done { text-align: center; max-width: 460px; margin: 0 auto; }
+  .wa-check {
+    width: 64px; height: 64px; margin: 8px auto 20px;
+    border-radius: 50%; background: var(--wa-green);
+    color: #fff; font-size: 34px; line-height: 64px;
+  }
+
+  /* ---- Pie ---- */
+  .wa-footer { text-align: center; font-size: 14px; color: var(--wa-muted); padding: 24px 16px 32px; line-height: 1.9; }
+  .wa-footer p { margin: 0; }
+  .wa-footer .wa-e2e { display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .wa-footer .wa-legal { font-size: 13px; }
+  .wa-footer .wa-logins { font-size: 13px; }
+  .wa-footer a { color: var(--wa-green); }
+  body.theme-dark .wa-footer a { color: #00a884; }
+  [hidden] { display: none !important; }
 </style>
 </head>
-<body class="login-page">
-<main class="lg-shell">
-  <div class="lg-art">
-    <picture>
-      <source media="(max-width: 899px)" srcset="/login-mobile.jpg">
-      <img src="/login-pc.jpg" alt="The Mystic Bot MD" width="1600" height="900" fetchpriority="high">
-    </picture>
-  </div>
-  <section class="lg-card">
-    <div id="lk-num">
-      <h1>Vincular un sub-bot</h1>
-      <p class="lg-sub">Elige el país e ingresa el número de WhatsApp que será el bot.</p>
-      <form id="lk-form">
-        <label class="lg-label" for="lk-cc">País</label>
-        <div class="lg-field">
-          <select id="lk-cc" aria-label="Código de país">
-            <option value="52" selected>México (+52)</option>
-            <option value="1">USA (+1)</option>
-            <option value="34">España (+34)</option>
-            <option value="57">Colombia (+57)</option>
-            <option value="54">Argentina (+54)</option>
-            <option value="51">Perú (+51)</option>
-            <option value="56">Chile (+56)</option>
-            <option value="58">Venezuela (+58)</option>
-            <option value="593">Ecuador (+593)</option>
-            <option value="502">Guatemala (+502)</option>
-            <option value="55">Brasil (+55)</option>
-            <option value="33">France (+33)</option>
-            <option value="7">Россия (+7)</option>
-            <option value="966">السعودية (+966)</option>
-          </select>
+<body>
+<div class="wa-page">
+  <main class="wa-card">
+
+    <!-- Pantalla B: número (entrada; ver nota de desviación en el PR) -->
+    <section id="scr-num" aria-label="Ingresa el número de teléfono">
+      <div class="wa-num">
+        <h1>Ingresa el número de teléfono</h1>
+        <p class="wa-sub">Selecciona un país e ingresa tu número de teléfono.</p>
+        <form id="lk-form" novalidate>
+          <div class="wa-field">
+            <select id="lk-cc" aria-label="Código de país">
+              <option value="52" selected>México (+52)</option>
+              <option value="1">Estados Unidos (+1)</option>
+              <option value="34">España (+34)</option>
+              <option value="57">Colombia (+57)</option>
+              <option value="54">Argentina (+54)</option>
+              <option value="51">Perú (+51)</option>
+              <option value="56">Chile (+56)</option>
+              <option value="58">Venezuela (+58)</option>
+              <option value="593">Ecuador (+593)</option>
+              <option value="502">Guatemala (+502)</option>
+              <option value="55">Brasil (+55)</option>
+              <option value="33">Francia (+33)</option>
+              <option value="7">Rusia (+7)</option>
+              <option value="966">Arabia Saudita (+966)</option>
+            </select>
+          </div>
+          <div class="wa-field">
+            <div class="wa-numbox">
+              <span class="wa-prefix" id="lk-prefix">+52</span>
+              <input id="lk-n" type="tel" inputmode="numeric" placeholder="999 123 4567" autocomplete="username" aria-label="Número de WhatsApp" required>
+            </div>
+          </div>
+          <p class="wa-warn">⚠️ Al vincularlo, el dueño del panel puede leer los chats de este sub-bot: se guardan en texto plano en el servidor.</p>
+          <button type="submit" class="wa-btn" id="lk-go">Siguiente</button>
+          <p class="wa-switch"><a href="#" id="lk-to-qr">Iniciar sesión con código QR &gt;</a></p>
+          <p class="wa-err" id="lk-err" role="alert"></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- Pantalla A: QR (claro) -->
+    <section id="scr-qr" aria-label="Escanea para iniciar sesión" hidden>
+      <div class="wa-qr-grid">
+        <div class="wa-qr-col">
+          <h1>Escanea para iniciar sesión</h1>
+          <ol class="wa-steps">
+            <li>Escanea el código QR con la cámara del teléfono.</li>
+            <li>Toca el enlace para abrir <b>WhatsApp</b>.</li>
+            <li>Vuelve a escanear el código QR para vincular tu cuenta.</li>
+          </ol>
+          <p class="wa-help"><a href="https://faq.whatsapp.com/" target="_blank" rel="noopener">¿Necesitas ayuda? ↗</a></p>
         </div>
-        <label class="lg-label" for="lk-n">Número de WhatsApp</label>
-        <div class="lg-field">
-          <input id="lk-n" type="tel" inputmode="numeric" placeholder="999 123 4567" autocomplete="username" required>
+        <div class="wa-qr-side">
+          <div id="lk-qrwait"><p class="wa-qr-wait">Generando el código QR...</p></div>
+          <div class="wa-qr-wrap" id="lk-qrwrap" hidden>
+            <img id="lk-qrimg" class="wa-qr" alt="Código QR para vincular WhatsApp">
+            <span class="wa-qr-logo" id="lk-qrlogo"><img src="/whatsapp-logo.png" alt="WhatsApp" onerror="this.parentNode.style.display='none'"></span>
+          </div>
         </div>
-        <div class="seg" role="radiogroup" aria-label="Método de vinculación">
-          <label><input type="radio" name="method" value="qr" checked><span>Código QR</span></label>
-          <label><input type="radio" name="method" value="code"><span>Código de emparejamiento</span></label>
-        </div>
-        <p class="muted small">⚠️ Al vincularlo, el dueño del panel puede leer los chats de este sub-bot: se guardan en texto plano en el servidor.</p>
-        <button type="submit" class="lg-btn" id="lk-go">Vincular</button>
-      </form>
-      <p class="muted small" id="lk-err" hidden></p>
-    </div>
-    <div id="lk-wait" hidden>
-      <h1 id="lk-title">Escanea para iniciar sesión</h1>
-      <p class="lg-sub" id="lk-sub">Vinculando la cuenta de WhatsApp</p>
-      <ol class="lk-steps" id="lk-steps"></ol>
-      <div id="lk-vis"></div>
-      <button type="button" class="btn ghost full" id="lk-copy" hidden>Copiar código</button>
-      <button type="button" class="btn ghost danger full" id="lk-cancel">Cancelar</button>
-    </div>
-    <div id="lk-done" hidden>
-      <h1>Sub-bot conectado</h1>
-      <p class="lg-sub" id="lk-done-sub">Tu número ya está vinculado como sub-bot.</p>
-      <a class="btn primary full" href="/login/subbot">Entrar a mi panel</a>
-    </div>
-    <p class="lg-links"><a href="/login">Entrar como dueño →</a> · <a href="/login/subbot">Entrar como sub-bot →</a></p>
-  </section>
-</main>
+      </div>
+      <div class="wa-qr-foot">
+        <label class="wa-keep">
+          <input type="checkbox" id="lk-keep" checked>
+          <span>Mantener la sesión iniciada en este navegador <span class="wa-info" title="Si está activado, este navegador recuerda el número vinculado para la próxima vez. Si lo desactivas, no se guarda nada.">ⓘ</span></span>
+        </label>
+        <a href="#" id="lk-to-num">Iniciar sesión con número de teléfono &gt;</a>
+      </div>
+      <p style="text-align:right;margin:12px 0 0"><button type="button" class="wa-cancel" id="lk-cancel-qr">Cancelar</button></p>
+    </section>
+
+    <!-- Pantalla C: código (oscuro) -->
+    <section id="scr-code" aria-label="Ingresa el código en el teléfono" hidden>
+      <button type="button" class="wa-back" id="lk-back" aria-label="Volver">←</button>
+      <h1>Ingresa el código en el teléfono</h1>
+      <p class="wa-sub">Vinculando la cuenta de WhatsApp <strong id="lk-code-num"></strong> (<a href="#" id="lk-edit">editar</a>)</p>
+      <div class="wa-code-strip">
+        <div class="wa-code-boxes" id="lk-codeboxes" aria-live="polite"></div>
+      </div>
+      <p class="wa-qr-wait" id="lk-codewait" style="text-align:center">Generando el código de emparejamiento...</p>
+      <ol class="wa-steps">
+        <li>Abre <b>WhatsApp</b> en tu teléfono.</li>
+        <li>En Android, toca <b>Menú</b>. En iPhone, toca <b>Ajustes</b>.</li>
+        <li>Toca <b>Dispositivos vinculados</b> y, luego, <b>Vincular dispositivo</b>.</li>
+        <li>Toca <b>Vincular con el número de teléfono</b> e ingresa este código en tu teléfono.</li>
+      </ol>
+      <div class="wa-code-actions">
+        <button type="button" class="wa-copy" id="lk-copy" hidden>Copiar código</button>
+      </div>
+      <p class="wa-switch"><a href="#" id="lk-code-to-qr">Iniciar sesión con código QR &gt;</a></p>
+      <p style="text-align:center;margin:16px 0 0"><button type="button" class="wa-cancel" id="lk-cancel-code">Cancelar</button></p>
+    </section>
+
+    <!-- Pantalla done -->
+    <section id="scr-done" aria-label="Sub-bot conectado" hidden>
+      <div class="wa-done">
+        <div class="wa-check">✓</div>
+        <h1>Sub-bot conectado</h1>
+        <p class="wa-sub" id="lk-done-sub">Tu número ya está vinculado como sub-bot.</p>
+        <a class="wa-btn" href="/login/subbot">Entrar a mi panel</a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="wa-footer">
+    <p>¿No tienes una cuenta de WhatsApp? <a href="https://faq.whatsapp.com/" target="_blank" rel="noopener">Primeros pasos ↗</a></p>
+    <p class="wa-e2e"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4" stroke="currentColor" stroke-width="2"/></svg> Tus mensajes personales están cifrados de extremo a extremo.</p>
+    <p class="wa-legal"><a href="https://www.whatsapp.com/legal/" target="_blank" rel="noopener">Condiciones y Política de privacidad</a></p>
+    <p class="wa-logins"><a href="/login">Entrar como dueño →</a> · <a href="/login/subbot">Entrar como sub-bot →</a></p>
+  </footer>
+</div>
+
 <script>
 (function () {
   var form = document.getElementById('lk-form'),
-      numEl = document.getElementById('lk-num'),
-      waitEl = document.getElementById('lk-wait'),
-      doneEl = document.getElementById('lk-done'),
+      ccEl = document.getElementById('lk-cc'),
+      numEl = document.getElementById('lk-n'),
+      prefixEl = document.getElementById('lk-prefix'),
       errEl = document.getElementById('lk-err'),
-      titleEl = document.getElementById('lk-title'),
-      subEl = document.getElementById('lk-sub'),
-      stepsEl = document.getElementById('lk-steps'),
-      visEl = document.getElementById('lk-vis'),
+      goBtn = document.getElementById('lk-go'),
+      keepEl = document.getElementById('lk-keep'),
+      scrNum = document.getElementById('scr-num'),
+      scrQr = document.getElementById('scr-qr'),
+      scrCode = document.getElementById('scr-code'),
+      scrDone = document.getElementById('scr-done'),
+      qrWait = document.getElementById('lk-qrwait'),
+      qrWrap = document.getElementById('lk-qrwrap'),
+      qrImg = document.getElementById('lk-qrimg'),
+      qrLogo = document.getElementById('lk-qrlogo'),
+      codeBoxes = document.getElementById('lk-codeboxes'),
+      codeWait = document.getElementById('lk-codewait'),
+      codeNumEl = document.getElementById('lk-code-num'),
       copyBtn = document.getElementById('lk-copy'),
-      sid = null, sock = null, code = null, method = 'qr';
-  var STEPS_QR = ['Abre WhatsApp en tu teléfono.', 'En Android, toca Menú. En iPhone, toca Ajustes.', 'Toca Dispositivos vinculados y, luego, Vincular dispositivo.', 'Escanea este código QR con la cámara del teléfono.'];
-  var STEPS_CODE = ['Abre WhatsApp en tu teléfono.', 'En Android, toca Menú. En iPhone, toca Ajustes.', 'Toca Dispositivos vinculados y, luego, Vincular dispositivo.', 'Toca Vincular con el número de teléfono e ingresa este código en tu teléfono.'];
-  function showSteps(list) {
-    stepsEl.innerHTML = '';
-    list.forEach(function (s) { var li = document.createElement('li'); li.textContent = s; stepsEl.appendChild(li); });
+      sid = null, sock = null, code = null, method = 'code',
+      curCc = '52', curNum = '';
+  var LS_NUM = 'mystic-link-number', LS_KEEP = 'mystic-link-keep';
+
+  /* "Mantener la sesión iniciada": si está activado, este navegador
+     recuerda el número vinculado (localStorage, solo en este navegador)
+     para prellenarlo la próxima vez; si se desactiva, no se guarda nada.
+     La clave /login/subbot puede leer LS_NUM para prellenar su campo
+     (pendiente: cambio de 3 líneas en views/login-subbot.html). */
+  function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
+  function lsDel(k) { try { window.localStorage.removeItem(k); } catch (e) {} }
+  function rememberNumber() {
+    if (keepEl.checked && curNum) lsSet(LS_NUM, curCc + curNum);
+    else lsDel(LS_NUM);
+    lsSet(LS_KEEP, keepEl.checked ? '1' : '0');
   }
-  function reset() {
+  keepEl.addEventListener('change', rememberNumber);
+
+  /* Restaurar número recordado + preferencia del checkbox. */
+  (function restore() {
+    var keep = lsGet(LS_KEEP);
+    if (keep === '0') keepEl.checked = false;
+    var saved = lsGet(LS_NUM);
+    if (saved && /^[0-9]{7,15}$/.test(saved)) {
+      var opt = null;
+      for (var i = 0; i < ccEl.options.length; i++) {
+        if (saved.indexOf(ccEl.options[i].value) === 0 && (!opt || ccEl.options[i].value.length > opt.value.length)) opt = ccEl.options[i];
+      }
+      if (opt) { ccEl.value = opt.value; numEl.value = saved.slice(opt.value.length); }
+    }
+    prefixEl.textContent = '+' + ccEl.value;
+  })();
+  ccEl.addEventListener('change', function () { prefixEl.textContent = '+' + ccEl.value; });
+
+  function show(name) {
+    scrNum.hidden = name !== 'num';
+    scrQr.hidden = name !== 'qr';
+    scrCode.hidden = name !== 'code';
+    scrDone.hidden = name !== 'done';
+    document.body.classList.toggle('theme-dark', name === 'code');
+  }
+  function formatDisplay(cc, n) {
+    var grp = n.length === 10 ? n.slice(0, 3) + ' ' + n.slice(3, 6) + ' ' + n.slice(6) : n.replace(/([0-9]{3})(?=[0-9])/g, '$1 ');
+    return '+' + cc + ' ' + grp;
+  }
+  function renderCodeBoxes(c) {
+    codeBoxes.innerHTML = '';
+    var clean = (c || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    for (var i = 0; i < clean.length; i++) {
+      if (i === 4) { var d = document.createElement('span'); d.className = 'wa-dash'; d.textContent = '-'; codeBoxes.appendChild(d); }
+      var s = document.createElement('span');
+      s.className = 'wa-digit'; s.textContent = clean[i];
+      codeBoxes.appendChild(s);
+    }
+  }
+  function renderEmptyBoxes() {
+    codeBoxes.innerHTML = '';
+    for (var i = 0; i < 8; i++) {
+      if (i === 4) { var d = document.createElement('span'); d.className = 'wa-dash'; d.textContent = '-'; codeBoxes.appendChild(d); }
+      var s = document.createElement('span');
+      s.className = 'wa-digit'; s.textContent = '';
+      codeBoxes.appendChild(s);
+    }
+  }
+  function reset(toNum) {
     if (sock) { try { sock.disconnect(); } catch (e) {} sock = null; }
     sid = null; code = null;
-    numEl.hidden = false; waitEl.hidden = true; doneEl.hidden = true;
-    copyBtn.hidden = true; visEl.innerHTML = '';
+    qrImg.removeAttribute('src');
+    qrWrap.hidden = true; qrWait.hidden = false;
+    qrLogo.style.display = '';
+    renderEmptyBoxes();
+    codeWait.hidden = false; copyBtn.hidden = true;
+    errEl.textContent = '';
+    if (toNum !== false) { method = 'code'; show('num'); }
   }
-  form.addEventListener('submit', async function (e) {
-    e.preventDefault();
-    errEl.hidden = true;
-    var cc = document.getElementById('lk-cc').value;
-    var n = document.getElementById('lk-n').value.replace(/[^0-9]/g, '');
-    if (!n) return;
-    method = (form.querySelector('input[name="method"]:checked') || {}).value || 'qr';
-    var go = document.getElementById('lk-go');
-    go.disabled = true; go.textContent = 'Vinculando...';
+  function cancelLink() {
+    if (sid) fetch('/api/link/' + encodeURIComponent(sid), { method: 'DELETE' }).catch(function () {});
+    reset(true);
+  }
+  function readNumber() {
+    var cc = ccEl.value;
+    var n = numEl.value.replace(/[^0-9]/g, '');
+    return { cc: cc, n: n };
+  }
+  async function startLink(m) {
+    var r = readNumber();
+    if (!r.n || r.n.length < 7) {
+      errEl.textContent = 'Ingresa un número de WhatsApp válido.';
+      numEl.focus();
+      return false;
+    }
+    method = m;
+    curCc = r.cc; curNum = r.n;
+    rememberNumber();
+    errEl.textContent = '';
+    goBtn.disabled = true; goBtn.textContent = 'Vinculando...';
     try {
-      var r = await fetch('/api/link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ number: cc + n, method: method }) });
-      var j = await r.json().catch(function () { return {}; });
-      if (!r.ok) throw new Error(j.error || 'No se pudo iniciar la vinculación.');
+      var res = await fetch('/api/link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ number: r.cc + r.n, method: method }) });
+      var j = await res.json().catch(function () { return {}; });
+      if (!res.ok) throw new Error(j.error || 'No se pudo iniciar la vinculación.');
       sid = j.sessionId;
-      numEl.hidden = true; waitEl.hidden = false;
-      titleEl.textContent = method === 'code' ? 'Ingresa el código en el teléfono' : 'Escanea para iniciar sesión';
-      subEl.textContent = 'Vinculando la cuenta de WhatsApp +' + cc + n;
-      showSteps(method === 'code' ? STEPS_CODE : STEPS_QR);
-      visEl.innerHTML = '<p class="muted">Generando ' + (method === 'code' ? 'el código de emparejamiento' : 'el código QR') + '...</p>';
+      if (method === 'code') {
+        codeNumEl.textContent = formatDisplay(r.cc, r.n);
+        renderEmptyBoxes();
+        codeWait.hidden = false; copyBtn.hidden = true;
+        show('code');
+      } else {
+        qrWait.hidden = false; qrWrap.hidden = true;
+        show('qr');
+      }
       sock = io({ auth: { linkSessionId: sid } });
       sock.on('subbot-qr', function (ev) {
-        if (ev.sessionId !== sid) return;
-        visEl.innerHTML = '';
-        var img = document.createElement('img');
-        img.className = 'lk-qr'; img.alt = 'Código QR'; img.src = ev.dataUrl;
-        visEl.appendChild(img);
+        if (ev.sessionId !== sid || method !== 'qr') return;
+        qrImg.src = ev.dataUrl;
+        qrWait.hidden = true; qrWrap.hidden = false;
       });
       sock.on('subbot-code-requested', function (ev) {
         if (ev.sessionId !== sid) return;
-        visEl.innerHTML = '<p class="muted">Generando el código de emparejamiento...</p>';
+        codeWait.hidden = false;
       });
       sock.on('subbot-code', function (ev) {
-        if (ev.sessionId !== sid) return;
+        if (ev.sessionId !== sid || method !== 'code') return;
         code = ev.code;
-        visEl.innerHTML = '';
-        var d = document.createElement('div');
-        d.className = 'lk-code'; d.textContent = code;
-        visEl.appendChild(d);
-        copyBtn.hidden = false;
+        renderCodeBoxes(code);
+        codeWait.hidden = true; copyBtn.hidden = false;
       });
       sock.on('subbot-connected', function (ev) {
         if (ev.sessionId !== sid) return;
-        waitEl.hidden = true; doneEl.hidden = false;
+        if (!keepEl.checked) lsDel(LS_NUM);
+        reset(false);
         document.getElementById('lk-done-sub').textContent = 'El número +' + ev.number + ' ya está vinculado como sub-bot.';
+        show('done');
       });
       sock.on('subbot-error', function (ev) {
         if (ev.sessionId !== sid) return;
         errEl.textContent = ev.message || 'No se pudo vincular el número.';
-        errEl.hidden = false;
-        reset();
+        reset(true);
       });
       sock.on('connect_error', function () {
         errEl.textContent = 'No se pudo conectar con el panel. Inténtalo de nuevo.';
-        errEl.hidden = false;
-        reset();
+        reset(true);
       });
+      return true;
     } catch (err) {
       errEl.textContent = err.message || 'No se pudo iniciar la vinculación.';
-      errEl.hidden = false;
+      show('num');
+      return false;
+    } finally {
+      goBtn.disabled = false; goBtn.textContent = 'Siguiente';
     }
-    go.disabled = false; go.textContent = 'Vincular';
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    startLink(method);
+  });
+  /* B -> A: "Iniciar sesión con código QR" pide el QR para ese número. */
+  document.getElementById('lk-to-qr').addEventListener('click', function (e) {
+    e.preventDefault();
+    startLink('qr');
+  });
+  /* A -> B: volver al número (cancela la sesión en curso). */
+  document.getElementById('lk-to-num').addEventListener('click', function (e) {
+    e.preventDefault();
+    cancelLink();
+  });
+  /* C -> B: flecha atrás y "editar" vuelven al número (cancelan). */
+  document.getElementById('lk-back').addEventListener('click', function (e) {
+    e.preventDefault();
+    cancelLink();
+  });
+  document.getElementById('lk-edit').addEventListener('click', function (e) {
+    e.preventDefault();
+    cancelLink();
+  });
+  /* C -> A: pedir QR en vez de código (nueva sesión con el mismo número). */
+  document.getElementById('lk-code-to-qr').addEventListener('click', function (e) {
+    e.preventDefault();
+    if (sid) fetch('/api/link/' + encodeURIComponent(sid), { method: 'DELETE' }).catch(function () {});
+    if (sock) { try { sock.disconnect(); } catch (e2) {} sock = null; }
+    sid = null;
+    startLink('qr');
   });
   copyBtn.addEventListener('click', function () {
     if (code && navigator.clipboard) navigator.clipboard.writeText(code).catch(function () {});
   });
-  document.getElementById('lk-cancel').addEventListener('click', function () {
-    if (sid) fetch('/api/link/' + encodeURIComponent(sid), { method: 'DELETE' }).catch(function () {});
-    reset();
-  });
+  document.getElementById('lk-cancel-qr').addEventListener('click', cancelLink);
+  document.getElementById('lk-cancel-code').addEventListener('click', cancelLink);
 })();
 </script>
 </body>
