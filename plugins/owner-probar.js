@@ -26,7 +26,14 @@
 //     botJid de Meta AI) para que Android renderice la tarjeta; html y
 //     htmlart ya reenvían por defecto (Baileys2027 PR #14).
 //   .probar viewonce         -> estado Elaina 1.5.0 fases 0-5 (opciones
-//     viewOnce activas + helpers presentes, sin red ni envíos)
+//     viewOnce activas + helpers presentes, sin red ni envíos); citando
+//     un view-once lo revela con readViewOnce de la librería (.rvo intacto)
+//   .probar variantes        -> citando media: grupos HD/HEVC/motion del
+//     store y calidad elegida (getMediaVariants/getMediaVariant)
+//   .probar newsletter [jid|invite] -> solo lectura: sin argumento lista
+//     métodos sin red; con argumento, newsletterMetadata resumido
+//   .probar catalogo [jid]   -> solo lectura: sin argumento lista métodos
+//     sin red; con argumento, getCatalog+getCollections resumidos
 //   .probar reenvio          -> reenvía una respuesta rica REAL de Meta AI
 //     (responde a ese mensaje): usa forwardRichResponse, con la firma de Meta
 //     intacta. Si el citado no trae richResponseMessage, avisa en vez de romper.
@@ -40,7 +47,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { elaina150Status } from '../src/libraries/elaina150.js';
+import {
+  elaina150Status, isViewOnceContent, mediaVariantsReport,
+  parseNewsletterArg, parseCatalogArg, summarizeNewsletter,
+  summarizeCatalog, viewOnceSendPayload,
+} from '../src/libraries/elaina150.js';
 import botStore from '../src/libraries/store.js';
 
 const execFileAsync = promisify(execFile);
@@ -453,10 +464,121 @@ const handler = async (m, { conn, text }) => {
       return m.reply(`✏️ *Edición descifrada*\n• decryptMessageEdit: ${has ? 'presente ✅' : 'NO disponible ❌'}\n\nEs automática: edita un mensaje que TÚ enviaste en este chat y el bot lo recibe como actualización con el texto nuevo. No hay que mandar nada.\n\nPara probarlo: manda un mensaje, edítalo, y revisa si el bot lo procesa (p. ej. en los logs).`);
     }
 
+    // ── Elaina 1.5.0 conectado: variantes / newsletter / catálogo ──────────
+    // Mensaje citado como WAMessage completo: primero el original del
+    // store del bot (trae claves y asociación de variantes); si no está,
+    // se reconstruye desde la copia citada del contexto.
+    const quotedWAMessage = () => {
+      const quoted = m.quoted;
+      if (!quoted) return null;
+      const qid = quoted.id || m.msg?.contextInfo?.stanzaId;
+      try {
+        const stored = qid && (botStore.loadMessageById?.(qid) || botStore.loadMessage?.(m.chat, qid));
+        if (stored?.message) return stored;
+      } catch {}
+      const rawQuoted = m.msg?.contextInfo?.quotedMessage
+        || m.message?.extendedTextMessage?.contextInfo?.quotedMessage;
+      if (!rawQuoted) return null;
+      return {
+        key: {
+          remoteJid: m.msg?.contextInfo?.remoteJid || m.chat,
+          id: qid || '',
+          participant: m.msg?.contextInfo?.participant,
+          fromMe: !!quoted.fromMe,
+        },
+        message: rawQuoted,
+      };
+    };
+    const storePool = () => {
+      try {
+        const buckets = botStore.toJSON?.().messages || {};
+        const mine = [buckets[m.chat], buckets[m.quoted?.chat]].filter(Array.isArray);
+        const chosen = mine.length ? mine : Object.values(buckets).filter(Array.isArray);
+        return chosen.flatMap((arr) => arr.slice(-1000));
+      } catch {
+        return [];
+      }
+    };
+
+    if (sub === 'variantes' || sub === 'variants') {
+      if (typeof baileys.getMediaVariants !== 'function' && typeof baileys.getMediaVariant !== 'function') {
+        return notAvailable('getMediaVariants/getMediaVariant');
+      }
+      const quotedMsg = quotedWAMessage();
+      if (!quotedMsg) return m.reply('❌ Responde a una imagen o vídeo con *.probar variantes* (busca sus variantes HD/HEVC/motion en el store).');
+      try {
+        const report = mediaVariantsReport(baileys, quotedMsg, storePool());
+        return m.reply(['🎞️ *Variantes de media (fase 1)*', ...report.lines].join('\n'));
+      } catch (e) {
+        return m.reply(`❌ Variantes: ${e?.message || e}`);
+      }
+    }
+
+    if (sub === 'newsletter' || sub === 'canal') {
+      const methods = ['newsletterMetadata', 'newsletterUpdateAdminProfileSetting'];
+      const presence = methods.map((name) => `• ${name}: ${typeof conn[name] === 'function' ? '✅' : '❌'}`).join('\n');
+      if (!args[0]) {
+        return m.reply(`📰 *Newsletter (fase 3, solo lectura)*\n${presence}\n\nSin argumento no se llama a la red. Uso: *.probar newsletter <jid@newsletter|invite|enlace de canal>*`);
+      }
+      const parsed = parseNewsletterArg(args[0]);
+      if (!parsed) return m.reply('❌ Argumento inválido. Uso: *.probar newsletter <123@newsletter|código invite|https://whatsapp.com/channel/...>*');
+      if (typeof conn.newsletterMetadata !== 'function') return notAvailable('newsletterMetadata');
+      try {
+        const meta = await conn.newsletterMetadata(parsed.type, parsed.key);
+        return m.reply(['📰 *Newsletter (solo lectura)*', ...summarizeNewsletter(meta)].join('\n'));
+      } catch (e) {
+        return m.reply(`❌ newsletterMetadata: ${e?.message || e}`);
+      }
+    }
+
+    if (sub === 'catalogo' || sub === 'catalog' || sub === 'catálogo') {
+      const methods = ['getCatalog', 'getCollections'];
+      const presence = methods.map((name) => `• ${name}: ${typeof conn[name] === 'function' ? '✅' : '❌'}`).join('\n');
+      if (!args[0]) {
+        return m.reply(`🛍️ *Catálogo (fase 3, solo lectura)*\n${presence}\n\nSin argumento no se llama a la red. Uso: *.probar catalogo <jid del negocio>*`);
+      }
+      const jid = parseCatalogArg(args[0]);
+      if (!jid) return m.reply('❌ Argumento inválido. Uso: *.probar catalogo <número o jid@s.whatsapp.net del negocio>*');
+      if (typeof conn.getCatalog !== 'function' && typeof conn.getCollections !== 'function') {
+        return notAvailable('getCatalog/getCollections');
+      }
+      const lines = ['🛍️ *Catálogo (solo lectura)*'];
+      let catalog = null;
+      let collections = null;
+      if (typeof conn.getCatalog === 'function') {
+        try { catalog = await conn.getCatalog({ jid, limit: 10 }); }
+        catch (e) { lines.push(`• getCatalog falló: ${e?.message || e}`); }
+      } else lines.push('• getCatalog: ❌ no disponible');
+      if (typeof conn.getCollections === 'function') {
+        try { collections = await conn.getCollections(jid, 10); }
+        catch (e) { lines.push(`• getCollections falló: ${e?.message || e}`); }
+      } else lines.push('• getCollections: ❌ no disponible');
+      lines.push(...summarizeCatalog(catalog, collections));
+      return m.reply(lines.join('\n'));
+    }
+
     if (sub === 'viewonce') {
-      // Diagnóstico Elaina 1.5.0 fases 0-5: opciones activas en este
-      // socket y helpers presentes en la librería instalada. Sin red
-      // ni envíos: newsletter/catálogo solo se reportan por presencia.
+      // Citando un view-once: se revela con readViewOnce de la librería
+      // (ruta de prueba; .rvo sigue intacto). Sin citado: diagnóstico.
+      if (m.quoted) {
+        const quotedMsg = quotedWAMessage();
+        if (!quotedMsg || !isViewOnceContent(quotedMsg.message)) {
+          return m.reply('❌ El mensaje citado no parece view-once. Cita un view-once con *.probar viewonce*, o mándalo sin citar para el diagnóstico.');
+        }
+        if (typeof baileys.readViewOnce !== 'function') return notAvailable('readViewOnce (usa .rvo mientras tanto)');
+        try {
+          const result = await baileys.readViewOnce(conn, quotedMsg, { store: botStore, timeoutMs: 30000 });
+          const payload = viewOnceSendPayload(result || {});
+          if (!payload) {
+            const text = result?.caption || '';
+            return m.reply(text ? `👁️ *View-once de texto:*\n${text}` : '❌ readViewOnce no devolvió contenido (puede haber expirado o faltar en el store; prueba .rvo).');
+          }
+          await conn.sendMessage(m.chat, payload, { quoted: m });
+          return ok(`view-once revelado con readViewOnce (${result.mediaType || result.mimetype || 'media'}, ${result.buffer.length} bytes)`);
+        } catch (e) {
+          return m.reply(`❌ readViewOnce: ${e?.message || e} (prueba .rvo)`);
+        }
+      }
       const st = elaina150Status(baileys, conn);
       const yn = (v) => (v ? '✅' : '❌');
       const line = (label, obj) => `• ${label}: ${Object.entries(obj).map(([k, v]) => `${k} ${yn(v)}`).join(' · ')}`;
@@ -467,10 +589,11 @@ const handler = async (m, { conn, text }) => {
         line('Fase 1 media', st.fase1),
         line('Fase 2 audio sticker', st.fase2),
         line('Fase 3 newsletter/catálogo', st.fase3),
-        `• Fase 4 placeholderResend ${yn(st.fase4.placeholderResend)} · store alias PDO ${yn(st.fase4.storeAliasPdo)}`,
-        `• Fase 5 spoofAndroid ${yn(st.fase5.spoofAndroid)}`,
+        `• Fase 4 placeholderResend ${yn(st.fase4.placeholderResend)} · store alias PDO ${yn(st.fase4.storeAliasPdo)} · readViewOnce ${yn(st.fase4.readViewOnce)}`,
+        `• Fase 5 spoofAndroid ${yn(st.fase5.spoofAndroid)} · flip Web→Android ${st.flipWebToAndroid ? 'activo' : 'CANCELADO (login Android vía spoof)'}`,
         '',
         'Si algo sale ❌, falta fusionar Baileys2027 #20 y reinstalar: pull + `rm -rf node_modules/baileys && npm install` + reinicio.',
+        'Pruebas conectadas: *.probar variantes* (citando media) · *.probar newsletter [jid|invite]* · *.probar catalogo [jid]* · *.probar viewonce* citando un view-once lo revela.',
         '⚠️ Nunca probar el spoof con la cuenta marcada en reposo hasta el 2026-12-18.',
       ].join('\n'));
     }
