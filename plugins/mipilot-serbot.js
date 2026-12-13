@@ -13,7 +13,29 @@
  */
 
 import qrcode from 'qrcode';
-import { connectSubBot } from '../src/libraries/subbot.js';
+import { connectSubBot, normalizeMxNumber } from '../src/libraries/subbot.js';
+
+// Número tecleado como argumento (.code <número>, .serbot <número> --web):
+// mismo patrón que .deletebot (mipilot-jadibot-deletebot.js). Se juntan
+// los tokens (".code +52 1 ..." con espacios llega como varios args) y se
+// dejan solo dígitos; un número usable tiene de 10 a 15 dígitos (E.164).
+// Mexicano sin el 1 (52 + 10) o con solo los 10 dígitos nacionales: la
+// sesión se guarda con el 521 completo. Regla anti-token: cada token
+// debe ser solo caracteres de teléfono (+, dígitos, espacios, paréntesis,
+// guiones); un token base64 de sesión trae letras y "=" y nunca pasa
+// este filtro, así que .serbot <token> sigue funcionando como antes.
+// Las menciones (@<número>) no cuentan como número escrito: van por
+// m.mentionedJid. Si no hay número claro se devuelve null.
+function argToNumber(args) {
+  if (!Array.isArray(args) || !args.length) return null;
+  const tokens = args.filter((a) => typeof a === 'string' && !a.startsWith('@'));
+  if (!tokens.length || !tokens.every((a) => /^\+?[\d\s().-]+$/.test(a))) return null;
+  const digits = tokens.join('').replace(/[^0-9]/g, '');
+  if (digits.length < 10 || digits.length > 15) return null;
+  if (/^52\d{10}$/.test(digits)) return normalizeMxNumber(digits);
+  if (/^\d{10}$/.test(digits)) return '521' + digits;
+  return digits;
+}
 
 let handler = async (m, { conn, args, usedPrefix, command }) => {
   const idioma = global.db.data.users[m.sender]?.language || global.defaultLenguaje;
@@ -43,12 +65,6 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
     return parentw.reply(m.chat, tradutor.texto2[0] + phone + tradutor.texto2[1] + usedPrefix + command + tradutor.texto2[2], m);
   }
 
-  const who = m.mentionedJid?.[0] || (m.fromMe ? parentw.user.jid : m.sender);
-  // B11: quitar el :N antes de sacar dígitos: una mención LID cruda
-  // (521...:5@lid) daba '521...:5' y connectSubBot pedía código/QR
-  // para un número inválido. Patrón de mipilot-subbotconfig.js:34.
-  const uniqid = String(who || '').split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
-
   // Opciones de conexión (insensibles a mayúsculas: --QR, --Code, --WEB,
   // --Qr... todas valen). Se quitan de args para que lo que quede sea
   // solo el token (si lo hay). Antes solo se reconocía '--code' en
@@ -68,6 +84,20 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
   // cualquiera de los dos (la sesión se queda en Web, sin flip).
   const webOnly = hasWeb;
 
+  // Número a vincular, en orden: el escrito como argumento
+  // (.code <número> / .serbot <número> --web), la mención y, sin
+  // ambos, el remitente. Antes el número escrito se ignoraba y
+  // siempre se vinculaba al remitente (2026-12-11: el código salía
+  // para otro número y WhatsApp lo rechazaba). Solo se trata como
+  // número si es telefónico claro (ver argToNumber): un token base64
+  // de .serbot no pasa el filtro y sigue siendo token.
+  const argNumber = argToNumber(restArgs);
+  const who = argNumber || m.mentionedJid?.[0] || (m.fromMe ? parentw.user.jid : m.sender);
+  // B11: quitar el :N antes de sacar dígitos: una mención LID cruda
+  // (521...:5@lid) daba '521...:5' y connectSubBot pedía código/QR
+  // para un número inválido. Patrón de mipilot-subbotconfig.js:34.
+  const uniqid = String(who || '').split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
+
   // Sin argumentos: menú profesional con el panel y las opciones de
   // conexión (no se conecta nada). Con mención sí se conecta (es el
   // comportamiento de antes: el mencionado es el número a vincular).
@@ -79,8 +109,9 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
   }
 
   // Token de sesión (solo .serbot/.jadibot sin flags, como antes):
-  // `.code` nunca usa token (siempre pide el código).
-  const token = isCodeCmd ? null : (restArgs[0] || null);
+  // `.code` nunca usa token (siempre pide el código) y si el
+  // argumento era un número telefónico claro tampoco hay token.
+  const token = isCodeCmd || argNumber ? null : (restArgs[0] || null);
 
   // Clave del último QR enviado: cada QR nuevo borra el anterior
   // (ya expiró y no sirve), para no llenar el chat de QR viejos.
@@ -153,7 +184,15 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
           else if (event.kind === 'closed') text = tradutor.texto11[0] + retries + tradutor.texto11[1];
           else if (event.kind === 'lost') text = tradutor.texto12[0] + retries + tradutor.texto12[1];
           else if (event.kind === 'timeout') text = tradutor.texto15[0] + retries + tradutor.texto15[1];
-          else if (event.kind === 'unknown') text = tradutor.texto16[0] + (event.statusCode || '') + tradutor.texto16[1] + (event.connection || '') + tradutor.texto16[2];
+          else if (event.kind === 'unknown') {
+            // Sin statusCode no se imprime el ": close" crudo que
+            // salía antes ("Razón desconocida. : close"): solo la
+            // frase y la invitación a reportar. Con statusCode se
+            // muestra el código, sin el estado de conexión crudo.
+            text = event.statusCode
+              ? tradutor.texto16[0] + event.statusCode + tradutor.texto16[2]
+              : `${tradutor.texto16[0].trim()}${tradutor.texto16[2]}`;
+          }
           if (text) await parentw.sendMessage(m.chat, { text }, { quoted: m });
           break;
         }

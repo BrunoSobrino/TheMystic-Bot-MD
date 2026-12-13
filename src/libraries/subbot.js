@@ -500,9 +500,18 @@ export async function connectSubBot({ number, useCode = false, token = null, web
   // global.conns y bloquear por ellos impediría re-vincular un
   // sub-bot caído (p. ej. tras borrar la sesión por 401).
   const already = findSubBot(uniqid);
-  if (already && already.ws?.readyState === 1) {
+  if (already && already.ws?.readyState === 1 && !already.fstop) {
     await emit({ type: 'closed', kind: 'already-connected' });
     return { number: uniqid, cancel() {} };
+  }
+  // Socket anterior detenido con .stop (fstop, aún en su espera de
+  // 5 s o ya cerrándose) o muerto (readyState 2/3): se saca de
+  // global.conns ANTES de crear el socket nuevo. Si se quedaba, el
+  // primer .code tras un .stop chocaba con ese socket y su cierre
+  // se reportaba como "Motivo desconocido" / "Razón desconocida.
+  // : close" en vez de reconectar limpio (2026-12-11).
+  if (already && (already.fstop || already.ws?.readyState === 2 || already.ws?.readyState === 3)) {
+    removeFromConns(already);
   }
   // P3: en enfriamiento por 401 repetidos: no se crea socket ni se
   // toca la carpeta; el llamador avisa hasta qué hora esperar.
@@ -885,6 +894,20 @@ export async function connectSubBot({ number, useCode = false, token = null, web
         clearStabilityTimer();
         const statusCode = lastDisconnect?.error?.output?.statusCode || lastDisconnect?.error?.output?.payload?.statusCode;
         const retries = number() ? global.dataconst[number()] : undefined;
+        // Detenido intencional (.stop o panel): fstop manda sobre
+        // cualquier statusCode, salvo un 401 real (loggedOut), que
+        // sigue su gate de abajo. El cierre de .stop llega sin
+        // statusCode (conn.end()/ws.close() local) o con 428, y
+        // antes caía al else final: aviso "Motivo desconocido",
+        // emit 'unknown' y hasta creloadHandler reconectando un
+        // sub-bot que el usuario acababa de detener (2026-12-11).
+        if (conn.fstop && statusCode !== DisconnectReason.loggedOut) {
+          notifySubBotEvent({ number: uniqid, title: '\u23F8\uFE0F Detenido', detail: 'Se detuvo con .stop o desde el panel. Usa .serbot para reconectarlo.', kind: 'stopped', statusCode, whatsapp: false });
+          await emit({ type: 'closed', kind: 'stopped', statusCode, retries });
+          finishPending();
+          removeFromConns(conn);
+          return;
+        }
         if (conn.user && retries == 3) {
           notifySubBotEvent({ number: uniqid, title: '\u26A0\uFE0F Desconectado', detail: 'Se agotaron los reintentos de conexión.', kind: 'retries-exhausted', statusCode });
           await emit({ type: 'closed', kind: 'retries-exhausted', statusCode, retries });
