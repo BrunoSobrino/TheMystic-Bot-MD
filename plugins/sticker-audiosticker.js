@@ -144,7 +144,7 @@ async function encodeAnimatedWebp(inPath, dir) {
 }
 
 async function runAnimatedEncode(inPath, outPath, fps, qv, size) {
-  await execFileAsync('ffmpeg', [
+  const args = [
     '-y', '-loglevel', 'error',
     '-i', inPath,
     '-t', String(MAX_SECONDS),
@@ -156,9 +156,23 @@ async function runAnimatedEncode(inPath, outPath, fps, qv, size) {
     '-loop', '0',
     '-preset', 'picture',
     '-an',
-    '-vsync', '0',
+    // ffmpeg 7+ (Termux) quitó '-vsync' ("Unrecognized option
+    // 'vsync'", 2026-12-12): el reemplazo es '-fps_mode passthrough'
+    // (equivale al viejo -vsync 0).
+    '-fps_mode', 'passthrough',
     outPath,
-  ], { timeout: 120000 });
+  ];
+  try {
+    await execFileAsync('ffmpeg', args, { timeout: 120000 });
+  } catch (err) {
+    // ffmpeg viejo (< 5.1) no conoce '-fps_mode': se reintenta sin
+    // esa opción (el filtro fps ya fija la cadencia). Cualquier
+    // otro error se propaga como antes.
+    const text = String(err?.stderr || err?.message || '');
+    if (!/fps_mode/.test(text) || !/unrecognized|not found|invalid/i.test(text)) throw err;
+    const retryArgs = args.filter((a, i) => a !== '-fps_mode' && args[i - 1] !== '-fps_mode');
+    await execFileAsync('ffmpeg', retryArgs, { timeout: 120000 });
+  }
 }
 
 async function fixColorMetadata(inPath, dir) {
