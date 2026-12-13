@@ -379,6 +379,10 @@ const handler = async (m, { conn, text }) => {
       const thumbnail = await thumbJpeg(mini ? 200 : 640);
       await conn.sendMessage(m.chat, {
         text: `🔗 Prueba de enlace con tarjeta ${mini ? 'pequeña' : 'grande'} (externalAdReply).\nhttps://github.com/BrunoSobrino/TheMystic-Bot-MD`,
+        // Sin link preview normal: si el texto con URL genera matchedText,
+        // el WhatsApp normal oculta la tarjeta externalAdReply (en Business
+        // sí se veía). mediaUrl = sourceUrl, como en la tarjeta de Elaina.
+        linkPreview: null,
         contextInfo: {
           externalAdReply: {
             title: 'TheMystic-Bot-MD',
@@ -387,6 +391,7 @@ const handler = async (m, { conn, text }) => {
             ...(thumbnail ? { thumbnail } : {}),
             renderLargerThumbnail: !mini,
             sourceUrl: 'https://github.com/BrunoSobrino/TheMystic-Bot-MD',
+            mediaUrl: 'https://github.com/BrunoSobrino/TheMystic-Bot-MD',
             showAdAttribution: false
           }
         }
