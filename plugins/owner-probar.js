@@ -34,6 +34,15 @@
 //     métodos sin red; con argumento, newsletterMetadata resumido
 //   .probar catalogo [jid]   -> solo lectura: sin argumento lista métodos
 //     sin red; con argumento, getCatalog+getCollections resumidos
+//   .probar estado           -> cita fabricada de estado (status@broadcast):
+//     tarjeta "WhatsApp · Estado / Contacto" sobre un texto de prueba
+//   .probar cupon|dashboard  -> interactivo crudo { interactive } con imagen
+//     de cabecera, single_select y limited_time_offer (messageParamsJson);
+//     necesita la forma cruda de Baileys2027 #22 ya fusionado
+//   .probar enlace [mini]    -> externalAdReply con miniatura grande
+//     (renderLargerThumbnail); con "mini" la miniatura va pequeña
+//   .probar interactivo [quick] -> interactivo crudo con imagen de cabecera
+//     y nativeFlow sin botones; con argumento, botones quick_reply
 //   .probar reenvio          -> reenvía una respuesta rica REAL de Meta AI
 //     (responde a ese mensaje): usa forwardRichResponse, con la firma de Meta
 //     intacta. Si el citado no trae richResponseMessage, avisa en vez de romper.
@@ -103,6 +112,41 @@ const handler = async (m, { conn, text }) => {
     const quoted = createFakeQuoted(content, { remoteJid: m.chat, participant: botJid });
     await conn.sendMessage(m.chat, { text: `Cita falsa: ${label}.` }, { quoted });
     return ok(`cita falsa: ${label}`);
+  };
+
+  // Imagen del menú (Buffer que carga config.js) para cabeceras/tarjetas.
+  const menuImage = () => (Buffer.isBuffer(global.imagen1) && global.imagen1.length ? global.imagen1 : null);
+  // Miniatura jpeg reducida con sharp si está; si no, el Buffer tal cual.
+  const thumbJpeg = async (size = 640) => {
+    const source = menuImage();
+    if (!source) return null;
+    try {
+      const sharpMod = await import('sharp');
+      const sharp = sharpMod.default || sharpMod;
+      return await sharp(source).resize(size, size, { fit: 'inside' }).jpeg({ quality: 80 }).toBuffer();
+    } catch {
+      return source;
+    }
+  };
+  // Interactivo crudo { interactive: {...} } de Baileys2027 #22: header con
+  // imagen Buffer, body/footer y nativeFlow { buttons, messageParamsJson }.
+  // Una librería vieja no conoce la clave y revienta con "Invalid media
+  // type": se traduce a un aviso claro de reinstalar Baileys.
+  const sendRawInteractive = async (interactive) => {
+    if (typeof baileys.generateWAMessageContent !== 'function') {
+      await notAvailable('generateWAMessageContent (interactivo crudo, Baileys2027 #22)');
+      return false;
+    }
+    try {
+      await conn.sendMessage(m.chat, { interactive }, { quoted: m });
+      return true;
+    } catch (e) {
+      if (/invalid media type/i.test(e?.message || '')) {
+        await m.reply('❌ El Baileys instalado no soporta el interactivo crudo { interactive } (Baileys2027 #22). Actualiza con pull + `rm -rf node_modules/baileys && npm install` + reinicio.');
+        return false;
+      }
+      throw e;
+    }
   };
 
   try {
@@ -251,6 +295,125 @@ const handler = async (m, { conn, text }) => {
         }]
       }, m);
       return ok('lista nativa (single_select)');
+    }
+
+    // ── Tipos nuevos: estado / cupón / enlace / interactivo crudo ─────────
+    // Cita de estado: el citado apunta a status@broadcast con el remitente
+    // como participante; generateWAMessageFromContent pone remoteJid,
+    // participant, stanzaId y quotedMessage en el contextInfo, y WhatsApp
+    // dibuja la tarjeta "WhatsApp · Estado / Contacto".
+    if (sub === 'estado' || sub === 'status') {
+      const participant = /@s\.whatsapp\.net$/.test(m.sender || '')
+        ? m.sender
+        : botJid.split(':')[0].split('@')[0] + '@s.whatsapp.net';
+      const stanzaId = typeof baileys.generateMessageIDV2 === 'function'
+        ? baileys.generateMessageIDV2()
+        : '3EB0' + Array.from({ length: 16 }, () => '0123456789ABCDEF'[Math.floor(Math.random() * 16)]).join('');
+      const quoted = {
+        key: { remoteJid: 'status@broadcast', fromMe: false, id: stanzaId, participant },
+        message: { conversation: 'Estado de prueba de TheMystic-Bot 🔮' }
+      };
+      await conn.sendMessage(m.chat, { text: '👀 Cita de estado de prueba: arriba debería verse la tarjeta del estado citado.' }, { quoted });
+      return ok('cita de estado (status@broadcast)');
+    }
+
+    // Cupón/dashboard: interactivo crudo con oferta de tiempo limitado
+    // (limited_time_offer en messageParamsJson) y lista single_select.
+    if (sub === 'cupon' || sub === 'cupón' || sub === 'dashboard') {
+      const user = global.db?.data?.users?.[m.sender] || {};
+      const nivel = Number(user.level) || 0;
+      const exp = Number(user.exp) || 0;
+      const progreso = Math.min(10, Math.max(0, Math.floor((exp % 1000) / 100)));
+      const barra = '█'.repeat(progreso) + '░'.repeat(10 - progreso);
+      const body = [
+        '🔮 *TheMystic-Bot-MD — Panel*',
+        '',
+        `👤 *Perfil:* ${m.pushName || 'Owner'}`,
+        `⭐ *Nivel:* ${nivel} · *EXP:* ${exp}`,
+        `📈 *Progreso:* [${barra}] ${progreso * 10}%`,
+        '',
+        '🖥️ *Sistema*',
+        `• Bot: ${global.wm || 'TheMystic-Bot'}`,
+        `• Plataforma: ${process.platform} · Node ${process.version}`,
+        `• Activo: ${Math.floor(process.uptime() / 60)} min`,
+        '',
+        '🎟️ Tienes una oferta activa: copia el código *MYSTIC* antes de que expire y abre el menú para seguir.'
+      ].join('\n');
+      const image = menuImage();
+      const sent = await sendRawInteractive({
+        header: { title: 'TheMystic-Bot', ...(image ? { image } : {}) },
+        body: { text: body },
+        footer: 'TheMystic-Bot-MD · Panel de prueba',
+        nativeFlow: {
+          buttons: [{
+            name: 'single_select',
+            buttonParamsJson: JSON.stringify({
+              title: 'Abrir menú',
+              sections: [{
+                title: 'Acciones rápidas',
+                rows: [
+                  { title: 'Ping', description: 'Latencia del bot', id: '.ping' },
+                  { title: 'Menú', description: 'Menú principal del bot', id: '.menu' }
+                ]
+              }]
+            })
+          }],
+          messageParamsJson: JSON.stringify({
+            limited_time_offer: {
+              text: 'Dashboard',
+              url: 'https://github.com/BrunoSobrino/TheMystic-Bot-MD',
+              copy_code: 'MYSTIC',
+              expiration_time: Math.floor(Date.now() / 1000) + 86400
+            }
+          })
+        }
+      });
+      if (!sent) return;
+      return ok('cupón/dashboard (limited_time_offer + single_select)');
+    }
+
+    // Enlace con tarjeta externalAdReply: miniatura grande por defecto;
+    // ".probar enlace mini" manda la pequeña para comparar.
+    if (sub === 'enlace' || sub === 'link') {
+      const mini = (args[0] || '').toLowerCase() === 'mini';
+      const thumbnail = await thumbJpeg(mini ? 200 : 640);
+      await conn.sendMessage(m.chat, {
+        text: `🔗 Prueba de enlace con tarjeta ${mini ? 'pequeña' : 'grande'} (externalAdReply).\nhttps://github.com/BrunoSobrino/TheMystic-Bot-MD`,
+        contextInfo: {
+          externalAdReply: {
+            title: 'TheMystic-Bot-MD',
+            body: 'Bot de WhatsApp en JavaScript con Baileys2027',
+            mediaType: 1,
+            ...(thumbnail ? { thumbnail } : {}),
+            renderLargerThumbnail: !mini,
+            sourceUrl: 'https://github.com/BrunoSobrino/TheMystic-Bot-MD',
+            showAdAttribution: false
+          }
+        }
+      }, { quoted: m });
+      return ok(`enlace externalAdReply (${mini ? 'miniatura pequeña' : 'miniatura grande'})`);
+    }
+
+    // Interactivo crudo mínimo: imagen de cabecera y nativeFlow sin
+    // botones; con argumento (p. ej. "quick") lleva quick_reply.
+    if (sub === 'interactivo') {
+      const conBotones = args.length > 0;
+      const image = menuImage();
+      const sent = await sendRawInteractive({
+        header: { title: 'TheMystic-Bot', ...(image ? { image } : {}) },
+        body: { text: conBotones ? 'Interactivo de prueba con botones quick_reply.' : 'Interactivo de prueba sin botones (nativeFlow vacío).' },
+        footer: 'TheMystic-Bot-MD',
+        nativeFlow: {
+          buttons: conBotones
+            ? [
+                { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: 'Ping', id: '.ping' }) },
+                { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: 'Menú', id: '.menu' }) }
+              ]
+            : []
+        }
+      });
+      if (!sent) return;
+      return ok(`interactivo crudo (${conBotones ? 'quick_reply' : 'sin botones'})`);
     }
 
     // ── Reenvío de respuesta rica REAL de Meta AI (prueba) ─────────────────
