@@ -30,7 +30,7 @@ import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import os from 'node:os';
 import { addExif } from '../src/libraries/sticker.js';
-import { sendSoundSticker } from '../src/libraries/sound-sticker.js';
+import { sendSoundSticker, sendSoundSticker150 } from '../src/libraries/sound-sticker.js';
 import { canonicalUserJid } from '../src/libraries/lid.js';
 
 const execFileAsync = promisify(execFile);
@@ -258,6 +258,18 @@ async function withExif(webp) {
 
 async function sendWithSoundOrFallback(conn, m, stickerBuffer, isAnimated, audio, durationMs, tradutor) {
   try {
+    // Elaina 1.5.0 fase 2: payload completo de la librería nueva
+    // (wrapper, emoji, mediaDomainInfo, messageSecret, reuse). Si la
+    // librería instalada aún no lo trae o la preparación falla antes
+    // de enviar, se cae al encoder propio de siempre.
+    const sent150 = await sendSoundSticker150(conn, m.chat, {
+      sticker: stickerBuffer,
+      audio,
+      durationMs,
+      isAnimated,
+      quoted: m,
+    });
+    if (sent150) return true;
     try {
       await sendSoundSticker(conn, m.chat, {
         sticker: stickerBuffer,

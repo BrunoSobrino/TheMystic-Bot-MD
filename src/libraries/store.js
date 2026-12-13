@@ -29,6 +29,13 @@ const TIME_TO_DATA_STALE = 5 * 60 * 1000;
 const MAX_MESSAGES_PER_CHAT = 5000;
 const MAX_CHATS = 10000;
 const MAX_PRESENCES_PER_CHAT = 5000;
+// Alias PDO (Elaina 1.5.0 fase 4, Baileys2027 PR #20): con
+// viewOnce.placeholderResend el teléfono puede reenviar el view-once
+// con un id nuevo (3EB0... en messageStubParameters). El alias
+// bidireccional correlaciona id original <-> id del reenvío para que
+// .rvo/getMessage encuentren el contenido por cualquiera de los dos.
+// Mismo tope FIFO que la librería: 1000 pares.
+const MAX_PDO_ALIASES = 1000;
 
 // Recorta un objeto a `max` claves, borrando las más viejas primero.
 function trimObjectToLimit(obj, max) {
@@ -50,6 +57,33 @@ function makeInMemoryStore() {
     // llama una vez por conn (principal y cada sub-bot) sobre este mismo
     // store singleton.
     const boundConns = [];
+
+    // Alias PDO id original <-> id del reenvío (ver MAX_PDO_ALIASES).
+    const pdoAliases = new Map();
+
+    function registerPdoAlias(originalId, resendId) {
+        if (!originalId || !resendId || originalId === resendId) return;
+        for (const [from, to] of [[originalId, resendId], [resendId, originalId]]) {
+            pdoAliases.delete(from);
+            pdoAliases.set(from, to);
+        }
+        while (pdoAliases.size > MAX_PDO_ALIASES * 2) {
+            pdoAliases.delete(pdoAliases.keys().next().value);
+        }
+    }
+
+    // Aprende el alias de un mensaje: el reenvío PDO trae el id nuevo
+    // en messageStubParameters (3EB0...); se registra contra key.id.
+    function learnPdoAlias(message) {
+        const id = message?.key?.id;
+        const params = message?.messageStubParameters;
+        if (!id || !Array.isArray(params)) return;
+        for (const param of params) {
+            if (typeof param === 'string' && param.startsWith('3EB0')) {
+                registerPdoAlias(id, param);
+            }
+        }
+    }
 
     // Clave canónica de un chat en el store: el teléfono si alguna conn
     // conoce el mapeo LID→PN, si no el JID decodificado (sin `:N`). Los
@@ -115,7 +149,23 @@ function makeInMemoryStore() {
                 if (message) break;
             }
         }
+        // Fase 4: si no apareció por su id, probar el alias PDO (el
+        // reenvío del placeholder llega con id nuevo).
+        if (!message && id) {
+            const alias = pdoAliases.get(id);
+            if (alias && alias !== id) {
+                const filter = m => m.key?.id == alias;
+                const messageFind = Object.entries(messages).find(([, msgs]) => msgs.find(filter));
+                message = messageFind?.[1]?.find(filter);
+            }
+        }
         return message || null;
+    }
+
+    // Busca en todos los chats por id, resolviendo el alias PDO en
+    // ambas direcciones (equivalente al loadMessageById de la librería).
+    function loadMessageById(id) {
+        return id ? loadMessage(id) : null;
     }
 
     async function fetchGroupMetadata(jid, groupMetadata) {
@@ -137,6 +187,7 @@ function makeInMemoryStore() {
         const candidates = storeJidCandidates(jid);
         jid = candidates.find(k => k in messages) || candidates[0];
         if (!jid) return;
+        learnPdoAlias(message);
         if (!(jid in messages)) messages[jid] = [];
         delete message.message?.messageContextInfo;
         delete message.message?.senderKeyDistributionMessage;
@@ -172,6 +223,7 @@ function makeInMemoryStore() {
         conn.ev.on('messages.update', updates => {
             for (const { key, update } of updates) {
                 const jid = key.remoteJid?.decodeJid?.();
+                learnPdoAlias({ key, messageStubParameters: update?.messageStubParameters });
                 const message = loadMessage(jid, key.id);
                 if (message) Object.assign(message, update);
             }
@@ -260,7 +312,7 @@ function makeInMemoryStore() {
         }
     }
 
-    return { bind, loadMessage, toJSON, fromJSON, upsertMessage, fetchGroupMetadata };
+    return { bind, loadMessage, loadMessageById, registerPdoAlias, toJSON, fromJSON, upsertMessage, fetchGroupMetadata };
 }
 
 export default makeInMemoryStore();

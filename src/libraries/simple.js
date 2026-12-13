@@ -20,6 +20,7 @@ import {
 import store from "./store.js";
 import { createFakeQuoted } from "./fake-messages.js";
 import { buttonsEnabled } from "./buttons-config.js";
+import { enrichElaina150Media } from "./elaina150.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -40,6 +41,8 @@ const {
     makeInMemoryStore,
     getAggregateVotesInPollMessage,
     prepareWAMessageMedia,
+    getVideoMetadata,
+    getAudioDuration,
     WA_DEFAULT_EPHEMERAL,
 } = await import("baileys");
 
@@ -179,6 +182,11 @@ export function makeWASocket(connectionOptions, options = {}) {
         } catch {
             try { content = { ...content, ptt: false }; } catch {}
         }
+        // Elaina 1.5.0 fase 1: seconds/dimensiones de audio/video en
+        // Buffer con los parsers puros nuevos, si la librería los trae.
+        // Sin helper (librería vieja) o ante cualquier fallo, el
+        // contenido sale tal cual, como antes.
+        content = await enrichElaina150Media(content, { getVideoMetadata, getAudioDuration });
         return _sendMessage(jid, content, options);
     };
 

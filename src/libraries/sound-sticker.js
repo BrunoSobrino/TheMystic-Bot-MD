@@ -168,3 +168,56 @@ export async function sendSoundSticker(socket, jid, input) {
   await socket.relayMessage(jid, content, { messageId: message.key.id });
   return message.key.id;
 }
+
+/**
+ * Envío con el payload completo nuevo (Elaina 1.5.0 fase 2,
+ * Baileys2027 PR #20): prepareAudioStickerMessage arma wrapper,
+ * emoji, mediaDomainInfo E2EE y messageSecret, y reutiliza media ya
+ * subida. El payload NO va por sendMessage (generateWAMessageContent
+ * no conoce audioStickerMessage y caería a prepareWAMessageMedia):
+ * se genera con generateWAMessageFromContent y sale por relayMessage,
+ * igual que el camino viejo de arriba.
+ *
+ * Devuelve true si envió, false si la librería instalada aún no trae
+ * el helper o la preparación falló ANTES de enviar (ahí el llamador
+ * cae al encoder viejo). Si el relay falla, el error se propaga: no
+ * se reintenta por el otro camino para no duplicar el mensaje.
+ * `deps` permite inyectar stubs en pruebas.
+ */
+export async function sendSoundSticker150(socket, jid, input, deps = null) {
+  const baileys = deps || await import('baileys').catch(() => ({}));
+  if (typeof baileys.prepareAudioStickerMessage !== 'function'
+    || typeof baileys.generateWAMessageFromContent !== 'function'
+    || typeof socket?.relayMessage !== 'function'
+    || typeof socket?.waUploadToServer !== 'function') {
+    return false;
+  }
+  let payload;
+  try {
+    payload = await baileys.prepareAudioStickerMessage(
+      {
+        sticker: input.sticker,
+        audio: input.audio,
+        stickerOptions: { isAnimated: input.isAnimated !== false },
+        audioOptions: { seconds: Math.max(1, Math.ceil((input.durationMs || 1000) / 1000)) },
+      },
+      uploadOptions(socket),
+    );
+  } catch {
+    return false;
+  }
+  if (!payload?.audioStickerMessage?.message?.stickerMessage) return false;
+  let message;
+  try {
+    message = baileys.generateWAMessageFromContent(jid, payload, {
+      userJid: socket.user?.id,
+      quoted: input.quoted,
+    });
+  } catch {
+    // Fallo armando el mensaje (p. ej. citado sin forma de WAMessage):
+    // todavía no salió nada, el llamador puede usar el camino viejo.
+    return false;
+  }
+  await socket.relayMessage(jid, message.message, { messageId: message.key.id });
+  return true;
+}

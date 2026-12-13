@@ -43,6 +43,7 @@ import { fetchLatestWaVersion } from './wa-version.js';
 import store from './store.js';
 import { reportError } from './errorReport.js';
 import { ensureSubBotPanelPassword } from './subbotPanelAuth.js';
+import { elaina150ViewOnceOptions } from './elaina150.js';
 
 if (!Array.isArray(global.conns)) global.conns = [];
 if (!Array.isArray(global.dataconst)) global.dataconst = [];
@@ -702,6 +703,13 @@ export async function connectSubBot({ number, useCode = false, token = null, web
       // El browser lo elige pickSubBrowser() según si ya hay sesión (ver
       // arriba): Web para vincular, Android para ya conectado (view-once).
       browser: pickSubBrowser(),
+      // Elaina 1.5.0 fases 4-5 (Baileys2027 PR #20): placeholder resend
+      // view-once + spoofAndroid en el login, también en modo --web
+      // (ahí es donde puede dar view-once sin flip). El flip
+      // Web->Android no se quita: queda como camino probado hasta
+      // validar el spoof. Nunca probar con la cuenta marcada en
+      // reposo hasta el 2026-12-18. En librería vieja se ignora.
+      viewOnce: elaina150ViewOnceOptions(),
       // P-F: como el principal. El sub-bot no pone presencia online
       // al conectar: un cliente real no anuncia nada al conectar.
       markOnlineOnConnect: false,

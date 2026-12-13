@@ -25,6 +25,7 @@ import { Low, JSONFile } from 'lowdb';
 import store from './src/libraries/store.js';
 import { loadAuthState, hasExistingSession, SINGLE_FILE } from './src/libraries/auth-state.js';
 import { fetchLatestWaVersion } from './src/libraries/wa-version.js';
+import { elaina150ViewOnceOptions } from './src/libraries/elaina150.js';
 
 import { clearTmp, deleteCoreFiles, shouldLogError, clockString } from './src/libraries/functions.js';
 
@@ -220,6 +221,13 @@ const connectionOptions = {
   // (view-once). Solo afecta al bot principal (los sub-bots usan su propio
   // browser en subbot.js).
   browser: pickBrowser(),
+  // Elaina 1.5.0 fases 4-5 (Baileys2027 PR #20): placeholder resend de
+  // view-once + login Android (spoof) aunque el tuple sea Web. Con el
+  // spoof activo el flip Web->Android de pickBrowser() puede quedar
+  // redundante para el view-once, pero NO se quita en este PR: primero
+  // se valida el spoof aislado en el panel (número no marcado) y el
+  // flip sigue siendo el camino probado. En librería vieja se ignora.
+  viewOnce: elaina150ViewOnceOptions(),
   auth: {
     creds: state.creds,
     keys: makeCacheableSignalKeyStore(state.keys, Pino({ level: "fatal" }).child({ level: "fatal" })),
