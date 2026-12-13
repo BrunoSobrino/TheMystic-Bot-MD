@@ -43,6 +43,7 @@ import { fetchLatestWaVersion } from './wa-version.js';
 import store from './store.js';
 import { reportError } from './errorReport.js';
 import { ensureSubBotPanelPassword } from './subbotPanelAuth.js';
+import { elaina150ViewOnceOptions, elaina150ShouldFlipToAndroid } from './elaina150.js';
 
 if (!Array.isArray(global.conns)) global.conns = [];
 if (!Array.isArray(global.dataconst)) global.dataconst = [];
@@ -479,8 +480,9 @@ export async function deleteSubBot(jidOrNumber) {
  * Conecta un sub-bot. `number` es el número a vincular (solo dígitos),
  * `useCode` pide código de emparejamiento en vez de QR, `token` es un
  * token base64 de sesión (opcional, como `.serbot <token>`), `webOnly`
- * deja la sesión en Web todo el rato, sin el flip a Android (para
- * cuentas en riesgo; contrapartida: en Web no se ve el view-once).
+ * deja la sesión en Web todo el rato (para cuentas en riesgo). Con
+ * spoofAndroid activo el flip está cancelado en todos los modos y el
+ * login Android lo pone el spoof, también en --web.
  * Devuelve un handle `{ number, cancel }` para cancelar la conexión
  * mientras espera el escaneo/código.
  */
@@ -689,7 +691,9 @@ export async function connectSubBot({ number, useCode = false, token = null, web
     const pickSubBrowser = () => {
       if (handle.webOnly) return ['Ubuntu', 'Chrome', SUBBOT_CHROME_VERSION];
       const registered = !!(state.creds && state.creds.me && state.creds.registered);
-      if (registered) return ['Android', 'Chrome', SUBBOT_CHROME_VERSION];
+      // Flip CANCELADO con spoofAndroid activo (ver elaina150.js): la
+      // tupla se queda Web y el login Android lo pone el spoof.
+      if (registered && elaina150ShouldFlipToAndroid()) return ['Android', 'Chrome', SUBBOT_CHROME_VERSION];
       return useCode ? ['Ubuntu', 'Chrome', SUBBOT_CHROME_VERSION] : ['TheMystic-Bot-MD', 'Safari', SUBBOT_CHROME_VERSION];
     };
     const connectionOptions = {
@@ -702,6 +706,13 @@ export async function connectSubBot({ number, useCode = false, token = null, web
       // El browser lo elige pickSubBrowser() según si ya hay sesión (ver
       // arriba): Web para vincular, Android para ya conectado (view-once).
       browser: pickSubBrowser(),
+      // Elaina 1.5.0 fases 4-5 (Baileys2027 PR #20): placeholder resend
+      // view-once + spoofAndroid en el login, también en modo --web.
+      // El flip Web->Android queda CANCELADO con el spoof activo
+      // (instrucción de Bruno para probarlo de verdad); reactivarlo es
+      // poner spoofAndroid en false en elaina150.js. Nunca probar con
+      // la cuenta marcada en reposo hasta el 2026-12-18.
+      viewOnce: elaina150ViewOnceOptions(),
       // P-F: como el principal. El sub-bot no pone presencia online
       // al conectar: un cliente real no anuncia nada al conectar.
       markOnlineOnConnect: false,

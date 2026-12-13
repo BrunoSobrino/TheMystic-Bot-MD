@@ -25,6 +25,7 @@ import { Low, JSONFile } from 'lowdb';
 import store from './src/libraries/store.js';
 import { loadAuthState, hasExistingSession, SINGLE_FILE } from './src/libraries/auth-state.js';
 import { fetchLatestWaVersion } from './src/libraries/wa-version.js';
+import { elaina150ViewOnceOptions, elaina150ShouldFlipToAndroid } from './src/libraries/elaina150.js';
 
 import { clearTmp, deleteCoreFiles, shouldLogError, clockString } from './src/libraries/functions.js';
 
@@ -207,7 +208,9 @@ const pickBrowser = () => {
   // que es lo que un cliente real nunca hace. Si el 515 llega antes
   // de que creds.me esté en memoria, el socket nuevo se queda Web y
   // el flip ocurre en la siguiente reconexión: es la dirección segura.
-  if (state.creds.me && state.creds.registered) {
+  // Flip CANCELADO con spoofAndroid activo (ver elaina150.js): la
+  // tupla se queda Web siempre y el login Android lo pone el spoof.
+  if (elaina150ShouldFlipToAndroid() && state.creds.me && state.creds.registered) {
     return ['Android', 'Chrome', CHROME_VERSION];
   }
   return opcion === '1' || methodCodeQR ? ['TheMystic-Bot-MD', 'Safari', CHROME_VERSION] : ['Ubuntu', 'Chrome', CHROME_VERSION];
@@ -220,6 +223,13 @@ const connectionOptions = {
   // (view-once). Solo afecta al bot principal (los sub-bots usan su propio
   // browser en subbot.js).
   browser: pickBrowser(),
+  // Elaina 1.5.0 fases 4-5 (Baileys2027 PR #20): placeholder resend de
+  // view-once + login Android (spoof) aunque el tuple sea Web. El flip
+  // Web->Android de pickBrowser() queda CANCELADO con el spoof activo
+  // (instrucción de Bruno para probarlo de verdad); reactivarlo es
+  // poner spoofAndroid en false en elaina150.js. Nunca probar con la
+  // cuenta marcada en reposo hasta el 2026-12-18.
+  viewOnce: elaina150ViewOnceOptions(),
   auth: {
     creds: state.creds,
     keys: makeCacheableSignalKeyStore(state.keys, Pino({ level: "fatal" }).child({ level: "fatal" })),
