@@ -39,7 +39,6 @@
     "ab-downloader": "^2.0.0",
     "aptoide-scraper": "github:DIEGO-OFC/dv-aptoide-scraper",
     "awesome-phonenumber": "^2.68.0",
-    "abogus": "^2.1.1",
     "axios": "*",
     "baileys": "github:BrunoSobrino/Baileys2027",
     "cfonts": "^2.10.0",
@@ -91,7 +90,6 @@
     "wa-sticker-formatter": "^5.0.0",
     "sharp": "^0.35.0",
     "@img/sharp-wasm32": "^0.35.6",
-    "wreq-js": "^3.3.0",
     "ws": "^8.23.0",
     "xmldom": "^0.6.0"
   },
