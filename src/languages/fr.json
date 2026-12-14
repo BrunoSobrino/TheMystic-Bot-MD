@@ -43,7 +43,7 @@
    "texto6": "🎉 Récompense réclamée !",
    "texto7": "❎ Tu n'as pas de missions terminées à réclamer.",
    "texto8": "❎ Cette mission n'existe pas, n'est pas terminée ou a déjà été réclamée.",
-   "texto9": "Utilise : .misiones · .misiones reclamar [numéro]"
+   "texto9": "Utilise :\n• .misiones\n• .misiones reclamar [numéro]"
   },
   "rpg_guild": {
    "texto1": "┌─「 *TOP GUILDE* 」",
@@ -58,7 +58,7 @@
    "texto10": "Personne n'a encore donné.",
    "texto11": "✅ Tu as donné",
    "texto12": "❎ Tu n'as pas assez de mysticcoins. Tu en as",
-   "texto13": "Utilise : .cofregrupal · .cofregrupal aportar <quantité>",
+   "texto13": "Utilise :\n• .cofregrupal\n• .cofregrupal aportar <quantité>",
    "texto14": "❎ Quantité invalide. Utilise .cofregrupal aportar <quantité>"
   },
   "_antilink": {
@@ -3468,7 +3468,7 @@
     "▢ *Expérience :*",
     "*MysticCoins = monnaie de la boutique de la guilde · 💎 = monnaie d'utilisation des commandes · EXP = progression et rang.*"
    ],
-   "texto2": "💎 *Comment gagner des diamants dans la guilde :* .buy (350 XP = 1 💎) · .cofre · mots mêlés · .crime · .daily selon ton rang · monter de niveau (+5 💎)"
+   "texto2": "💎 *Comment gagner des diamants dans la guilde :\n• * .buy (350 XP = 1 💎)\n• .cofre\n• mots mêlés\n• .crime\n• .daily selon ton rang\n• monter de niveau (+5 💎)"
   },
   "rpg_berburu_casar": {
    "texto1": "𝚁𝙴𝙿𝙾𝚂𝙴-𝚃𝙾𝙸 𝚄𝙽 𝙼𝙾𝙼𝙴𝙽𝚃 𝙰𝚅𝙰𝙽𝚃 𝙳𝙴 𝙲𝙾𝙽𝚃𝙸𝙽𝚄𝙴𝚁 𝙰 𝙲𝙷𝙰𝚂𝚂𝙴𝚁\n\n⫹⫺ 𝚃𝙴𝙼𝙿𝚂",
@@ -3726,7 +3726,7 @@
     "▢ *Potion 🧪*",
     "▢ *Diamant 💎*",
     "└──────────────",
-    "Utilise : .buy potion <quantité> · .buy <quantité> · .buy limit <quantité> · .buy boost <quantité> · .buyall"
+    "Utilise :\n• .buy potion <quantité>\n• .buy <quantité>\n• .buy limit <quantité>\n• .buy boost <quantité>\n• .buyall"
    ],
    "texto5": "🧪 Potion",
    "texto6": "❎ Ta bourse est trop légère : tu n'as pas assez de *mysticcoins* pour acheter",
@@ -5062,7 +5062,7 @@
    "texto3": "✅ Tu as retiré du coffre",
    "texto4": "❎ Tu n'as pas assez de mysticcoins dans ta bourse. Tu en as",
    "texto5": "❎ Tu n'as pas assez de mysticcoins dans le coffre. Tu en as",
-   "texto6": "Utilise : .depositar <quantité|all> · .retirar <quantité|all> · .banco"
+   "texto6": "Utilise :\n• .depositar <quantité|all>\n• .retirar <quantité|all>\n• .banco"
   },
   "rpg_inventory": {
    "texto1": [
@@ -5103,7 +5103,7 @@
    "texto6": "🎉 Récompense réclamée à la guilde !",
    "texto7": "❎ Tu n'as pas de quêtes terminées à réclamer.",
    "texto8": "❎ Cette quête n'existe pas, n'est pas terminée ou a déjà été réclamée.",
-   "texto9": "Utilise : .misiones · .misiones reclamar [numéro]"
+   "texto9": "Utilise :\n• .misiones\n• .misiones reclamar [numéro]"
   },
   "rpg_guild": {
    "texto1": "┌─「 *LES MEILLEURS DE LA GUILDE* 」",
@@ -5118,7 +5118,7 @@
    "texto10": "Personne n'a encore donné au coffre.",
    "texto11": "✅ Tu as donné au coffre",
    "texto12": "❎ Tu n'as pas assez de mysticcoins. Tu en as",
-   "texto13": "Utilise : .cofregrupal · .cofregrupal aportar <quantité>",
+   "texto13": "Utilise :\n• .cofregrupal\n• .cofregrupal aportar <quantité>",
    "texto14": "❎ Quantité invalide. Utilise .cofregrupal aportar <quantité>"
   }
  },

@@ -43,7 +43,7 @@
    "texto6": "🎉 Recompensa resgatada!",
    "texto7": "❎ Você não tem missões concluídas para resgatar.",
    "texto8": "❎ Essa missão não existe, não está concluída ou já foi resgatada.",
-   "texto9": "Use: .misiones · .misiones reclamar [número]"
+   "texto9": "Use:\n• .misiones\n• .misiones reclamar [número]"
   },
   "rpg_guild": {
    "texto1": "┌─「 *TOP DA GUILDA* 」",
@@ -58,7 +58,7 @@
    "texto10": "Ninguém doou ainda.",
    "texto11": "✅ Você doou",
    "texto12": "❎ Você não tem mysticcoins suficientes. Você tem",
-   "texto13": "Use: .cofregrupal · .cofregrupal aportar <quantidade>",
+   "texto13": "Use:\n• .cofregrupal\n• .cofregrupal aportar <quantidade>",
    "texto14": "❎ Quantidade inválida. Use .cofregrupal aportar <quantidade>"
   },
   "_antilink": {
@@ -3468,7 +3468,7 @@
     "▢ *Experiência:*",
     "*MysticCoins = moeda da loja da guilda · 💎 = moeda de uso de comandos · EXP = progressão e patente.*"
    ],
-   "texto2": "💎 *Como ganhar diamantes na guilda:* .buy (350 XP = 1 💎) · .cofre · caça-palavras · .crime · .daily conforme a patente · subir de nível (+5 💎)"
+   "texto2": "💎 *Como ganhar diamantes na guilda:\n• * .buy (350 XP = 1 💎)\n• .cofre\n• caça-palavras\n• .crime\n• .daily conforme a patente\n• subir de nível (+5 💎)"
   },
   "rpg_berburu_casar": {
    "texto1": "POR FAVOR, DESCANSE UM MOMENTO PARA CONTINUAR CAÇANDO\n\n⫹⫺ TEMPO",
@@ -3726,7 +3726,7 @@
     "▢ *Poção 🧪*",
     "▢ *Diamante 💎*",
     "└──────────────",
-    "Use: .buy potion <quantidade> · .buy <quantidade> · .buy limit <quantidade> · .buy boost <quantidade> · .buyall"
+    "Use:\n• .buy potion <quantidade>\n• .buy <quantidade>\n• .buy limit <quantidade>\n• .buy boost <quantidade>\n• .buyall"
    ],
    "texto5": "🧪 Poção",
    "texto6": "❎ Sua bolsa não alcança: você não tem *mysticcoins* suficientes para comprar",
@@ -5062,7 +5062,7 @@
    "texto3": "✅ Você tirou do cofre",
    "texto4": "❎ Você não tem mysticcoins suficientes na sua bolsa. Você tem",
    "texto5": "❎ Você não tem mysticcoins suficientes no cofre. Você tem",
-   "texto6": "Use: .depositar <quantidade|all> · .retirar <quantidade|all> · .banco"
+   "texto6": "Use:\n• .depositar <quantidade|all>\n• .retirar <quantidade|all>\n• .banco"
   },
   "rpg_inventory": {
    "texto1": [
@@ -5103,7 +5103,7 @@
    "texto6": "🎉 Recompensa recebida na guilda!",
    "texto7": "❎ Você não tem missões concluídas para receber.",
    "texto8": "❎ Essa missão não existe, não está concluída ou já foi recebida.",
-   "texto9": "Use: .misiones · .misiones reclamar [número]"
+   "texto9": "Use:\n• .misiones\n• .misiones reclamar [número]"
   },
   "rpg_guild": {
    "texto1": "┌─「 *OS MELHORES DA GUILDA* 」",
@@ -5118,7 +5118,7 @@
    "texto10": "Ninguém doou ao cofre ainda.",
    "texto11": "✅ Você doou ao cofre",
    "texto12": "❎ Você não tem mysticcoins suficientes. Você tem",
-   "texto13": "Use: .cofregrupal · .cofregrupal aportar <quantidade>",
+   "texto13": "Use:\n• .cofregrupal\n• .cofregrupal aportar <quantidade>",
    "texto14": "❎ Quantidade inválida. Use .cofregrupal aportar <quantidade>"
   }
  },

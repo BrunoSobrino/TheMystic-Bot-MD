@@ -43,7 +43,7 @@
    "texto6": "🎉 تم استلام المكافأة!",
    "texto7": "❎ لا توجد لديك مهام مكتملة لاستلامها.",
    "texto8": "❎ هذه المهمة غير موجودة أو غير مكتملة أو سبق استلامها.",
-   "texto9": "استخدم: .misiones · .misiones reclamar [رقم]"
+   "texto9": "استخدم:\n• .misiones\n• .misiones reclamar [رقم]"
   },
   "rpg_guild": {
    "texto1": "┌─「 *أفضل النقابة* 」",
@@ -58,7 +58,7 @@
    "texto10": "لم يساهم أحد بعد.",
    "texto11": "✅ تبرعت بـ",
    "texto12": "❎ ليس لديك ما يكفي من mysticcoins. لديك",
-   "texto13": "استخدم: .cofregrupal · .cofregrupal aportar <الكمية>",
+   "texto13": "استخدم:\n• .cofregrupal\n• .cofregrupal aportar <الكمية>",
    "texto14": "❎ كمية غير صالحة. استخدم .cofregrupal aportar <الكمية>"
   },
   "_antilink": {
@@ -3400,7 +3400,7 @@
     "▢ *الخبرة:*",
     "*MysticCoins = عملة متجر النقابة · 💎 = عملة استخدام الأوامر · EXP = التقدم والرتبة.*"
    ],
-   "texto2": "💎 *كيف تكسب الألماس في النقابة:* .buy (350 خبرة = 1 💎) · .cofre · لعبة الكلمات · .crime · .daily حسب رتبتك · رفع المستوى (+5 💎)"
+   "texto2": "💎 *كيف تكسب الألماس في النقابة:\n• * .buy (350 خبرة = 1 💎)\n• .cofre\n• لعبة الكلمات\n• .crime\n• .daily حسب رتبتك\n• رفع المستوى (+5 💎)"
   },
   "rpg_berburu_casar": {
    "texto1": "يرجى الراحة لحظة لمتابعة الصيد\n\n⫹⫺ الوقت",
@@ -3658,7 +3658,7 @@
     "▢ *جرعة 🧪*",
     "▢ *ألماسة 💎*",
     "└──────────────",
-    "استخدم: .buy potion <الكمية> · .buy <الكمية> · .buy limit <الكمية> · .buy boost <الكمية> · .buyall"
+    "استخدم:\n• .buy potion <الكمية>\n• .buy <الكمية>\n• .buy limit <الكمية>\n• .buy boost <الكمية>\n• .buyall"
    ],
    "texto5": "🧪 جرعة",
    "texto6": "❎ محفظتك لا تكفي: ليس لديك ما يكفي من *mysticcoins* للشراء",
@@ -5008,7 +5008,7 @@
    "texto3": "✅ سحبت من الخزينة",
    "texto4": "❎ ليس لديك ما يكفي من mysticcoins في يدك. لديك",
    "texto5": "❎ ليس لديك ما يكفي من mysticcoins في الخزينة. لديك",
-   "texto6": "استخدم: .depositar <الكمية|all> · .retirar <الكمية|all> · .banco"
+   "texto6": "استخدم:\n• .depositar <الكمية|all>\n• .retirar <الكمية|all>\n• .banco"
   },
   "rpg_inventory": {
    "texto1": [
@@ -5049,7 +5049,7 @@
    "texto6": "🎉 تم استلام المكافأة في النقابة!",
    "texto7": "❎ لا توجد لديك مهام مكتملة لاستلامها.",
    "texto8": "❎ هذه المهمة غير موجودة أو غير مكتملة أو سبق استلامها.",
-   "texto9": "استخدم: .misiones · .misiones reclamar [رقم]"
+   "texto9": "استخدم:\n• .misiones\n• .misiones reclamar [رقم]"
   },
   "rpg_guild": {
    "texto1": "┌─「 *أفضل النقابة* 」",
@@ -5064,7 +5064,7 @@
    "texto10": "لم يساهم أحد في الخزينة بعد.",
    "texto11": "✅ تبرعت للخزينة",
    "texto12": "❎ ليس لديك ما يكفي من mysticcoins. لديك",
-   "texto13": "استخدم: .cofregrupal · .cofregrupal aportar <الكمية>",
+   "texto13": "استخدم:\n• .cofregrupal\n• .cofregrupal aportar <الكمية>",
    "texto14": "❎ كمية غير صالحة. استخدم .cofregrupal aportar <الكمية>"
   }
  },

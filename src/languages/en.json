@@ -43,7 +43,7 @@
    "texto6": "🎉 Reward claimed!",
    "texto7": "❎ You have no completed missions to claim.",
    "texto8": "❎ That mission doesn't exist, isn't complete, or was already claimed.",
-   "texto9": "Use: .misiones · .misiones reclamar [number]"
+   "texto9": "Use:\n• .misiones\n• .misiones reclamar [number]"
   },
   "rpg_guild": {
    "texto1": "┌─「 *GUILD TOP* 」",
@@ -58,7 +58,7 @@
    "texto10": "Nobody has donated yet.",
    "texto11": "✅ You donated",
    "texto12": "❎ You don't have enough mysticcoins. You have",
-   "texto13": "Use: .cofregrupal · .cofregrupal aportar <amount>",
+   "texto13": "Use:\n• .cofregrupal\n• .cofregrupal aportar <amount>",
    "texto14": "❎ Invalid amount. Use .cofregrupal aportar <amount>"
   },
   "_antilink": {
@@ -3454,7 +3454,7 @@
     "▢ *Experience:*",
     "*MysticCoins = guild shop currency · 💎 = command-use currency · EXP = progression and rank.*"
    ],
-   "texto2": "💎 *How to earn diamonds in the guild:* .buy (350 XP = 1 💎) · .cofre · word soup · .crime · .daily by your rank · leveling up (+5 💎)"
+   "texto2": "💎 *How to earn diamonds in the guild:\n• * .buy (350 XP = 1 💎)\n• .cofre\n• word soup\n• .crime\n• .daily by your rank\n• leveling up (+5 💎)"
   },
   "rpg_berburu_casar": {
    "texto1": "PLEASE REST A MOMENT BEFORE CONTINUING HUNTING\n\n⫹⫺ TIME",
@@ -3712,7 +3712,7 @@
     "▢ *Potion 🧪*",
     "▢ *Diamond 💎*",
     "└──────────────",
-    "Use: .buy potion <amount> · .buy <amount> · .buy limit <amount> · .buy boost <amount> · .buyall"
+    "Use:\n• .buy potion <amount>\n• .buy <amount>\n• .buy limit <amount>\n• .buy boost <amount>\n• .buyall"
    ],
    "texto5": "🧪 Potion",
    "texto6": "❎ Your purse is short: you don't have enough *mysticcoins* to buy",
@@ -5062,7 +5062,7 @@
    "texto3": "✅ You took from the vault",
    "texto4": "❎ You don't have enough mysticcoins in your purse. You have",
    "texto5": "❎ You don't have enough mysticcoins in the vault. You have",
-   "texto6": "Use: .depositar <amount|all> · .retirar <amount|all> · .banco"
+   "texto6": "Use:\n• .depositar <amount|all>\n• .retirar <amount|all>\n• .banco"
   },
   "rpg_inventory": {
    "texto1": [
@@ -5103,7 +5103,7 @@
    "texto6": "🎉 Reward collected at the guild!",
    "texto7": "❎ You have no completed quests to collect.",
    "texto8": "❎ That quest doesn't exist, isn't complete, or was already collected.",
-   "texto9": "Use: .misiones · .misiones reclamar [number]"
+   "texto9": "Use:\n• .misiones\n• .misiones reclamar [number]"
   },
   "rpg_guild": {
    "texto1": "┌─「 *THE GUILD'S BEST* 」",
@@ -5118,7 +5118,7 @@
    "texto10": "Nobody has given to the vault yet.",
    "texto11": "✅ You gave to the vault",
    "texto12": "❎ You don't have enough mysticcoins. You have",
-   "texto13": "Use: .cofregrupal · .cofregrupal aportar <amount>",
+   "texto13": "Use:\n• .cofregrupal\n• .cofregrupal aportar <amount>",
    "texto14": "❎ Invalid amount. Use .cofregrupal aportar <amount>"
   }
  },
