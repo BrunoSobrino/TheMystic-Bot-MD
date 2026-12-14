@@ -1,15 +1,23 @@
 // Codigo hecho para The Mystic - Bot - MD por https://github.com/BrunoSobrino
 // By @BrunoSobrino
-// Búsqueda: snippet scrape-tiktoksearch de XZEERH (autor Razeerh) adaptado en
-// src/libraries/tiktok-search.js, con tikwm de respaldo si TikTok limita la IP.
+// Búsqueda: 1º endpoint Vercel con Chromium real (mystic-cf-test
+// /api/tiktok-search), 2º tikwm de respaldo. La vía directa anterior
+// (snippet XZEERH wreq/abogus) se eliminó: TikTok devolvía 403 desde la
+// IP del panel.
 import axios from 'axios';
 import fs from 'fs';
 import { buttonsEnabled } from '../src/libraries/device-detect.js';
-import { tiktokSearch as tiktokSearchDirect } from '../src/libraries/tiktok-search.js';
 import { resolveMedia, pickFormat, downloadToBuffer, MAX_AUDIO_BYTES, MAX_VIDEO_BYTES } from '../src/libraries/omdown.js';
 const { proto, generateWAMessageFromContent, generateWAMessageContent } = (await import("baileys"));
 
 const MAX_CARDS = 10;
+// Debug en el chat (pedido para diagnosticar el 403 en el panel): manda
+// mensajes cortos con la vía intentada, status HTTP, ms, resultados y el
+// error exacto de cada vía. Para apagarlo, poner false. Nunca incluye
+// tokens ni cookies.
+const DEBUG_TIKTOKSEARCH = true;
+const VERCEL_TIKTOK_SEARCH_URL = 'https://mystic-cf-test.vercel.app/api/tiktok-search';
+const VERCEL_TIMEOUT_MS = 45000;
 
 let handler = async (message, { conn, text, usedPrefix }) => {
   const idioma = global.db.data.users[message.sender]?.language || global.defaultLenguaje;
@@ -19,7 +27,11 @@ let handler = async (message, { conn, text, usedPrefix }) => {
 
     try {
         const processingMsg = await conn.sendMessage(message.chat, { text: tradutor.texto2 }, { quoted: message });
-        let results = await searchTikTok(text, tradutor);
+        const debug = async (line) => {
+            if (!DEBUG_TIKTOKSEARCH) return;
+            try { await conn.sendMessage(message.chat, { text: line }, { quoted: message }); } catch {}
+        };
+        let results = await searchTikTok(text, tradutor, debug);
         if (!results.length) throw new Error(tradutor.texto3);
         let selectedResults = results.slice(0, MAX_CARDS);
 
@@ -181,34 +193,93 @@ function formatCount(n) {
   return Number(n).toLocaleString('es-MX');
 }
 
-// Vía principal: búsqueda directa al provider de TikTok (snippet XZEERH).
-// Si TikTok limita la IP (respuesta vacía por risk-control) o faltan las
-// dependencias, respaldo tikwm, que era la vía anterior.
-async function searchTikTok(query, tradutor) {
+// Orden de vías: 1º Vercel Chromium, 2º tikwm. Cada vía reporta su
+// resultado por debug (si está activo) y el error exacto si falla.
+async function searchTikTok(query, tradutor, debug = async () => {}) {
+  let vercelError;
   try {
-    const [meta, payload] = await tiktokSearchDirect(query, { maxPages: 2 });
-    const data = payload?.data || [];
-    if (meta?.status === 200 && data.length) {
-      return data
-        .filter((v) => v.url)
-        .map((v) => ({
-          description: (v.description || tradutor.texto5).slice(0, 200),
-          url: v.url,
-          cover: v.video?.cover || '',
-          author: v.author?.username || '',
-          likeCount: v.stats?.likeCount || 0,
-          playCount: v.stats?.playCount || 0,
-          duration: v.video?.duration || 0
-        }));
-    }
-  } catch {}
-  return tiktokSearchTikwm(query, tradutor);
+    return await tiktokSearchVercel(query, tradutor, debug);
+  } catch (error) {
+    vercelError = error;
+  }
+  try {
+    return await tiktokSearchTikwm(query, tradutor, debug);
+  } catch (error) {
+    throw new Error(`Vercel: ${vercelError.message} | tikwm: ${error.message}`);
+  }
 }
 
-async function tiktokSearchTikwm(query, tradutor, maxRetries = 3) {
+// GET https://mystic-cf-test.vercel.app/api/tiktok-search?q=<query>
+// → { ok, ms, mode, navStatus, title, count,
+//     results: [{ id, desc, author, cover, link, stats }], error }
+// Tolera que el endpoint aún no responda: timeout de 45 s y error claro
+// en el debug; en ese caso searchTikTok cae a tikwm.
+async function tiktokSearchVercel(query, tradutor, debug) {
+  const started = Date.now();
+  await debug(`🔎 [tiktoksearch] Vía 1/2: Vercel Chromium…`);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), VERCEL_TIMEOUT_MS);
+  let response;
+  try {
+    response = await fetch(`${VERCEL_TIKTOK_SEARCH_URL}?q=${encodeURIComponent(query)}`, {
+      signal: controller.signal,
+      headers: { accept: 'application/json' }
+    });
+  } catch (error) {
+    const ms = Date.now() - started;
+    const detail = error?.name === 'AbortError'
+      ? `timeout tras ${VERCEL_TIMEOUT_MS} ms sin respuesta del endpoint`
+      : (error?.message || String(error));
+    await debug(`⚠️ [tiktoksearch] Vercel: sin respuesta HTTP en ${ms} ms · error: ${detail}`);
+    throw new Error(detail);
+  } finally {
+    clearTimeout(timer);
+  }
+  const ms = Date.now() - started;
+  let payload = null;
+  try { payload = await response.json(); } catch {}
+  const results = Array.isArray(payload?.results) ? payload.results : [];
+  const extra = [
+    payload?.mode ? `mode=${payload.mode}` : null,
+    payload?.navStatus != null ? `navStatus=${payload.navStatus}` : null,
+    payload?.ms != null ? `endpoint ${payload.ms} ms` : null
+  ].filter(Boolean).join(' · ');
+  if (!response.ok || payload?.ok === false || !results.length) {
+    const detail = payload?.error
+      || (!response.ok ? `HTTP ${response.status} (endpoint no disponible o sin desplegar)` : 'sin resultados');
+    await debug(`⚠️ [tiktoksearch] Vercel: HTTP ${response.status} en ${ms} ms${extra ? ` · ${extra}` : ''} · resultados: ${results.length} · error: ${detail}`);
+    throw new Error(`HTTP ${response.status}: ${detail}`);
+  }
+  const mapped = results
+    .map((v) => mapVercelResult(v, tradutor))
+    .filter((v) => v.url);
+  await debug(`✅ [tiktoksearch] Vercel: HTTP ${response.status} en ${ms} ms${extra ? ` · ${extra}` : ''} · resultados: ${mapped.length}`);
+  if (!mapped.length) throw new Error('resultados sin link válido');
+  return mapped;
+}
+
+function mapVercelResult(v, tradutor) {
+  const author = typeof v?.author === 'string'
+    ? v.author.replace(/^@/, '')
+    : (v?.author?.username || v?.author?.unique_id || v?.author?.nickname || '');
+  const stats = (v?.stats && typeof v.stats === 'object') ? v.stats : {};
+  return {
+    description: String(v?.desc || v?.description || tradutor.texto5).slice(0, 200),
+    url: v?.link || v?.url || (author && v?.id ? `https://www.tiktok.com/@${author}/video/${v.id}` : ''),
+    cover: v?.cover || '',
+    author,
+    likeCount: stats.likeCount ?? stats.digg_count ?? stats.likes ?? v?.likeCount ?? 0,
+    playCount: stats.playCount ?? stats.play_count ?? stats.plays ?? v?.playCount ?? 0,
+    duration: stats.duration ?? v?.duration ?? 0
+  };
+}
+
+async function tiktokSearchTikwm(query, tradutor, debug = async () => {}, maxRetries = 3) {
     let retries = 0;
     let lastError = null;
+    await debug(`🔎 [tiktoksearch] Vía 2/2: tikwm…`);
     while (retries < maxRetries) {
+        const started = Date.now();
         try {
             const response = await axios.post("https://tikwm.com/api/feed/search",
                 new URLSearchParams({
@@ -224,14 +295,16 @@ async function tiktokSearchTikwm(query, tradutor, maxRetries = 3) {
                 },
                 timeout: 10000
             });
+            const ms = Date.now() - started;
             const videos = response.data?.data?.videos || [];
             if (videos.length === 0) {
                 retries++;
                 lastError = tradutor.texto9;
+                await debug(`⚠️ [tiktoksearch] tikwm intento ${retries}/${maxRetries}: HTTP ${response.status} en ${ms} ms · resultados: 0 · error: ${lastError}`);
                 await new Promise(resolve => setTimeout(resolve, 1000 * retries));
                 continue;
             }
-            return videos
+            const mapped = videos
               .filter((v) => v.play || v.wmplay || v.hdplay)
               .map((v) => ({
                 description: v.title ? v.title.slice(0, 200) : tradutor.texto5,
@@ -244,9 +317,13 @@ async function tiktokSearchTikwm(query, tradutor, maxRetries = 3) {
                 playCount: v.play_count || 0,
                 duration: v.duration || 0
               }));
+            await debug(`✅ [tiktoksearch] tikwm: HTTP ${response.status} en ${ms} ms · resultados: ${mapped.length}`);
+            return mapped;
         } catch (error) {
             retries++;
             lastError = error.message;
+            const status = error?.response?.status ? `HTTP ${error.response.status}` : 'sin respuesta HTTP';
+            await debug(`⚠️ [tiktoksearch] tikwm intento ${retries}/${maxRetries}: ${status} en ${Date.now() - started} ms · error: ${lastError}`);
             await new Promise(resolve => setTimeout(resolve, 1000 * retries));
         }
     }
