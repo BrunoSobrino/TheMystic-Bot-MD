@@ -39,8 +39,11 @@
 //   .probar cupon|dashboard  -> interactivo crudo { interactive } con imagen
 //     de cabecera, single_select y limited_time_offer (messageParamsJson);
 //     necesita la forma cruda de Baileys2027 #22 ya fusionado
-//   .probar enlace [mini]    -> externalAdReply con miniatura grande
-//     (renderLargerThumbnail); con "mini" la miniatura va pequeña
+//   .probar enlace [mini] [1-5] -> externalAdReply con miniatura grande
+//     (renderLargerThumbnail); con "mini" la miniatura va pequeña.
+//     Variante 1 (defecto) = forma Elaina: texto sin URL, sin mediaUrl,
+//     sin quoted. 2 = +quoted, 3 = +URL en el texto, 4 = +mediaUrl,
+//     5 = showAdAttribution + containsAutoReply (aislamiento en 1 pasada)
 //   .probar interactivo [quick] -> interactivo crudo con imagen de cabecera
 //     y nativeFlow sin botones; con argumento, botones quick_reply
 //   .probar reenvio          -> reenvía una respuesta rica REAL de Meta AI
@@ -116,7 +119,9 @@ const handler = async (m, { conn, text }) => {
 
   // Imagen del menú (Buffer que carga config.js) para cabeceras/tarjetas.
   const menuImage = () => (Buffer.isBuffer(global.imagen1) && global.imagen1.length ? global.imagen1 : null);
-  // Miniatura jpeg reducida con sharp si está; si no, el Buffer tal cual.
+  // Miniatura jpeg reducida con sharp. Si sharp falla NO se manda el
+  // Buffer original (PNG de ~1,5 MB como thumbnail puede hacer que el
+  // cliente normal descarte la tarjeta): mejor sin thumbnail.
   const thumbJpeg = async (size = 640) => {
     const source = menuImage();
     if (!source) return null;
@@ -125,7 +130,7 @@ const handler = async (m, { conn, text }) => {
       const sharp = sharpMod.default || sharpMod;
       return await sharp(source).resize(size, size, { fit: 'inside' }).jpeg({ quality: 80 }).toBuffer();
     } catch {
-      return source;
+      return null;
     }
   };
   // Interactivo crudo { interactive: {...} } de Baileys2027 #22: header con
@@ -374,29 +379,52 @@ const handler = async (m, { conn, text }) => {
 
     // Enlace con tarjeta externalAdReply: miniatura grande por defecto;
     // ".probar enlace mini" manda la pequeña para comparar.
+    // Forma por defecto (variante 1) = la documentada de Elaina, que sí se
+    // ve en WhatsApp normal: texto SIN URL, sin mediaUrl, sin quoted,
+    // showAdAttribution:false y solo sourceUrl. El intento anterior
+    // (PR #620) añadía mediaUrl = sourceUrl: con mediaType IMAGE el
+    // cliente espera una imagen en mediaUrl y recibía la página HTML,
+    // así que descartaba la tarjeta en normal (Business la dibujaba).
+    // Variantes de aislamiento por si la 1 aún no se ve:
+    //   2 = +quoted   3 = +URL en el texto   4 = +mediaUrl = sourceUrl
+    //   5 = showAdAttribution:true + containsAutoReply:true
     if (sub === 'enlace' || sub === 'link') {
-      const mini = (args[0] || '').toLowerCase() === 'mini';
+      const tokens = args.map((a) => a.toLowerCase());
+      const mini = tokens.includes('mini');
+      const variantToken = tokens.find((a) => /^\d+$/.test(a));
+      const variant = variantToken ? Number(variantToken) : 1;
+      if (variant < 1 || variant > 5) {
+        return m.reply('Uso: *.probar enlace [mini] [1-5]* — 1 forma Elaina (defecto), 2 +quoted, 3 +URL en texto, 4 +mediaUrl, 5 atribución.');
+      }
+      const sourceUrl = 'https://github.com/BrunoSobrino/TheMystic-Bot-MD';
       const thumbnail = await thumbJpeg(mini ? 200 : 640);
+      const descriptions = {
+        1: 'forma Elaina: sin URL en texto, sin mediaUrl, sin quoted',
+        2: 'forma Elaina + quoted',
+        3: 'forma Elaina + URL en el texto',
+        4: 'forma Elaina + mediaUrl = sourceUrl',
+        5: 'forma Elaina + showAdAttribution + containsAutoReply'
+      };
       await conn.sendMessage(m.chat, {
-        text: `🔗 Prueba de enlace con tarjeta ${mini ? 'pequeña' : 'grande'} (externalAdReply).\nhttps://github.com/BrunoSobrino/TheMystic-Bot-MD`,
-        // Sin link preview normal: si el texto con URL genera matchedText,
-        // el WhatsApp normal oculta la tarjeta externalAdReply (en Business
-        // sí se veía). mediaUrl = sourceUrl, como en la tarjeta de Elaina.
+        text: `🔗 Prueba de enlace con tarjeta ${mini ? 'pequeña' : 'grande'} (externalAdReply), variante ${variant}.${variant === 3 ? `\n${sourceUrl}` : ''}`,
+        // Sin link preview normal: la tarjeta ES la vista previa; un
+        // matchedText competidor también puede ocultar externalAdReply.
         linkPreview: null,
         contextInfo: {
+          ...(variant === 5 ? { containsAutoReply: true } : {}),
           externalAdReply: {
             title: 'TheMystic-Bot-MD',
             body: 'Bot de WhatsApp en JavaScript con Baileys2027',
             mediaType: 1,
             ...(thumbnail ? { thumbnail } : {}),
             renderLargerThumbnail: !mini,
-            sourceUrl: 'https://github.com/BrunoSobrino/TheMystic-Bot-MD',
-            mediaUrl: 'https://github.com/BrunoSobrino/TheMystic-Bot-MD',
-            showAdAttribution: false
+            sourceUrl,
+            ...(variant === 4 ? { mediaUrl: sourceUrl } : {}),
+            showAdAttribution: variant === 5
           }
         }
-      }, { quoted: m });
-      return ok(`enlace externalAdReply (${mini ? 'miniatura pequeña' : 'miniatura grande'})`);
+      }, variant === 2 ? { quoted: m } : {});
+      return ok(`enlace externalAdReply variante ${variant} (${descriptions[variant]}; miniatura ${mini ? 'pequeña' : 'grande'}${thumbnail ? '' : ', SIN thumbnail: sharp no disponible'})`);
     }
 
     // Interactivo crudo mínimo: imagen de cabecera y nativeFlow sin
