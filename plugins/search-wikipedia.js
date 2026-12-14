@@ -1,5 +1,5 @@
 import axios from 'axios';
-import cheerio from 'cheerio';
+import * as cheerio from 'cheerio';
 
 async function wikipedia(query) {
   const link = await axios.get(`https://es.wikipedia.org/wiki/${query}`);

@@ -1,5 +1,5 @@
 import fetch from 'node-fetch';
-import cheerio from 'cheerio';
+import * as cheerio from 'cheerio';
 import { canonicalUserJid } from '../src/libraries/lid.js';
 
 const handler = async (m, {conn, args, command, usedPrefix}) => {
