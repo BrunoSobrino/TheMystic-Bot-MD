@@ -137,7 +137,7 @@ export async function sendLinkCardOrText(conn, m, { title, body, cardBody, sourc
   });
 }
 
-export default { supportsRich, sendRichOrText, sendAIRichCard, menuThumbnail, sendLinkCardOrText, sendSearchCarousel, sendCouponOrText, cleanRichLabel };
+export default { supportsRich, sendRichOrText, sendAIRichCard, menuThumbnail, sendLinkCardOrText, sendSearchCarousel, sendCouponOrText, cleanRichLabel, parseIaAnswer, sendIaAnswer };
 
 // Carrusel de búsqueda citado (Fase 3), patrón .tiktoksearch confirmado
 // en panel: interactiveMessage con carouselMessage, contextInfo de cita
@@ -262,4 +262,110 @@ export async function sendCouponOrText(conn, m, { title = 'TheMystic-Bot', body 
     }, { quoted: m });
   };
   return sendRichOrText(conn, m, { rich, text, fallback });
+}
+
+// Respuesta de IA (Fase 6): texto normal con personalidad por defecto;
+// tarjeta AIRich SOLO si la respuesta trae bloque de código (```) o
+// tabla markdown, que es donde la tarjeta aporta (código/tabla
+// formateados). En Web/iOS/unknown siempre texto plano completo
+// (supportsRich), y si la tarjeta falla también. Sin código ni tabla
+// no se manda AIRich: saldría como reenvío de Meta AI y rompería la
+// personalidad del bot en respuestas normales.
+// parseIaAnswer(text) -> { title, segments, hasRich } con segments en
+// orden: {type:'text',text} | {type:'code',lang,code} |
+// {type:'table',rows:[[celda,...],...]}. Pura, para stubs.
+export function parseIaAnswer(text) {
+  const source = String(text ?? '');
+  const segments = [];
+  let title = '';
+  let hasRich = false;
+  const pushText = (chunk) => {
+    let body = String(chunk ?? '').trim();
+    if (!body) return;
+    if (!title) {
+      const heading = body.match(/^#{1,3}\s+(.+)\n?/);
+      if (heading) {
+        title = heading[1].trim().slice(0, 80);
+        body = body.slice(heading[0].length).trim();
+        if (!body) return;
+      }
+    }
+    segments.push({ type: 'text', text: body });
+  };
+  const tableRows = (lines) => {
+    const cells = (line) => line.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim().replace(/\*\*/g, ''));
+    const rows = lines.map(cells);
+    const width = Math.max(...rows.map((r) => r.length));
+    return rows.map((r) => [...r, ...Array(width - r.length).fill('')]);
+  };
+  // Primero se separan los bloques de código; el texto entre bloques
+  // se revisa en busca de tablas markdown (cabecera + separador ---).
+  const parts = source.split(/```(\w*)\n?([\s\S]*?)(?:```|$)/g);
+  // split con grupos: [texto, lang, código, texto, lang, código, ...]
+  for (let i = 0; i < parts.length; i++) {
+    if (i % 3 === 1) {
+      const code = String(parts[i + 1] ?? '').replace(/\n$/, '');
+      if (code.trim()) {
+        segments.push({ type: 'code', lang: parts[i] || 'text', code });
+        hasRich = true;
+      }
+      i++;
+      continue;
+    }
+    const lines = String(parts[i] ?? '').split('\n');
+    let buffer = [];
+    const flush = () => { pushText(buffer.join('\n')); buffer = []; };
+    for (let j = 0; j < lines.length; j++) {
+      const isRow = /^\s*\|.*\|\s*$/.test(lines[j]);
+      const isSep = j + 1 < lines.length && /^\s*\|?[\s:|-]+\|?\s*$/.test(lines[j + 1]) && lines[j + 1].includes('-');
+      if (isRow && isSep) {
+        flush();
+        const table = [lines[j]];
+        j += 2; // cabecera + separador
+        while (j < lines.length && /^\s*\|.*\|\s*$/.test(lines[j])) table.push(lines[j++]);
+        j--;
+        const rows = tableRows(table);
+        if (rows.length > 1) {
+          segments.push({ type: 'table', rows });
+          hasRich = true;
+        }
+      } else {
+        buffer.push(lines[j]);
+      }
+    }
+    flush();
+  }
+  return { title, segments, hasRich };
+}
+
+// Manda la respuesta de la IA: AIRich (solo Android) si trae código o
+// tabla y cabe sin recortar contenido; si no, el texto de siempre
+// citado. Devuelve 'rich' | 'text' para stubs/diagnóstico.
+export async function sendIaAnswer(conn, m, answer, { title = '🤖 The Mystic - Bot' } = {}) {
+  const text = String(answer ?? '').trim();
+  const parsed = parseIaAnswer(text);
+  const tooBig = text.length > 30000 || parsed.segments.some((seg) =>
+    (seg.type === 'code' && seg.code.length > 20000) ||
+    (seg.type === 'table' && (seg.rows.length > 60 || seg.rows[0].length > 8)));
+  if (parsed.hasRich && !tooBig && supportsRich(m)) {
+    let richSent = false;
+    await sendRichOrText(conn, m, {
+      rich: async (c, msg) => {
+        const sent = await sendAIRichCard(c, msg, (rich) => {
+          rich.setTitle(parsed.title || title);
+          for (const seg of parsed.segments) {
+            if (seg.type === 'text') rich.addText(seg.text);
+            else if (seg.type === 'code') rich.addCode(seg.lang, seg.code);
+            else if (seg.type === 'table') rich.addTable(seg.rows);
+          }
+        });
+        richSent = !!sent;
+        return sent;
+      },
+      text
+    });
+    return richSent ? 'rich' : 'text';
+  }
+  await conn.sendMessage(m.chat, { text }, { quoted: m });
+  return 'text';
 }
