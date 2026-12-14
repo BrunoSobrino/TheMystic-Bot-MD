@@ -1,7 +1,7 @@
 /* By https://github.com/ALBERTO9883 */
 import fs from 'fs';
 import fetch from 'node-fetch';
-import {googleImage} from '@bochilteam/scraper';
+import {googleImage} from '@bochilteam/scraper-images';
 
 
 const handler = async (m, {text, usedPrefix, command, conn}) => {
