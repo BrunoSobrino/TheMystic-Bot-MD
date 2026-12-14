@@ -763,8 +763,8 @@ END:VCARD
                         }),
                     });
                 });
-                // Privado: quick clásico (buttonsMessage) con cita
-                // forzada en código, sin CTA/interactiveMessage. Solo
+                // Privado: quick clásico (buttonsMessage) SIN cita,
+                // sin CTA/interactiveMessage. Solo
                 // si todos los botones son quick_reply (<=3); con
                 // copy/url/lista se queda el interactivo.
                 const classicPairs = buttonModeFor(jid, quoted) === 'quick' ? classicQuickPairs(dynamicButtons.filter(Boolean)) : null;
@@ -775,8 +775,7 @@ END:VCARD
                         imageMessage: img?.imageMessage || null,
                         videoMessage: video?.videoMessage || null,
                         buttons: classicPairs,
-                        m: quoted,
-                    }), { userJid: conn.user.jid, quoted });
+                    }), { userJid: conn.user.jid });
                     await conn.relayMessage(jid, classicMsg.message, { messageId: classicMsg.key.id });
                     return;
                 }
@@ -1254,8 +1253,8 @@ END:VCARD
                     });
                 }
 
-                // Privado: quick clásico (buttonsMessage) con cita
-                // forzada en código, sin CTA/interactiveMessage. Solo
+                // Privado: quick clásico (buttonsMessage) SIN cita,
+                // sin CTA/interactiveMessage. Solo
                 // si todos los botones son quick_reply (<=3); con
                 // copy/url/lista se queda el interactivo.
                 const classicPairs = buttonModeFor(jid, quoted) === 'quick' ? classicQuickPairs(dynamicButtons.filter(Boolean)) : null;
@@ -1266,8 +1265,7 @@ END:VCARD
                         imageMessage: img?.imageMessage || null,
                         videoMessage: video?.videoMessage || null,
                         buttons: classicPairs,
-                        m: quoted,
-                    }), { userJid: conn.user.jid, quoted });
+                    }), { userJid: conn.user.jid });
                     await conn.relayMessage(jid, classicMsg.message, { messageId: classicMsg.key.id });
                     return;
                 }
