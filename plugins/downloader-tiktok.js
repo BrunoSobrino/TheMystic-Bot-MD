@@ -1,10 +1,6 @@
 import fs from 'fs';
 import { downloadTikTok } from '../src/libraries/tiktok-download.js';
 
-// Debug de descarga en el chat (mismo criterio que DEBUG_TIKTOKSEARCH):
-// una línea por vía intentada. Apagar: false.
-const DEBUG_TIKTOK_DOWNLOAD = true;
-
 const handler = async (m, {conn, text, args, usedPrefix, command}) => {
   const datas = global
   const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
@@ -19,13 +15,9 @@ const handler = async (m, {conn, text, args, usedPrefix, command}) => {
       // Formato pedido: sufijo MP3/MP4 en el texto (botones de
       // .tiktoksearch: "<prefijo>tiktok <link> MP3") o alias tiktokaudio.
       const isAudio = /\bMP3\s*$/i.test(text) || command === 'tiktokaudio';
-      const debug = async (line) => {
-        if (!DEBUG_TIKTOK_DOWNLOAD) return;
-        try { await conn.sendMessage(m.chat, { text: line }, { quoted: m }); } catch {}
-      };
-      // Descarga: 1º tikwm api (video sin marca + música, verificado
-      // en vivo 2026-12-13), 2º omdown de respaldo.
-      const { buffer, slides, title } = await downloadTikTok(args[0], isAudio, { onDebug: debug });
+      // Descarga vía tikwm (video sin marca + música + fotos,
+      // verificado en vivo 2026-12-13 en el panel).
+      const { buffer, slides, title } = await downloadTikTok(args[0], isAudio);
       if (!buffer) {
         // Presentación de fotos (TikTok slideshow sin video): se mandan
         // las imágenes una por una, con tope de 10.
