@@ -2543,7 +2543,8 @@
    "texto5": "🗑️ Conversation memory deleted successfully.\n\nI won't remember our previous conversations anymore.",
    "texto6": "⚠️ An error occurred while contacting the API.",
    "texto8": "⚠️ AI documents are not configured yet: the IA_DOCS_KEY variable is missing in the panel and in Vercel.",
-   "texto9": "⚠️ I couldn't generate the document, try again with another request."
+   "texto9": "⚠️ I couldn't generate the document, try again with another request.",
+      "texto10": "*[❗] ENTER A REQUEST OR ORDER TO USE THE AI (NOW AT .ia2)*\n\n*—◉ EXAMPLES*\n*◉ .ia2* Reflection on the Netflix series Merlin 2022\n*◉ .ia2* JS code for a card game\n*◉ .ia2* Generate a PDF document about World War II\n\n📌 *.ia* is now Gemini (with memory, images and documents)."
   },
   "herramientas_clima": {
    "texto1": "*[❗] Enter the name of your country or city*",
