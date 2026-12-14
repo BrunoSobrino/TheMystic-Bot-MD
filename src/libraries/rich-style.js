@@ -18,7 +18,8 @@
 // sendRichOrText(): si el dispositivo no soporta la tarjeta, si el
 // Baileys instalado no trae AIRich o si el envío rico falla, cae al
 // texto plano sin romper el comando.
-import { getSenderDevice } from './device-detect.js';
+import { getSenderDevice, supportsButtons } from './device-detect.js';
+import { buildReplyButtons, quotedContextInfo } from './buttons-policy.js';
 
 // true solo si al remitente de `m` se le puede mandar tarjeta rica
 // (AIRich / externalAdReply). Hoy solo Android; Web/iOS/desktop/unknown
@@ -121,4 +122,83 @@ export async function sendLinkCardOrText(conn, m, { title, body, cardBody, sourc
   });
 }
 
-export default { supportsRich, sendRichOrText, sendAIRichCard, menuThumbnail, sendLinkCardOrText };
+export default { supportsRich, sendRichOrText, sendAIRichCard, menuThumbnail, sendLinkCardOrText, sendSearchCarousel };
+
+// Carrusel de búsqueda citado (Fase 3), patrón .tiktoksearch confirmado
+// en panel: interactiveMessage con carouselMessage, contextInfo de cita
+// forzado también en privado (el carrusel no cabe como quick clásico de
+// privado; es la excepción a la política grupo CTA/privado quick) y
+// botones quick_reply con ID usedPrefix+comando. En Web/escritorio los
+// botones SÍ se ven, así que el carrusel también va en Web; solo iOS,
+// dispositivo no detectado o botones desactivados caen a texto plano
+// (supportsButtons), y ahí el comando manda su lista escrita.
+//   cards: [{ title, body, footer?, imageUrl?, buttons }]
+//   buttons: [[etiqueta, id], ...] de comando o botones nativos ya
+//            armados ({name:'cta_url', buttonParamsJson}) que pasan tal cual.
+// Devuelve true si el carrusel salió; false si no se puede mandar
+// (iOS/unknown/sin botones, Baileys sin proto o sin tarjetas) para que
+// el comando caiga a su texto plano. Si el relay falla, lanza y el
+// comando decide el fallback.
+export async function sendSearchCarousel(conn, m, { body = '', footer = '', cards = [] } = {}) {
+  if (!supportsButtons(m)) return false;
+  const selected = (Array.isArray(cards) ? cards : []).filter(Boolean).slice(0, 10);
+  if (!selected.length) return false;
+  let baileys = {};
+  try {
+    baileys = await import('baileys');
+  } catch {
+    return false;
+  }
+  const { proto, generateWAMessageFromContent, generateWAMessageContent } = baileys;
+  if (!proto?.Message?.InteractiveMessage || typeof generateWAMessageFromContent !== 'function') return false;
+
+  const built = [];
+  for (const card of selected) {
+    let imageMessage = null;
+    if (card.imageUrl && typeof generateWAMessageContent === 'function') {
+      const media = await generateWAMessageContent(
+        { image: { url: card.imageUrl } },
+        { upload: conn.waUploadToServer }
+      ).catch(() => null);
+      imageMessage = media?.imageMessage || null;
+    }
+    const nativeButtons = [];
+    for (const btn of Array.isArray(card.buttons) ? card.buttons : []) {
+      if (Array.isArray(btn)) nativeButtons.push(...buildReplyButtons([btn]));
+      else if (btn?.name && btn?.buttonParamsJson) nativeButtons.push(btn);
+    }
+    built.push({
+      body: proto.Message.InteractiveMessage.Body.fromObject({ text: String(card.body || card.title || '').slice(0, 500) }),
+      footer: proto.Message.InteractiveMessage.Footer.fromObject({ text: String(card.footer || footer || '').trim() }),
+      header: proto.Message.InteractiveMessage.Header.fromObject({
+        title: String(card.title || '').slice(0, 60),
+        hasMediaAttachment: !!imageMessage,
+        ...(imageMessage ? { imageMessage } : {})
+      }),
+      nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.fromObject({
+        buttons: nativeButtons
+      })
+    });
+  }
+  if (!built.length) return false;
+
+  const msg = generateWAMessageFromContent(m.chat, {
+    viewOnceMessage: {
+      message: {
+        messageContextInfo: {
+          deviceListMetadata: {},
+          deviceListMetadataVersion: 2
+        },
+        interactiveMessage: proto.Message.InteractiveMessage.fromObject({
+          body: proto.Message.InteractiveMessage.Body.create({ text: body }),
+          footer: proto.Message.InteractiveMessage.Footer.create({ text: String(footer || '').trim() }),
+          header: proto.Message.InteractiveMessage.Header.create({ hasMediaAttachment: false }),
+          carouselMessage: proto.Message.InteractiveMessage.CarouselMessage.fromObject({ cards: built }),
+          ...(quotedContextInfo(m) ? { contextInfo: quotedContextInfo(m) } : {})
+        })
+      }
+    }
+  }, { quoted: m, userJid: conn.user.id });
+  await conn.relayMessage(m.chat, msg.message, { messageId: msg.key.id });
+  return true;
+}
