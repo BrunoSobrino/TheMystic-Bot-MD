@@ -6,6 +6,8 @@
 // - Sin API key: https://host.optikl.ink/ai/claude
 // - `.testia reset` borra la memoria de ese chat.
 
+import { sendIaAnswer } from '../src/libraries/rich-style.js';
+
 const SYSTEM_PROMPT = 'Eres TheMystic-Bot, un bot de WhatsApp creado por Bruno. Responde siempre como TheMystic-Bot.';
 const API_URL = 'https://host.optikl.ink/ai/claude';
 const MAX_EXCHANGES = 8; // últimos 8 intercambios = 16 entradas en el historial
@@ -31,6 +33,8 @@ let handler = async (m, { conn, text, usedPrefix }) => {
     const historyText = history.map((msg) => `${msg.role === 'assistant' ? 'Asistente' : 'Usuario'}: ${msg.text}`).join('\n');
     const question = historyText ? `Historial:\n${historyText}\nUsuario ahora: ${text}` : text;
 
+    // "Escribiendo..." mientras la IA piensa (como .ia, Fase 2).
+    try { conn.sendPresenceUpdate('composing', m.chat); } catch {}
     const res = await fetch(API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -46,9 +50,13 @@ let handler = async (m, { conn, text, usedPrefix }) => {
     if (history.length > MAX_EXCHANGES * 2) chat.testiaHistory = history.slice(-MAX_EXCHANGES * 2);
     if (typeof global.db.write === 'function') global.db.write();
 
-    m.reply(answer);
+    // Fase 6 estilos: texto normal con personalidad; AIRich solo si
+    // la respuesta trae código o tabla (Android; Web/iOS texto).
+    try { conn.sendPresenceUpdate('paused', m.chat); } catch {}
+    await sendIaAnswer(conn, m, answer);
   } catch (error) {
     import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
+    try { conn.sendPresenceUpdate('paused', m.chat); } catch {}
     console.error('[❌ ERROR testia]', error);
     m.reply('⚠️ No pude contactar con la IA, inténtalo de nuevo en un momento.');
   }

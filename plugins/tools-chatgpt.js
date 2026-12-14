@@ -1,6 +1,7 @@
 import fs from 'fs';
 import { askDola } from '../src/libraries/dola.js';
 import { detectDocumentRequest, generateIaDocument, IaDocsConfigError } from '../src/libraries/ia-docs.js';
+import { sendIaAnswer } from '../src/libraries/rich-style.js';
 
 let handler = async (m, { conn, args, usedPrefix, command, text }) => {
 
@@ -52,7 +53,11 @@ let handler = async (m, { conn, args, usedPrefix, command, text }) => {
             // La descripción de imágenes vía luminai se eliminó: ese
             // servicio no conecta, así que ya no se puede describir imágenes.
             const result = await askAI(text);
-            m.reply(result);
+            // Fase 6 estilos: texto normal con personalidad; tarjeta
+            // AIRich solo si la respuesta trae código o tabla markdown
+            // (Android; Web/iOS texto completo). La presencia
+            // "escribiendo..." ya va arriba (Fase 2), no se duplica.
+            await sendIaAnswer(conn, m, result);
         } finally {
             setPresence('paused');
         }

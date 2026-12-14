@@ -177,13 +177,17 @@ export function renderReplyButtonsAsText(body, buttons, footer) {
 // privado quick clásico sin cita, grupo CTA normal citado, iOS texto
 // plano (con imagen si hay).
 // buttons: [[etiqueta, id], ...]; image: Buffer opcional de cabecera.
+// Devuelve el mensaje enviado (con .key.id, para juegos que guardan la
+// tarjeta como pregunta citable, Fase 6); el modo va en sent.mode.
 export async function sendButtonCard(conn, m, { body = '', footer = '', headerTitle = '', image = null, buttons = [] } = {}) {
   const mode = getButtonMode(m);
   if (mode === 'text') {
     const plain = renderReplyButtonsAsText(body, buttons, footer);
-    if (image) await conn.sendMessage(m.chat, { image, caption: plain }, { quoted: m });
-    else await conn.sendMessage(m.chat, { text: plain }, { quoted: m });
-    return mode;
+    const sent = image
+      ? await conn.sendMessage(m.chat, { image, caption: plain }, { quoted: m })
+      : await conn.sendMessage(m.chat, { text: plain }, { quoted: m });
+    if (sent && typeof sent === 'object') sent.mode = mode;
+    return sent;
   }
   if (mode === 'quick') {
     // Sin quoted en generateWAMessageFromContent: con cita, la
@@ -192,7 +196,8 @@ export async function sendButtonCard(conn, m, { body = '', footer = '', headerTi
     const content = buildClassicQuickContent({ body, footer, thumbnail, buttons });
     const msg = generateWAMessageFromContent(m.chat, content, { userJid: conn.user.id });
     await conn.relayMessage(m.chat, msg.message, { messageId: msg.key.id });
-    return mode;
+    msg.mode = mode;
+    return msg;
   }
   const media = image
     ? await prepareWAMessageMedia({ image }, { upload: conn.waUploadToServer }).catch(() => null)
@@ -200,7 +205,8 @@ export async function sendButtonCard(conn, m, { body = '', footer = '', headerTi
   const content = buildCtaCardContent({ body, footer, headerTitle, imageMessage: media?.imageMessage || null, buttons, m });
   const msg = generateWAMessageFromContent(m.chat, content, { quoted: m, userJid: conn.user.id });
   await conn.relayMessage(m.chat, msg.message, { messageId: msg.key.id });
-  return mode;
+  msg.mode = mode;
+  return msg;
 }
 
 export default { isGroupChat, getButtonMode, quotedContextInfo, buildReplyButtons, applyButtonPolicy, classicQuickPairs, buildClassicQuickContent, normalizeQuickThumbnail, buildCtaCardContent, renderReplyButtonsAsText, sendButtonCard };
