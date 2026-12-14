@@ -70,8 +70,6 @@ const BOT_SETTINGS = [
   { key: 'restrict', dbKey: 'restrict', label: 'Restringir', desc: 'Restringe funciones de grupo.' },
   { key: 'modejadibot', dbKey: 'modejadibot', label: 'Permitir sub-bots', desc: 'Si está apagado, el comando .serbot no funciona.' },
   { key: 'modoia', dbKey: 'modoia', label: 'Modo IA', desc: 'Respuestas con inteligencia artificial.' },
-  // Antes eran ajustes globales (global.opts) y afectaban a TODOS los
-  // bots. Ahora son por bot, igual que los de arriba.
   { key: 'nyimak', dbKey: 'nyimak', optKey: 'nyimak', label: 'Modo nyimak', desc: 'El bot solo observa y no responde nada. Solo afecta a este bot.' },
   { key: 'pconly', dbKey: 'pconly', optKey: 'pconly', label: 'Solo privados', desc: 'El bot solo responde en chats privados. Solo afecta a este bot.' },
   { key: 'gconly', dbKey: 'gconly', optKey: 'gconly', label: 'Solo grupos', desc: 'El bot solo responde en grupos. Solo afecta a este bot.' },

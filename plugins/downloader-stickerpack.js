@@ -17,7 +17,6 @@ const handler = async (m, {conn, text, usedPrefix, command}) => {
     for (const data of (json.result || json)) {
       const stikers = await sticker(false, data, global.packname, global.author);
       conn.sendFile(m.chat, stikers, null, {asSticker: true}, m, true, {contextInfo: {'forwardingScore': 200, 'isForwarded': true}}, {quoted: m});
-      // await delay(1500)
     }
   } catch {
     import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, null)).catch(() => {});
@@ -28,4 +27,3 @@ handler.command = /^stickerpack$/i;
 handler.help = ['stickerpack'];
 handler.tags = ['downloader'];
 export default handler;
-// const delay = time => new Promise(res => setTimeout(res, time))

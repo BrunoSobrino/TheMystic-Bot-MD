@@ -197,7 +197,6 @@ export async function handler(chatUpdate) {
       }
       const user = global.db.data.users[senderJid];
       if (user) {
-        // im gona cook this
         // why the fuck nobody put the code like this in 3 years??????
         // credit to mystic or skidy89
         
@@ -382,9 +381,7 @@ export async function handler(chatUpdate) {
 
     let usedPrefix;
     const _user = global.db.data && global.db.data.users && global.db.data.users[senderJid];
-    //const groupMetadata = m.isGroup ? { ...(conn.chats[m.chat]?.metadata || await this.groupMetadata(m.chat).catch(_ => null) || {}), ...(((conn.chats[m.chat]?.metadata || await this.groupMetadata(m.chat).catch(_ => null) || {}).participants) && { participants: ((conn.chats[m.chat]?.metadata || await this.groupMetadata(m.chat).catch(_ => null) || {}).participants || []).map(p => ({ ...p, id: p.jid, jid: p.jid, lid: p.lid })) }) } : {};
     const groupMetadata = (m.isGroup ? ((conn.chats[m.chat] || {}).metadata || await this.groupMetadata(m.chat).catch((_) => null)) : {}) || {};
-    //const participants = ((m.isGroup ? groupMetadata.participants : []) || []).map(participant => ({ id: participant.jid, jid: participant.jid, lid: participant.lid, admin: participant.admin }));
     const participants = (m.isGroup ? groupMetadata.participants : []) || [];
     const user = (m.isGroup ? participants.find((u) => participantMatches(u, m.sender, this)) : {}) || {}; // User Data
     const bot = (m.isGroup ? participants.find((u) => participantMatches(u, this.user?.id || this.user?.lid || '', this)) : {}) || {}; // Your Data
@@ -411,7 +408,6 @@ export async function handler(chatUpdate) {
         try {
           await plugin.all.call(this, m, properPluginsAll);
         } catch (e) {
-          // if (typeof e === 'string') continue
           console.error(e);
           /* for (const [jid] of global.reportes_solicitudes.filter(([number]) => number)) {
             const data = (await conn.onWhatsApp(jid))[0] || {};
@@ -523,7 +519,6 @@ export async function handler(chatUpdate) {
 
           if (!['owner-unbanchat.js', 'info-creator.js'].includes(name) && chat && chat?.isBanned && !isROwner) return; // Except this
           if (name != 'owner-unbanchat.js' && name != 'owner-exec.js' && name != 'owner-exec2.js' && chat?.isBanned && !isROwner) return; // Except this
-          //if ((name != 'owner-unbanchat.js' || name != 'owner-exec.js' || name != 'owner-exec2.js') && chat?.isBanned && !isROwner) return; // Except this
                     
           if (m.text && user?.banned && !isROwner) {
             if (typeof user.bannedMessageCount === 'undefined') {
@@ -710,7 +705,6 @@ ${tradutor.texto1[1]} ${messageNumber}/3
             await m.reply(text);
           }
         } finally {
-          // m.reply(util.format(_user))
           if (typeof plugin.after === 'function') {
             try {
               await plugin.after.call(this, m, properPluginsHandler);
@@ -939,8 +933,6 @@ export async function callUpdate(callUpdate) {
         const _translateCall = JSON.parse(fs.readFileSync(`./src/languages/${idiomaCall}.json`));
         const tradutorCall = _translateCall.handler.callUpdate;
         const callmsg = await conn?.reply(callerJid, `${tradutorCall.texto1[0]}${callerNum}${tradutorCall.texto1[1]}${nk.isVideo ? tradutorCall.texto2 : tradutorCall.texto3}${tradutorCall.texto1[2]}`, false, { mentions: [callerJid] });
-        // let data = global.owner.filter(([id, isCreator]) => id && isCreator)
-        // await this.sendContact(nk.from, data.map(([id, name]) => [id, name]), false, { quoted: callmsg })
         const vcard = `BEGIN:VCARD\nVERSION:3.0\nN:;𝐁𝐫𝐮𝐧𝐨 𝐒𝐨𝐛𝐫𝐢𝐧𝐨 👑;;;\nFN:𝐁𝐫𝐮𝐧𝐨 𝐒𝐨𝐛𝐫𝐢𝐧𝐨 👑\nORG:𝐁𝐫𝐮𝐧𝐨 𝐒𝐨𝐛𝐫𝐢𝐧𝐨 👑\nTITLE:\nitem1.TEL;waid=5219996125657:+521 999 612 5657\nitem1.X-ABLabel:𝐁𝐫𝐮𝐧𝐨 𝐒𝐨𝐛𝐫𝐢𝐧𝐨 👑\nX-WA-BIZ-DESCRIPTION:${tradutorCall.texto4}\nX-WA-BIZ-NAME:𝐁𝐫𝐮𝐧𝐨 𝐒𝐨𝐛𝐫𝐢𝐧𝐨 👑\nEND:VCARD`;
         await conn.sendMessage(callerJid, { contacts: { displayName: '𝐁𝐫𝐮𝐧𝐨 𝐒𝐨𝐛𝐫𝐢𝐧𝐨 👑', contacts: [{ vcard }] } }, { quoted: callmsg });
         await conn.updateBlockStatus(callerJid, 'block');

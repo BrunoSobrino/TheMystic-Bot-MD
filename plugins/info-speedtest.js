@@ -12,8 +12,6 @@ const handler = async (m, {conn}) => {
         if (stdout.trim()) {
             const match = stdout.match(/http[^"]+\.png/);
             const urlImagen = match ? match[0] : null;
-            // Antes se enviaba {image: {url: null}} cuando no había
-            // enlace de imagen en la salida y eso reventaba.
             if (urlImagen) await conn.sendMessage(m.chat, {image: {url: urlImagen}, caption: stdout.trim()}, {quoted: m});
             else await conn.sendMessage(m.chat, {text: stdout.trim()}, {quoted: m});
         }

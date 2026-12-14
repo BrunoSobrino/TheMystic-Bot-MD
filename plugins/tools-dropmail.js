@@ -116,7 +116,6 @@ async function get_mails(id_) {
     const data = await response.json();
     const inbox = data['data']['session']['mails'];
 
-    // return the size of the inbox to verify the amount of mail and whether the mail has arrived
     return [inbox, inbox.length];
   } catch (error) {
     console.log(error);

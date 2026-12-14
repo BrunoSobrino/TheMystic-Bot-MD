@@ -8,7 +8,6 @@ const handler = async (m, {conn, usedPrefix, command}) => {
   const url = await res[Math.floor(res.length * Math.random())];
   conn.sendFile(m.chat, url, 'error.jpg', tradutor.texto1, m);
 };
-// conn.sendButton(m.chat, "*Messi*", author, url, [['⚽ SIGUIENTE ⚽', `${usedPrefix + command}`]], m)}
 handler.help = ['messi'];
 handler.tags = ['internet'];
 handler.command = /^(messi)$/i;

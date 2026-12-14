@@ -473,8 +473,6 @@ export function makeWASocket(connectionOptions, options = {}) {
                         if (e.json) throw e.json;
                     }
                 }
-                // const fileSize = fs.statSync(pathFile).size / 1024 / 1024
-                // if (fileSize >= 100) throw new Error('File size is too big!')
                 const opt = {};
                 if (quoted) opt.quoted = quoted;
                 if (!type) options.asDocument = true;
@@ -2107,7 +2105,6 @@ END:VCARD
                 if (!Array.isArray(m)) m = [m];
                 for (const message of m) {
                     try {
-                        // if (!(message instanceof proto.WebMessageInfo)) continue // https://github.com/adiwajshing/Baileys/pull/696/commits/6a2cb5a4139d8eb0a75c4c4ea7ed52adc0aec20f
                         if (!message) continue;
                         if (
                             message.messageStubType &&
@@ -3140,12 +3137,7 @@ export function serialize() {
         ArrayBuffer.prototype.toBuffer = function toBuffer() {
             return Buffer.from(new Uint8Array(this));
         };
-        // /**
-        //  * @returns {String}
-        //  */
         // Buffer.prototype.toUtilFormat = ArrayBuffer.prototype.toUtilFormat = Object.prototype.toUtilFormat = Array.prototype.toUtilFormat = function toUtilFormat() {
-        //     return util.format(this)
-        // }
         Uint8Array.prototype.getFileType =
             ArrayBuffer.prototype.getFileType =
             Buffer.prototype.getFileType =
@@ -3247,7 +3239,6 @@ export function serialize() {
          * @return {string}
          */
         Number.prototype.toTimeString = function toTimeString() {
-            // const milliseconds = this % 1000
             const seconds = Math.floor((this / 1000) % 60);
             const minutes = Math.floor((this / (60 * 1000)) % 60);
             const hours = Math.floor((this / (60 * 60 * 1000)) % 24);
@@ -3284,6 +3275,5 @@ export function serialize() {
     function nullish(args) {
         return !(args !== null && args !== undefined);
     }
-
 
 

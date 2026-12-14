@@ -14,9 +14,6 @@ const handler = async (m, { conn, text }) => {
   const teks = text ? text : cc.text;
   for (const i of chats) {
     await delay(500);
-    // Antes el aviso se mandaba como ubicación en vivo falsa (coordenadas
-    // de Tokio) por relayMessage: en varios dispositivos no se veía el
-    // texto. Ahora es un mensaje de texto normal.
     await conn.sendMessage(i, { text: tradutor.texto2[0] + teks + tradutor.texto2[1] }).catch((_) => _);
   }
   m.reply(`${tradutor.texto3[0]} ${chats.length} ${tradutor.texto3[1]}`);

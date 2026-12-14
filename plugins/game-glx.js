@@ -472,7 +472,6 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
         verificacaoXp() // Comprueba el xp del jugador
 
 
-
         if (args[0] === null || args[0] === undefined) {
             const str = `${tradutor.texto1[0]}${m.pushName}${tradutor.texto1[1]}${data.perfil.carteira.currency}${tradutor.texto1[2]}${usedPrefix}${tradutor.texto1[3]}${usedPrefix}${tradutor.texto1[4]}${usedPrefix}${tradutor.texto1[5]}${usedPrefix}${tradutor.texto1[6]}${usedPrefix}${tradutor.texto1[7]}${usedPrefix}${tradutor.texto1[8]}${usedPrefix}${tradutor.texto1[9]}${usedPrefix}${tradutor.texto1[10]}${usedPrefix}${tradutor.texto1[11]}${usedPrefix}${tradutor.texto1[12]}${usedPrefix}${tradutor.texto1[13]}${usedPrefix}${tradutor.texto1[14]}${usedPrefix}${tradutor.texto1[15]}`
             let glx_menu = fs.readFileSync('./src/assets/images/menu/main/galaxiaMenu.png')
@@ -581,7 +580,6 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                                 }
 
 
-
                                 break;
                             case 'username':
 
@@ -656,11 +654,9 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                             case 'nave':
                                 switch (argumento2) {/*Comprar Naves */
                                     case 'n1':
-                                        // if (data.perfil.nave.status === true) return m.reply(`_{ ! } Você ja comprou esta nave!_`)
                                         comprarnave(argumento2)
                                         break;
                                     case "n2":
-                                        // if (data.perfil.nave.status === true) return m.reply(`_{ ! } Você ja comprou esta nave!_`)
                                         comprarnave(argumento2)
                                         break;
                                     default:
@@ -693,8 +689,6 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                                 let dadoscolonias = ``
                                 let Moradores1 = []
                                 let Moradores2 = []
-
-
 
 
                                 let str = `${tradutor.texto32[0]}${data.perfil.casa.planeta}${tradutor.texto32[1]}${listarNomesColônias(data.perfil.casa.idpelonome)}${tradutor.texto32[2]}${dadoscolonias1()}${tradutor.texto32[3]}${usedPrefix}${tradutor.texto32[4]}`
@@ -739,9 +733,6 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
 
                                 break;
                             case 'sair':
-                                // Ya no exige estar en un grupo: funciona en
-                                // cualquier chat. Si está visitando otro
-                                // planeta, vuelve la localización a casa.
                                 if (data.perfil.localizacao.idpelonome && data.perfil.localizacao.idpelonome !== data.perfil.casa.idpelonome) {
                                     data.perfil.localizacao.viajando = false;
                                     data.perfil.localizacao.status = true;
@@ -989,9 +980,6 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
             }
 
 
-
-
-
             const messageId1 = await conn.sendMessage(
                 id, {
                 video: fs.readFileSync("./src/assets/glx/viajando.mp4"),
@@ -1011,10 +999,6 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                 conn.sendMessage(id, { text: `${tradutor.texto64[0]}${nomeplaneta}${tradutor.texto64[1]}` });
 
 
-
-
-
-
                 conn.sendMessage(id, { delete: messageId1 });
 
 
@@ -1027,8 +1011,6 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                     let index = db.planetas[nomeplaneta].colonias.colonia1.visitantes.findIndex((v) => sameUser(v, myJid))
                     if (index >= 0) db.planetas[nomeplaneta].colonias.colonia1.visitantes.splice(index, 1)
                     await guardarMundo(db)
-
-
 
 
                     conn.reply(data.perfil.id, `${tradutor.texto65[0]}${data.perfil.localizacao.nomeplaneta}${tradutor.texto65[1]}`, m)
@@ -1067,9 +1049,6 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
             data.perfil.poder += db.naves[modelo.toLowerCase()].poder // Somando o poder da nave ao poder do usuario
 
 
-
-
-
             let img = "./src/assets/glx/img_padrao.png"
             let str = `${tradutor.texto68[0]}${data.perfil.nave.nome}${tradutor.texto68[1]}${db.naves[modelo.toLowerCase()].velocidade}${tradutor.texto68[2]}${db.naves[modelo.toLowerCase()].poder}${tradutor.texto68[3]}${db.naves[modelo.toLowerCase()].valor}${tradutor.texto68[4]}${poderantigo}${tradutor.texto68[5]}${data.perfil.poder}${tradutor.texto68[6]}${usedPrefix}${tradutor.texto68[7]}`
             const messageId = await enviarButton2(m.sender, str, img) // Enviando a mensagem se tudo estiver certo
@@ -1081,16 +1060,12 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
         }
 
 
-
         async function enviar10s(texto) {
             const messageId = await m.reply(texto + tradutor.texto69)
             setTimeout(() => {
                 conn.sendMessage(m.sender, { delete: messageId })
             }, 10000)
         }
-
-
-
 
 
         async function enviar(texto, img, aux_id) {
@@ -1105,7 +1080,6 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
         }
 
         async function minerar(item) {
-            // Ya no hay grupos: minar funciona en el chat actual.
             if (data.perfil.minerando === true) return m.reply(`${tradutor.texto71[0]}${usedPrefix}${tradutor.texto71[1]}`)
 
             let tempoedit = db.itens.mineracao[item].tempoMineracao / 1000
@@ -1119,7 +1093,6 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                     conn.sendMessage(id, { text: `${tradutor.texto73[0]}${cem}${tradutor.texto73[1]}`, edit: messageId.key })
                 } else if (cem === 100) {
                     conn.sendMessage(id, { text: `${tradutor.texto74[0]}${cem}${tradutor.texto74[1]}`, edit: messageId.key })
-
 
 
                 }
@@ -1332,7 +1305,6 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
         }
 
 
-
         async function fNumeroAleatorio(max, min) {
             const numeroAleatorio = Math.floor(Math.random() * (max - min + 1)) + min;
             return numeroAleatorio
@@ -1431,8 +1403,6 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
                     }
 
 
-
-
                     // Quando a defesa não aguenta o ataque, esta mensage que sera definido.
                     let str = `${tradutor.texto89[0]}${number}${tradutor.texto89[1]}${data.perfil.nome}${tradutor.texto89[2]}${data.perfil.username}${tradutor.texto89[3]}`
                     let xpAleatorio = await fNumeroAleatorio(40, 15) // Gera um numero aleatorio para o XP de bonus
@@ -1491,8 +1461,6 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
 
         // --------------------------- FIM DAS FUNÇÕES --------------------------------------------------------------------
         //-----------------------------------------------------------------------------------------------------------------
-
-
 
 
     } catch (err) {

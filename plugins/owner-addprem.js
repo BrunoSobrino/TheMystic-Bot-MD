@@ -14,7 +14,6 @@ const handler = async (m, {conn, text, usedPrefix, command}) => {
 
   const user = global.db.data.users[who];
   const txt = text.replace('@' + who.split`@`[0], '').trim();
-  // let name = await conn.getName(who)
   const name = await '@' + who.split`@`[0];
 
   const ERROR = `${tradutor.texto2[0]} ${'@' + who.split`@`[0]} ${tradutor.texto2[1]}`;

@@ -43,7 +43,6 @@ const chat = global.db.data.chats[m.chat];
     await m.reply(`${tradutor.texto2} @${m.sender.split('@')[0]}, ${tradutor.texto2_1}`, false, {mentions: [m.sender]});
     user.banned = true;
     await m.conn.groupParticipantsUpdate(m.chat, [m.sender], 'remove');
-    // await this.updateBlockStatus(m.sender, 'block')
   }
   return !1;
 }

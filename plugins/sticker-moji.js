@@ -8,7 +8,6 @@ const handler = async (m, { text, conn }) => {
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.plugins.sticker_moji
   if (!text) throw tradutor.texto1;
-  //if (!emj.test(text)) throw "*🍟 Ingresa un emoji valido.*"
   try {
     const res = await axios.get(`https://emojicdn.elk.sh/${encodeURIComponent(text)}`, { responseType: 'arraybuffer' });
     const stiker = await sticker(
@@ -26,5 +25,4 @@ const handler = async (m, { text, conn }) => {
 handler.help = ["moji"].map((v) => v + " emoji");
 handler.tags = ["sticker"];
 handler.command = /^(moji|mojit)$/i;
-//handler.rowner = true;
 export default handler;

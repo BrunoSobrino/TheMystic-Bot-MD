@@ -20,7 +20,7 @@ const handler = async (m, { conn, usedPrefix }) => {
   const groupsIn = chats.filter(([id]) => id.endsWith("@g.us"));
   const groups = chats.filter(([id]) => id.endsWith("@g.us"));
   const used = process.memoryUsage();
-  // Los ajustes se guardan bajo la id cruda del bot (#420): se fusionan
+  // Los ajustes se guardan bajo la id cruda del bot: se fusionan
   // ambas claves (gana la cruda) y se lee `antiPrivate` (así se llama la
   // clave en constants.js; `antiprivado` no existía y siempre salía off).
   const { restrict, antiCall, antiPrivate, modejadibot } = {

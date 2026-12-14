@@ -11,7 +11,7 @@ const handler = async (m, { conn }) => {
   const datas = global
   // Registro del usuario: el aviso de nivel del handler lee
   // users[senderJid] y `.levelup` debe leer el MISMO registro.
-  // m.sender ya está congelado por el handler a senderJid (PR #598),
+  // m.sender ya está congelado por el handler a senderJid,
   // así que es la primera clave que se prueba. NO se vuelve a llamar a
   // canonicalUserJid a secas: re-resuelve con la caché viva de Baileys
   // (que se calienta durante el despacho con groupMetadata) y puede

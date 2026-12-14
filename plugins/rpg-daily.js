@@ -40,7 +40,6 @@ const handler = async (m, {isPrems, conn, usedPrefix}) => {
   const potion = `${pickRandom([2, 3, 4, 5, 6])}` * 1;
   const potionpremium = `${pickRandom([4, 6, 8, 10, 12, 14])}` * 1;
 
-  // let gata = Math.floor(Math.random() * 2000)
 
   const recompensas = {
     exp: premium ? exppremium : exp,
@@ -56,7 +55,6 @@ const handler = async (m, {isPrems, conn, usedPrefix}) => {
 
   const time = user.lastclaim + 7200000; // 2 Horas 7200000
   if (new Date - user.lastclaim < 7200000) return await conn.reply(m.chat, `${tradutor.texto1[0]} *${msToTime(time - new Date())}* ${tradutor.texto1[1]}`, fkontak, m);
-  // await conn.sendButton(m.chat, `𝙔𝘼 𝙍𝙀𝘾𝙇𝘼𝙈𝘼𝙎𝙏𝙀 𝙏𝙐 𝙍𝙀𝙂𝘼𝙇𝙊 🎁\n𝙑𝙐𝙀𝙇𝙑𝙀 𝙀𝙉 *${msToTime(time - new Date())}* 𝙋𝘼𝙍𝘼 𝙑𝙊𝙇𝙑𝙀𝙍 𝘼 𝙍𝙀𝘾𝙇𝘼𝙈𝘼𝙍`, wm, null, [['𝗠 𝗘 𝗡 𝗨 ☘️', '/menu']], fkontak, m)
   let texto = '';
   for (const reward of Object.keys(recompensas)) {
     if (!(reward in user)) continue;
@@ -93,7 +91,6 @@ ${tradutor.texto3[4]} ${premium ? '✅' : '❌'}\n${wm}`;
     ],
     fallback: () => conn.sendFile(m.chat, img, 'mystic.jpg', text, fkontak)
   });
-  // await conn.sendButton(m.chat, text, texto + `\n\n🎟️ 𝗣 𝗥 𝗘 𝗠 𝗜 𝗨 𝗠 ⇢ ${premium ? '✅' : '❌'}\n${wm}`, img, [['⛰️ 𝘼𝘽𝙍𝙄𝙍 𝘾𝙊𝙁𝙍𝙀 | 𝘾𝙊𝙁𝙁𝙀𝙍 ⛰️', '/cofre'], ['𝙑𝙤𝙡𝙫𝙚𝙧 𝙖𝙡 𝙈𝙚𝙣𝙪́ | 𝘽𝙖𝙘𝙠 𝙩𝙤 𝙈𝙚𝙣𝙪 ☘️', '/menu']], m, dos.getRandom())
   user.lastclaim = new Date * 1;
 };
 handler.help = ['daily'];
