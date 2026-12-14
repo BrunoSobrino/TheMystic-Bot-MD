@@ -16,7 +16,7 @@ const { proto, generateWAMessageFromContent, generateWAMessageContent } = (await
 import axios from 'axios';
 import fs from 'fs';
 import { supportsButtons } from '../src/libraries/device-detect.js';
-import { getButtonMode, quotedContextInfo } from '../src/libraries/buttons-policy.js';
+import { quotedContextInfo } from '../src/libraries/buttons-policy.js';
 
 const handler = async (m, { conn, usedPrefix, command, text }) => {
   const idioma = global.db.data.users[m.sender]?.language || global.defaultLenguaje;
@@ -65,7 +65,7 @@ const handler = async (m, { conn, usedPrefix, command, text }) => {
  footer: proto.Message.InteractiveMessage.Footer.create({ text: `${tradutor.texto5[0]}${text}${tradutor.texto5[1]}${global.db.data.users[m.sender].name}` }), 
  header: proto.Message.InteractiveMessage.Header.create({ hasMediaAttachment: false }), 
  carouselMessage: proto.Message.InteractiveMessage.CarouselMessage.fromObject({ cards: [ ...push ] }),
- ...(getButtonMode(m) === 'cta' ? { contextInfo: quotedContextInfo(m) } : {}) 
+ ...(quotedContextInfo(m) ? { contextInfo: quotedContextInfo(m) } : {}) 
   }) 
  } 
 } 

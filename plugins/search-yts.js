@@ -12,7 +12,7 @@
 import { prepareWAMessageMedia, generateWAMessageFromContent } from "baileys"
 import { searchMusicList } from '../src/libraries/ytmusic.js';
 import { supportsButtons } from '../src/libraries/device-detect.js';
-import { getButtonMode, quotedContextInfo } from '../src/libraries/buttons-policy.js';
+import { quotedContextInfo } from '../src/libraries/buttons-policy.js';
 import fs from 'fs';
 
 const handler = async (m, { conn, text, usedPrefix: prefijo }) => {
@@ -25,7 +25,7 @@ const handler = async (m, { conn, text, usedPrefix: prefijo }) => {
 
   // Botones en Android/Web/escritorio; texto plano solo en iOS o si
   // no se detecta el dispositivo. La lista single_select es CTA: en
-  // grupo lleva contextInfo de cita; en privado va sin cita.
+  // contextInfo de cita siempre (en privado forzada en código).
   if (supportsButtons(m)) {
 
   const videos = await searchMusicList(text, 'videos', 20);
@@ -69,7 +69,8 @@ const handler = async (m, { conn, text, usedPrefix: prefijo }) => {
         }
       ],
       messageParamsJson: ''
-    }
+    },
+    contextInfo: quotedContextInfo(m)
   };
 
         let msg = generateWAMessageFromContent(m.chat, {
