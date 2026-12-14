@@ -1,6 +1,6 @@
 import axios from "axios";
 import { googleImage } from "@bochilteam/scraper";
-import cheerio from "cheerio";
+import * as cheerio from "cheerio";
 import fs from "fs";
 
 const handler = async (m, { conn, text, usedPrefix, command }) => {
