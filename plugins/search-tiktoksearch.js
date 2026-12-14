@@ -1,6 +1,9 @@
 // Codigo hecho para The Mystic - Bot - MD por https://github.com/BrunoSobrino
 // By @BrunoSobrino
-// Búsqueda: 1º tikwm, 2º endpoint Vercel con Chromium real
+// Búsqueda: 1º tikwm por hashtag (challenge/search + challenge/posts,
+// verificado en vivo 2026-12-13: feed/search da Cloudflare 403 pero
+// challenge responde con videos completos), 2º tikwm feed/search,
+// 3º endpoint Vercel con Chromium real
 // (mystic-cf-test /api/tiktok-search) solo como respaldo final. La vía
 // directa anterior (snippet XZEERH wreq/abogus) se eliminó: TikTok
 // devolvía 403 desde la IP del panel. Y Vercel no va primero: en vivo
@@ -198,22 +201,80 @@ function formatCount(n) {
   return Number(n).toLocaleString('es-MX');
 }
 
-// Orden de vías: 1º tikwm, 2º Vercel Chromium solo si tikwm falla
-// (respaldo final; en vivo TikTok le exige login desde la IP de Vercel).
-// Cada vía reporta su resultado por debug (si está activo) y el error
-// exacto si falla.
+// Orden de vías: 1º tikwm por hashtag (challenge), 2º tikwm feed/search,
+// 3º Vercel Chromium solo si las anteriores fallan (respaldo final; en
+// vivo TikTok le exige login desde la IP de Vercel). Cada vía reporta su
+// resultado por debug (si está activo) y el error exacto si falla.
 async function searchTikTok(query, tradutor, debug = async () => {}) {
-  let tikwmError;
-  try {
-    return await tiktokSearchTikwm(query, tradutor, debug);
-  } catch (error) {
-    tikwmError = error;
+  const errors = [];
+  for (const [name, fn] of [
+    ['hashtag', tiktokSearchChallenge],
+    ['tikwm', tiktokSearchTikwm],
+    ['Vercel', tiktokSearchVercel]
+  ]) {
+    try {
+      return await fn(query, tradutor, debug);
+    } catch (error) {
+      errors.push(`${name}: ${error.message}`);
+    }
   }
-  try {
-    return await tiktokSearchVercel(query, tradutor, debug);
-  } catch (error) {
-    throw new Error(`tikwm: ${tikwmError.message} | Vercel: ${error.message}`);
+  throw new Error(errors.join(' | '));
+}
+
+const TIKWM_HEADERS = {
+  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  Referer: 'https://www.tikwm.com/',
+  Accept: 'application/json'
+};
+
+// Vía 1: búsqueda por hashtag de tikwm. GET /api/challenge/search
+// resuelve la consulta al hashtag (con espacios también: "gato gracioso"
+// → gatogracioso) y GET /api/challenge/posts trae los videos con
+// portada, autor y stats. Verificado en vivo 2026-12-13 desde VM:
+// feed/search responde Cloudflare 403, pero challenge/search y
+// challenge/posts responden 200 con resultados (sacamostro, gato,
+// bad bunny). Reintenta porque a veces corta la respuesta.
+async function tiktokSearchChallenge(query, tradutor, debug = async () => {}, maxRetries = 3) {
+  await debug(`🔎 [tiktoksearch] Vía 1/3: tikwm hashtag…`);
+  let lastError = null;
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    const started = Date.now();
+    try {
+      const search = await axios.get('https://www.tikwm.com/api/challenge/search', {
+        params: { keywords: query.replace(/^#/, ''), count: 5 },
+        headers: TIKWM_HEADERS,
+        timeout: 15000
+      });
+      const challenge = search.data?.data?.challenge_list?.[0];
+      if (!challenge?.id) throw new Error(`sin hashtag para "${query}"`);
+      const posts = await axios.get('https://www.tikwm.com/api/challenge/posts', {
+        params: { challenge_id: challenge.id, count: 30, cursor: 0 },
+        headers: TIKWM_HEADERS,
+        timeout: 20000
+      });
+      const videos = posts.data?.data?.videos || [];
+      const mapped = videos
+        .filter((v) => v.author?.unique_id && v.video_id)
+        .map((v) => ({
+          description: v.title ? v.title.slice(0, 200) : tradutor.texto5,
+          url: `https://www.tiktok.com/@${v.author.unique_id}/video/${v.video_id}`,
+          cover: v.cover || v.origin_cover || '',
+          author: v.author.unique_id,
+          likeCount: v.digg_count || 0,
+          playCount: v.play_count || 0,
+          duration: v.duration || 0
+        }));
+      if (!mapped.length) throw new Error(tradutor.texto9);
+      await debug(`✅ [tiktoksearch] hashtag #${challenge.cha_name}: HTTP ${posts.status} en ${Date.now() - started} ms · resultados: ${mapped.length}`);
+      return mapped;
+    } catch (error) {
+      lastError = error.message;
+      const status = error?.response?.status ? `HTTP ${error.response.status}` : 'sin respuesta HTTP';
+      await debug(`⚠️ [tiktoksearch] hashtag intento ${attempt}/${maxRetries}: ${status} en ${Date.now() - started} ms · error: ${lastError}`);
+      if (attempt < maxRetries) await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
+    }
   }
+  throw new Error(lastError || tradutor.texto10);
 }
 
 // GET https://mystic-cf-test.vercel.app/api/tiktok-search?q=<query>
@@ -224,7 +285,7 @@ async function searchTikTok(query, tradutor, debug = async () => {}) {
 // claro: "login wall" + el título que devolvió el endpoint.
 async function tiktokSearchVercel(query, tradutor, debug) {
   const started = Date.now();
-  await debug(`🔎 [tiktoksearch] Vía 2/2 (respaldo final): Vercel Chromium…`);
+  await debug(`🔎 [tiktoksearch] Vía 3/3 (respaldo final): Vercel Chromium…`);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), VERCEL_TIMEOUT_MS);
   let response;
@@ -290,7 +351,7 @@ function mapVercelResult(v, tradutor) {
 async function tiktokSearchTikwm(query, tradutor, debug = async () => {}, maxRetries = 3) {
     let retries = 0;
     let lastError = null;
-    await debug(`🔎 [tiktoksearch] Vía 1/2: tikwm…`);
+    await debug(`🔎 [tiktoksearch] Vía 2/3: tikwm feed/search…`);
     while (retries < maxRetries) {
         const started = Date.now();
         try {
