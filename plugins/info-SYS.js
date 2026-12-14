@@ -229,8 +229,6 @@ async function runSpeedtest(m, extra) {
     if (stdout.trim()) {
       const match = stdout.match(/http[^"]+\.png/);
       const urlImagen = match ? match[0] : null;
-      // Antes se enviaba {image: {url: null}} cuando no había
-      // enlace de imagen en la salida y eso reventaba.
       if (urlImagen) await extra.conn.sendMessage(m.chat, {image: {url: urlImagen}, caption: stdout.trim()});
       else await extra.conn.sendMessage(m.chat, {text: stdout.trim()});
     }

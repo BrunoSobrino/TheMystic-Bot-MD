@@ -75,7 +75,6 @@ ${tradutor.texto2[7]}`;
     ],
     fallback: () => conn.sendFile(m.chat, img, 'mystic.jpg', texto, fkontak)
   });
-  // await conn.sendButton(m.chat, texto, wm, img, [['🔰 𝙼𝙴𝙽𝚄', '/menu'] ], fkontak, m)
   global.db.data.users[who].lastcofre = new Date * 1;
 };
 handler.help = ['cofre', 'coffer', 'abrircofre'];

@@ -7,7 +7,6 @@ const handler = async (m, { conn, isROwner, text }) => {
   const tradutor = _translate.plugins.owner_restart
 
   if (!process.send) throw tradutor.texto1;
-  // conn.readMessages([m.key])
   const aviso = await conn.sendMessage(m.chat, { text: tradutor.texto2 }, { quoted: m });
   // Guardar la clave del aviso: al volver a conectar, main.js
   // edita este mismo mensaje a "reinicio terminado" (texto3).

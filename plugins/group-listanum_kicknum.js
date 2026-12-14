@@ -19,7 +19,7 @@ const handler = async (m, {conn, args, groupMetadata, participants, usedPrefix, 
   const botIds = [conn.user.id, conn.decodeJid(conn.user.id), conn.user.jid, conn.user.lid].filter(Boolean);
   const isBotId = (v) => botIds.includes(conn.decodeJid(v)) || botIds.includes(v);
   const ps = participants.map((u) => u.id).filter((v) => !isBotId(v) && v.startsWith(lol || lol));
-  // Los ajustes se guardan bajo la id cruda del bot (#420): se fusionan
+  // Los ajustes se guardan bajo la id cruda del bot: se fusionan
   // ambas claves (gana la cruda), si no restrict siempre se leía apagado.
   const bot = { ...(global.db.data.settings[conn.user.jid] || {}), ...(global.db.data.settings[conn.user.id] || {}) };
   if (ps.length === 0) return m.reply(`${tradutor.texto3} +${lol}*`);

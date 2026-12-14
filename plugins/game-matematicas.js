@@ -21,10 +21,6 @@ conn.sendHydrated(m.chat, mat, author, null, null, null, null, null, [
   const mode = args[0].toLowerCase();
   if (!(mode in modes)) return await conn.reply(m.chat, mat, m);
 
-  /* conn.sendHydrated(m.chat, mat, author, null, null, null, null, null, [
-['𝙼𝙰𝚃𝙴𝚂 𝙴𝙰𝚂𝚈', `${usedPrefix + command} easy`],
-['𝙼𝙰𝚃𝙴𝚂 𝙼𝙴𝙳𝙸𝚄𝙼', `${usedPrefix + command} medium`],
-['𝙼𝙰𝚃𝙴𝚂 𝙷𝙰𝚁𝙳', `${usedPrefix + command} hard`]], m)*/
 
   const id = m.chat;
   if (id in global.math) return conn.reply(m.chat, tradutor.texto3, global.math[id][0]);
@@ -35,7 +31,6 @@ conn.sendHydrated(m.chat, mat, author, null, null, null, null, null, [
     setTimeout(() => {
       if (global.math[id]) {
         conn.reply(m.chat, `${tradutor.texto5} ${math.result}`, m),
-        // conn.sendButton(m.chat, `*[❗𝐈𝐍𝐅𝐎❗] 𝚂𝙴 𝙰𝙷 𝙵𝙸𝙽𝙰𝙻𝙸𝚉𝙰𝙳𝙾 𝙴𝙻 𝚃𝙸𝙴𝙼𝙿𝙾 𝙿𝙰𝚁𝙰 𝚁𝙴𝚂𝙿𝙾𝙽𝙳𝙴𝚁*\n\n*𝙻𝙰 𝚁𝙴𝚂𝙿𝚄𝙴𝚂𝚃𝙰 𝙴𝚂 ${math.result}*`, author, null, [['𝚅𝙾𝙻𝚅𝙴𝚁 𝙰 𝙸𝙽𝚃𝙴𝙽𝚃𝙰𝚁', `${usedPrefix + command} ${math.mode}`]], global.math[id][0])
         delete global.math[id];
       }
     }, math.time),

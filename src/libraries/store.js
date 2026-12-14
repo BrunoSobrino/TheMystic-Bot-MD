@@ -351,7 +351,6 @@ function bind(conn) {
   conn.ev.on('contacts.update', updateNameToDb);
   conn.ev.on('chats.update', updateNameToDb);
   conn.ev.on('group-participants.update', async function updateParticipantsToDb({id, participants, action}) {
-    // TODO: Handle group metadata and save them to cache
     if (!id) return;
     id = conn.decodeJid(id);
     if (id === 'status@broadcast') return;
@@ -366,7 +365,6 @@ function bind(conn) {
 
   conn.ev.on('groups.update', async function groupUpdatePushToDb(groupsUpdates) {
     try {
-      // TODO: Handle group metadata and save them to cache
       for (const update of groupsUpdates) {
         const id = conn.decodeJid(update.id);
         if (!id || id === 'status@broadcast') continue;

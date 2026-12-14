@@ -706,7 +706,7 @@ export async function connectSubBot({ number, useCode = false, token = null, web
       // El browser lo elige pickSubBrowser() según si ya hay sesión (ver
       // arriba): Web para vincular, Android para ya conectado (view-once).
       browser: pickSubBrowser(),
-      // Elaina 1.5.0 fases 4-5 (Baileys2027 PR #20): placeholder resend
+      // Elaina 1.5.0 fases 4-5: placeholder resend
       // view-once + spoofAndroid en el login, también en modo --web.
       // El flip Web->Android queda CANCELADO con el spoof activo
       // (instrucción de Bruno para probarlo de verdad); reactivarlo es
@@ -833,7 +833,7 @@ export async function connectSubBot({ number, useCode = false, token = null, web
 
     // Pide el código MYSTIC UNA sola vez por intento (P-B). Si ya hay
     // uno vigente (< 60 s) se re-registra EL MISMO en el socket actual
-    // (la librería, PR #16 de Baileys2027, lo ata al socket nuevo) sin
+    // (la librería, de Baileys2027, lo ata al socket nuevo) sin
     // mandar otro mensaje: el usuario ya lo tiene. Solo se pide uno
     // nuevo si expiró o si el intento se canceló. El código nunca se
     // escribe en logs. Sin el sleep de 5 s que tenía el productivo:
@@ -1071,7 +1071,7 @@ export async function connectSubBot({ number, useCode = false, token = null, web
       if (connection === 'open') {
         // La conexión se estableció: un 405 posterior es un caso nuevo
         // y merece su propio reintento con versión fresca.
-        // El 401 NO se resetea aquí (gate P-A): el PR #603 reseteaba
+        // El 401 NO se resetea aquí (gate P-A): el reseteaba
         // retried401 en cada `open`, así que un flap abre→401→abre→401
         // reintentaba siempre. consecutive401 solo se resetea tras
         // 30 s estables con el mismo socket (stabilityTimer).

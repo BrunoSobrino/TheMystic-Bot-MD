@@ -33,7 +33,6 @@ const handler = async (m, {command, conn}) => {
   }
 
   if (command == 'nsfwcum') {
-    // Antes la URL usaba `&apikey=` sin `?` y el servidor la rechazaba.
     const res = `${global.MyApiRestBaseUrl}/api/nsfw/nsfwcum?apikey=${global.MyApiRestApikey}`;
     conn.sendMessage(m.chat, {image: {url: res}, caption: `_${command}_`.trim()}, {quoted: m});
   }

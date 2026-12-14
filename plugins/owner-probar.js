@@ -1,11 +1,11 @@
 // Plugin de pruebas (solo owner) para lo nuevo de Baileys2027 y lo existente.
-// - Lote 2 (PR #6/#7/#8): VoIP, Store, audio-sticker, flujos nativos,
+// - Lote 2: VoIP, Store, audio-sticker, flujos nativos,
 //   mensajes programados, mensajes modernos, temas de chat, edición descifrada.
 // - Botones (builders.ts): copy (cta_copy), call (cta_call), url (cta_url),
 //   webview (cta_open_webview), además de reply/lista/encuesta/carrusel.
 // - Fakes (createFakeQuoted, PR #528): citas falsas de documento, contacto,
 //   ubicación, imagen, vídeo, audio, sticker, pedido y producto.
-// - Lo anterior (PR #5): AIRich + HTML apps.
+// - Lo anterior: AIRich + HTML apps.
 //
 // Uso (solo owner):
 //   .probar                  -> muestra la ayuda
@@ -24,7 +24,7 @@
 //   .probar airich|html|htmldoc|htmlart|metaai|botones|lista|encuesta|carrusel
 //     airich y metaai se envían como reenvío de Meta AI (forwarded +
 //     botJid de Meta AI) para que Android renderice la tarjeta; html y
-//     htmlart ya reenvían por defecto (Baileys2027 PR #14).
+//     htmlart ya reenvían por defecto.
 //   .probar viewonce         -> estado Elaina 1.5.0 fases 0-5 (opciones
 //     viewOnce activas + helpers presentes, sin red ni envíos); citando
 //     un view-once lo revela con readViewOnce de la librería (.rvo intacto)
@@ -155,7 +155,7 @@ const handler = async (m, { conn, text }) => {
   };
 
   try {
-    // ── NUEVO (Baileys2027 PR #5) ──────────────────────────────────────────
+    // ── NUEVO ──────────────────────────────────────────
     if (sub === 'airich') {
       if (typeof baileys.AIRich !== 'function') return notAvailable('AIRich');
       const rich = new baileys.AIRich(conn);
@@ -382,7 +382,7 @@ const handler = async (m, { conn, text }) => {
     // Forma por defecto (variante 1) = la documentada de Elaina, que sí se
     // ve en WhatsApp normal: texto SIN URL, sin mediaUrl, sin quoted,
     // showAdAttribution:false y solo sourceUrl. El intento anterior
-    // (PR #620) añadía mediaUrl = sourceUrl: con mediaType IMAGE el
+    // añadía mediaUrl = sourceUrl: con mediaType IMAGE el
     // cliente espera una imagen en mediaUrl y recibía la página HTML,
     // así que descartaba la tarjeta en normal (Business la dibujaba).
     // Variantes de aislamiento por si la 1 aún no se ve:
@@ -473,7 +473,7 @@ const handler = async (m, { conn, text }) => {
       throw lastErr;
     }
 
-    // ── NUEVO LOTE 2 (Baileys2027 PR #6/#7/#8) ─────────────────────────────
+    // ── NUEVO LOTE 2 ─────────────────────────────
     if (sub === 'voip') {
       if (typeof baileys.makeVoipClient !== 'function' && typeof baileys.VoipClient !== 'function') return notAvailable('makeVoipClient/VoipClient');
       const arg = (args[0] || '').toLowerCase();

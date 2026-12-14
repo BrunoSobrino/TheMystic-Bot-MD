@@ -220,7 +220,7 @@ function serbotMenu(panelUrl) {
   const panelLine = base
     ? `➜ *Panel:*\n${base}`
     : '➜ *Panel:* pídele el enlace al dueño del bot.';
-  // Rutas del panel (PR #612): solo si hay URL, para no imprimir
+  // Rutas del panel: solo si hay URL, para no imprimir
   // enlaces rotos. La vista de admin es por sub-bot, así que se
   // muestra el patrón con <número>, no un enlace concreto.
   const panelRoutes = base ? `

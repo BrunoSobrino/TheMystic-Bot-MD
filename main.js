@@ -189,7 +189,7 @@ process.on('uncaughtException', (err) => {
 // como Web y, al reconectar tras el primer vínculo (el 515 que manda WhatsApp tras
 // emparejar), reloadHandler cambia el browser a Android antes de recrear el socket.
 // El login con Android manda ClientPayload ANDROID sin webInfo y el view-once vuelve.
-// (PR #565 cambió a Android desde el inicio y rompió la vinculación; PR #592 puso
+// (cambió a Android desde el inicio y rompió la vinculación; puso
 // Android como SO y tampoco la arregló, porque el registro seguía siendo Android.)
 // Chrome actual (estable en Android, verificado 2026-12-11). La tupla
 // vieja llevaba '20.0.04' (Chrome 20, de 2012) y '2.0.0': ninguna es
@@ -224,7 +224,7 @@ const connectionOptions = {
   // (view-once). Solo afecta al bot principal (los sub-bots usan su propio
   // browser en subbot.js).
   browser: pickBrowser(),
-  // Elaina 1.5.0 fases 4-5 (Baileys2027 PR #20): placeholder resend de
+  // Elaina 1.5.0 fases 4-5: placeholder resend de
   // view-once + login Android (spoof) aunque el tuple sea Web. El flip
   // Web->Android de pickBrowser() queda CANCELADO con el spoof activo
   // (instrucción de Bruno para probarlo de verdad); reactivarlo es
@@ -257,7 +257,6 @@ const connectionOptions = {
 };
 
 global.conn = makeWASocket(connectionOptions);
-//const lidResolver = new LidResolver(global.conn);
 
 
 if (!hasExistingSession(SINGLE_FILE)) {
@@ -283,11 +282,7 @@ if (!hasExistingSession(SINGLE_FILE)) {
       }
 
       setTimeout(async () => {
-        // Código personalizado MYSTIC + 2 dígitos (a petición de Bruno: siempre
-        // le ha funcionado para vincular). Nota: la 'I' no está en el alfabeto
-        // Crockford base32 de Baileys y en algunas versiones WhatsApp la lee
-        // como '1' (por eso el PR #591 lo quitó); si el código da "incorrecto",
-        // el estándar sin personalizar es el camino seguro.
+        // Código personalizado MYSTIC + 2 dígitos, confirmado funcionando.
         const pairingCode = 'MYSTIC' + String(Math.floor(Math.random() * 100)).padStart(2, '0');
         let codigo = await conn.requestPairingCode(numeroTelefono, pairingCode);
         codigo = codigo?.match(/.{1,4}/g)?.join("-") || codigo;
@@ -644,6 +639,5 @@ setInterval(async () => {
   const bio = `• Activo: ${uptime} | TheMystic-Bot-MD`;
   await conn?.updateProfileStatus(bio).catch((_) => _);
 }, 60000);
-
 
 

@@ -269,7 +269,6 @@ const handler = async (m, {usedPrefix, conn}) => {
         `https://api.worldbank.org/v2/country/${ct.getRandom()}?format=json`,
     );
     const kt = await ke.json();
-    // let imgr = flaaa.getRandom()
     const user = global.db.data.users[m.sender];
     const timers = cooldown - (new Date() - user.lastadventure);
     if (user.health < 80) {

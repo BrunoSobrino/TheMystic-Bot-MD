@@ -76,8 +76,6 @@ export default handler;
 
 /* Creditos: https://github.com/darlyn1234 */
 
-// Reemplazo de @green-code/music-track-data (axios viejo vulnerable):
-// misma forma de salida usando la API pública de iTunes con el axios sano.
 async function getTracks(term) {
   try {
     const { data } = await axios.get("https://itunes.apple.com/search", {

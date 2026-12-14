@@ -20,10 +20,6 @@ ${tradutor.texto1[1]}
 1.- https://whatsapp.com/channel/0029Vam7yUg77qVaz3sIAp0z
 
 2.- https://chat.whatsapp.com/Fy74b6fgE9SJJpHVi6CKJY`.trim();
-  // Antes se mandaba como documento falso (una URL de GitHub como
-  // "documento", con mimetype aleatorio y fileLength inventado): en varios
-  // dispositivos no se veía nada. Ahora es un mensaje de texto normal con
-  // la misma tarjeta de vista previa (externalAdReply).
   const buttonMessage = {
     'text': text,
     'contextInfo': {
