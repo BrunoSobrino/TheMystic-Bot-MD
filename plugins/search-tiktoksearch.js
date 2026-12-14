@@ -1,9 +1,14 @@
 // Codigo hecho para The Mystic - Bot - MD por https://github.com/BrunoSobrino
 // By @BrunoSobrino
-// Búsqueda: 1º endpoint Vercel con Chromium real (mystic-cf-test
-// /api/tiktok-search), 2º tikwm de respaldo. La vía directa anterior
-// (snippet XZEERH wreq/abogus) se eliminó: TikTok devolvía 403 desde la
-// IP del panel.
+// Búsqueda: 1º tikwm, 2º endpoint Vercel con Chromium real
+// (mystic-cf-test /api/tiktok-search) solo como respaldo final. La vía
+// directa anterior (snippet XZEERH wreq/abogus) se eliminó: TikTok
+// devolvía 403 desde la IP del panel. Y Vercel no va primero: en vivo
+// (2026-12-13) TikTok exigió login desde la IP de Vercel en 5/5 intentos
+// (plain/stealth/rebrowser; HTTP 200, título "Log in | TikTok", 0
+// resultados, ~28-30 s cada uno); como vía 1 metería esa espera siempre
+// antes de tikwm. Queda de respaldo final (timeout 20 s) para que el
+// debug pueda mostrar su bloqueo exacto en el panel una vez.
 import axios from 'axios';
 import fs from 'fs';
 import { buttonsEnabled } from '../src/libraries/device-detect.js';
@@ -17,7 +22,7 @@ const MAX_CARDS = 10;
 // tokens ni cookies.
 const DEBUG_TIKTOKSEARCH = true;
 const VERCEL_TIKTOK_SEARCH_URL = 'https://mystic-cf-test.vercel.app/api/tiktok-search';
-const VERCEL_TIMEOUT_MS = 45000;
+const VERCEL_TIMEOUT_MS = 20000;
 
 let handler = async (message, { conn, text, usedPrefix }) => {
   const idioma = global.db.data.users[message.sender]?.language || global.defaultLenguaje;
@@ -193,30 +198,33 @@ function formatCount(n) {
   return Number(n).toLocaleString('es-MX');
 }
 
-// Orden de vías: 1º Vercel Chromium, 2º tikwm. Cada vía reporta su
-// resultado por debug (si está activo) y el error exacto si falla.
+// Orden de vías: 1º tikwm, 2º Vercel Chromium solo si tikwm falla
+// (respaldo final; en vivo TikTok le exige login desde la IP de Vercel).
+// Cada vía reporta su resultado por debug (si está activo) y el error
+// exacto si falla.
 async function searchTikTok(query, tradutor, debug = async () => {}) {
-  let vercelError;
-  try {
-    return await tiktokSearchVercel(query, tradutor, debug);
-  } catch (error) {
-    vercelError = error;
-  }
+  let tikwmError;
   try {
     return await tiktokSearchTikwm(query, tradutor, debug);
   } catch (error) {
-    throw new Error(`Vercel: ${vercelError.message} | tikwm: ${error.message}`);
+    tikwmError = error;
+  }
+  try {
+    return await tiktokSearchVercel(query, tradutor, debug);
+  } catch (error) {
+    throw new Error(`tikwm: ${tikwmError.message} | Vercel: ${error.message}`);
   }
 }
 
 // GET https://mystic-cf-test.vercel.app/api/tiktok-search?q=<query>
 // → { ok, ms, mode, navStatus, title, count,
 //     results: [{ id, desc, author, cover, link, stats }], error }
-// Tolera que el endpoint aún no responda: timeout de 45 s y error claro
-// en el debug; en ese caso searchTikTok cae a tikwm.
+// Respaldo final, solo si tikwm falló. Timeout de 20 s (en vivo tardaba
+// ~28-30 s hasta el login wall). Si TikTok exige login, el debug lo dice
+// claro: "login wall" + el título que devolvió el endpoint.
 async function tiktokSearchVercel(query, tradutor, debug) {
   const started = Date.now();
-  await debug(`🔎 [tiktoksearch] Vía 1/2: Vercel Chromium…`);
+  await debug(`🔎 [tiktoksearch] Vía 2/2 (respaldo final): Vercel Chromium…`);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), VERCEL_TIMEOUT_MS);
   let response;
@@ -242,11 +250,16 @@ async function tiktokSearchVercel(query, tradutor, debug) {
   const extra = [
     payload?.mode ? `mode=${payload.mode}` : null,
     payload?.navStatus != null ? `navStatus=${payload.navStatus}` : null,
+    payload?.title ? `título="${payload.title}"` : null,
     payload?.ms != null ? `endpoint ${payload.ms} ms` : null
   ].filter(Boolean).join(' · ');
   if (!response.ok || payload?.ok === false || !results.length) {
-    const detail = payload?.error
-      || (!response.ok ? `HTTP ${response.status} (endpoint no disponible o sin desplegar)` : 'sin resultados');
+    const loginWall = !results.length
+      && /log ?in|iniciar sesión/i.test(String(payload?.title || payload?.error || ''));
+    const detail = loginWall
+      ? `login wall: TikTok exige login desde la IP de Vercel${payload?.title ? ` (título "${payload.title}")` : ''}`
+      : (payload?.error
+        || (!response.ok ? `HTTP ${response.status} (endpoint no disponible o sin desplegar)` : 'sin resultados'));
     await debug(`⚠️ [tiktoksearch] Vercel: HTTP ${response.status} en ${ms} ms${extra ? ` · ${extra}` : ''} · resultados: ${results.length} · error: ${detail}`);
     throw new Error(`HTTP ${response.status}: ${detail}`);
   }
@@ -277,7 +290,7 @@ function mapVercelResult(v, tradutor) {
 async function tiktokSearchTikwm(query, tradutor, debug = async () => {}, maxRetries = 3) {
     let retries = 0;
     let lastError = null;
-    await debug(`🔎 [tiktoksearch] Vía 2/2: tikwm…`);
+    await debug(`🔎 [tiktoksearch] Vía 1/2: tikwm…`);
     while (retries < maxRetries) {
         const started = Date.now();
         try {
