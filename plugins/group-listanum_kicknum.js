@@ -3,6 +3,7 @@
 */
 
 import {numOf, phoneOf} from '../src/libraries/lid.js';
+import { cleanRichLabel, sendAIRichCard, sendRichOrText } from '../src/libraries/rich-style.js';
 
 const handler = async (m, {conn, args, groupMetadata, participants, usedPrefix, command, isBotAdmin, isSuperAdmin}) => {
   const datas = global
@@ -26,7 +27,16 @@ const handler = async (m, {conn, args, groupMetadata, participants, usedPrefix, 
   const delay = (time) => new Promise((res)=>setTimeout(res, time));
   switch (command) {
     case 'listanum': case 'listnum':
-      conn.reply(m.chat, `${tradutor.texto4[0]} +${lol} ${tradutor.texto4[1]}\n\n` + numeros.join`\n`, m, {mentions: ps});
+      // Fase 5 estilos: Android tabla AIRich; Web/iOS el texto de
+      // siempre con menciones. .kicknum no cambia.
+      await sendRichOrText(conn, m, {
+        rich: () => sendAIRichCard(conn, m, (rich) => {
+          rich.setTitle(cleanRichLabel(`${tradutor.texto4[0]} +${lol} ${tradutor.texto4[1]}`));
+          rich.addTable([['#', '👤'], ...ps.map((v, i) => [String(i + 1), '@' + numOf(v)])]);
+        }),
+        text: `${tradutor.texto4[0]} +${lol} ${tradutor.texto4[1]}\n\n` + numeros.join`\n`,
+        mentions: ps
+      });
       break;
     case 'kicknum':
       if (!bot.restrict) return m.reply(`${tradutor.texto5[0]} (#𝚎𝚗𝚊𝚋𝚕𝚎 𝚛𝚎𝚜𝚝𝚛𝚒𝚌𝚝) ${tradutor.texto5[1]}`);

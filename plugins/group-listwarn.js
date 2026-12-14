@@ -1,3 +1,4 @@
+import { cleanRichLabel, sendAIRichCard, sendRichOrText } from '../src/libraries/rich-style.js';
 const handler = async (m, {conn, isOwner}) => {
   const datas = global
   const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
@@ -16,7 +17,18 @@ return `
 ║
 ║ ${i}.- ${isOwner ? '@' + jid.split`@`[0].split(':')[0] : jid} *(${user.warn}/3)*\n║\n║ - - - - - - - - -`.trim()}).join('\n') : ''}
 *╚══════════════════·•*`;
-  await conn.sendMessage(m.chat, {text: caption, mentions: await conn.parseMention(caption)}, {quoted: m});
+  // Fase 5 estilos: Android tabla AIRich (mismo dato que el texto);
+  // Web/iOS (y lista vacía) el texto plano de siempre, con menciones.
+  await sendRichOrText(conn, m, {
+    rich: () => adv.length ? sendAIRichCard(conn, m, (rich) => {
+      rich.setTitle(cleanRichLabel(tradutor.texto1));
+      rich.addText(`${cleanRichLabel(tradutor.texto2[0])} ${adv.length} ${cleanRichLabel(tradutor.texto2[1])}`);
+      rich.addTable([['#', '👤', '⚠️'],
+        ...adv.map(([jid, user], i) => [String(i + 1), isOwner ? '@' + jid.split('@')[0].split(':')[0] : jid, `${user.warn}/3`])]);
+    }) : false,
+    text: caption,
+    mentions: await conn.parseMention(caption)
+  });
 };
 
 handler.help = ['listwarn'];

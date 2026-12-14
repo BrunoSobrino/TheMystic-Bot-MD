@@ -1,4 +1,5 @@
 import {canonicalUserJid, numOf} from '../src/libraries/lid.js';
+import { cleanRichLabel, sendAIRichCard, sendRichOrText } from '../src/libraries/rich-style.js';
 
 const handler = async (m, {conn, text, participants}) => {
   const datas = global
@@ -38,7 +39,21 @@ const handler = async (m, {conn, text, participants}) => {
     }
   }
   if (total == 0) return conn.reply(m.chat, tradutor.texto1, m);
-  m.reply(`${tradutor.texto2[0]} ${await conn.getName(m.chat)}\n${tradutor.texto2[1]} ${sum}\n\n${tradutor.texto2[2]}\n${sider.map((v) => '  👉🏻 @' + numOf(v)).join('\n')}\n\n${tradutor.texto2[3]}`, null, {mentions: sider});
+  const groupName = await conn.getName(m.chat);
+  const captionText = `${tradutor.texto2[0]} ${groupName}\n${tradutor.texto2[1]} ${sum}\n\n${tradutor.texto2[2]}\n${sider.map((v) => '  👉🏻 @' + numOf(v)).join('\n')}\n\n${tradutor.texto2[3]}`;
+  // Fase 5 estilos: Android tabla AIRich; Web/iOS el texto de siempre
+  // con menciones.
+  await sendRichOrText(conn, m, {
+    rich: () => sendAIRichCard(conn, m, (rich) => {
+      rich.setTitle(cleanRichLabel(tradutor.texto2[0].split('\n')[0]));
+      rich.addText(`${cleanRichLabel(tradutor.texto2[0].split('\n').pop())} ${groupName}`);
+      rich.addText(`${cleanRichLabel(tradutor.texto2[1])} ${sum}`);
+      rich.addTable([['#', '👻'], ...sider.map((v, i) => [String(i + 1), '@' + numOf(v)])]);
+      rich.addText(cleanRichLabel(tradutor.texto2[3]));
+    }),
+    text: captionText,
+    mentions: sider
+  });
 };
 handler.help = ['fantasmas'];
 handler.tags = ['group'];

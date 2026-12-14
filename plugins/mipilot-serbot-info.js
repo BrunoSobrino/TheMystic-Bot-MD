@@ -1,4 +1,5 @@
 import ws from 'ws';
+import { cleanRichLabel, sendAIRichCard, sendRichOrText } from '../src/libraries/rich-style.js';
 
 async function handler(m, { conn: _envio, usedPrefix }) {
   const datas = global
@@ -38,9 +39,12 @@ async function handler(m, { conn: _envio, usedPrefix }) {
   // (521...:5@lid) el replace pegaba el 5 al número y el wa.me/ y la
   // @mención salían inválidos. Hoy user.jid viene decodificado, pero
   // se deja a prueba de un cambio en Baileys.
+  const rows = [];
   const message = users.map((v, index) => {
     const num = String(v.user.jid || '').split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
-    return `*${index + 1}.-* @${num}\n${tradutor.texto4[0]} wa.me/${num}?text=${usedPrefix}estado\n${tradutor.texto4[1]} ${v.user.name || '-'}\n${tradutor.texto4[2]} ${ v.uptime ? convertirMsADiasHorasMinutosSegundos(Date.now() - v.uptime) : "Desconocido"}`;
+    const uptime = v.uptime ? convertirMsADiasHorasMinutosSegundos(Date.now() - v.uptime) : "Desconocido";
+    rows.push([String(index + 1), '@' + num, v.user.name || '-', uptime, `wa.me/${num}?text=${usedPrefix}estado`]);
+    return `*${index + 1}.-* @${num}\n${tradutor.texto4[0]} wa.me/${num}?text=${usedPrefix}estado\n${tradutor.texto4[1]} ${v.user.name || '-'}\n${tradutor.texto4[2]} ${uptime}`;
   }).join('\n\n');
   const replyMessage = message.length === 0 ? tradutor.texto1 : message;
   const totalUsers = users.length;
@@ -55,7 +59,19 @@ ${tradutor.texto2[3]} ${totalUsers || '0'}
 
 ${replyMessage.trim()}`.trim();
 
-  await _envio.sendMessage(m.chat, {text: responseMessage, mentions: _envio.parseMention(responseMessage)}, {quoted: m});
+  // Fase 5 estilos: Android tabla AIRich de sub-bots; Web/iOS (y sin
+  // sub-bots) el texto plano de siempre, con sus menciones.
+  await sendRichOrText(_envio, m, {
+    rich: () => rows.length ? sendAIRichCard(_envio, m, (rich) => {
+      rich.setTitle(cleanRichLabel(tradutor.texto2[0]));
+      rich.addText(cleanRichLabel(tradutor.texto2[1]));
+      rich.addText(cleanRichLabel(tradutor.texto2[2]));
+      rich.addText(`${cleanRichLabel(tradutor.texto2[3])} ${totalUsers || '0'}`);
+      rich.addTable([['#', '👤', cleanRichLabel(tradutor.texto4[1]), cleanRichLabel(tradutor.texto4[2]), cleanRichLabel(tradutor.texto4[0])], ...rows]);
+    }) : false,
+    text: responseMessage,
+    mentions: _envio.parseMention(responseMessage)
+  });
 }
 handler.command = handler.help = ['listjadibot', 'bots', 'subsbots'];
 handler.tags = ['jadibot'];

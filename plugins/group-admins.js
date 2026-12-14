@@ -1,3 +1,4 @@
+import { cleanRichLabel, sendAIRichCard, sendRichOrText } from '../src/libraries/rich-style.js';
 const handler = async (m, { conn, participants, groupMetadata, args }) => {
  const datas = global
  const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
@@ -12,7 +13,18 @@ const handler = async (m, { conn, participants, groupMetadata, args }) => {
  const message = args.join(` `);
  const headers = `${tradutor.texto1[3]} ${message}`;
  const body = `${tradutor.texto1[0]}\n\n${headers ? headers : '-'}\n\n${tradutor.texto1[1]}\n${listAdmin}\n\n${tradutor.texto1[2]}`.trim();
- conn.sendFile(m.chat, pp, 'error.jpg', body, m, false, { mentions: [...groupAdmins.map((v) => v.id), owner] });
+ // Fase 5 estilos: Android tabla AIRich de admins; Web/iOS la imagen
+ // con caption de siempre (fallback), con sus menciones.
+ await sendRichOrText(conn, m, {
+   rich: () => groupAdmins.length ? sendAIRichCard(conn, m, (rich) => {
+     rich.setTitle(cleanRichLabel(tradutor.texto1[0]));
+     if (message) rich.addText(`${cleanRichLabel(tradutor.texto1[3])} ${message}`);
+     rich.addTable([['#', cleanRichLabel(tradutor.texto1[1]), '⭐'],
+       ...groupAdmins.map((v, i) => [String(i + 1), '@' + v.id.split('@')[0].split(':')[0], v.admin])]);
+     rich.addText(cleanRichLabel(tradutor.texto1[2]));
+   }) : false,
+   fallback: () => conn.sendFile(m.chat, pp, 'error.jpg', body, m, false, { mentions: [...groupAdmins.map((v) => v.id), owner] })
+ });
  } catch (error) {
  console.error(error);
  }
