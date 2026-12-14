@@ -423,7 +423,7 @@ const handler = async (m, { conn, text }) => {
             showAdAttribution: variant === 5
           }
         }
-      }, variant === 2 ? { quoted: m } : {});
+      }, variant === 2 ? { quoted: m } : {}, {quoted: m));
       return ok(`enlace externalAdReply variante ${variant} (${descriptions[variant]}; miniatura ${mini ? 'pequeña' : 'grande'}${thumbnail ? '' : ', SIN thumbnail: sharp no disponible'})`);
     }
 
