@@ -1,5 +1,6 @@
 import { sameUserJid, phoneOf } from '../src/libraries/lid.js';
 import fs from 'fs';
+import { cleanRichLabel, sendAIRichCard, sendRichOrText } from '../src/libraries/rich-style.js';
 
 const handler = async (m, { conn, args, participants }) => {
  const idioma = global.db.data.users[m.sender]?.language || global.defaultLenguaje;
@@ -74,7 +75,28 @@ const handler = async (m, { conn, args, participants }) => {
    `${tradutor.texto2[2]} ${sortedLevel.findIndex(isMe) + 1} ${tradutor.texto2[3]} ${users.length}\n\n` +
    `${getText(sortedLevel, 'level', tradutor.texto2[6])}`.trim();
 
- await conn.sendMessage(m.chat, { text: body, mentions: conn.parseMention(body) }, { quoted: m });
+ // Fase 4 estilos: Android tabla AIRich (tres rankings en columnas,
+ // forma confirmada includesUnifiedResponse:false + reenvío Meta AI);
+ // Web/iOS/unknown el texto plano de siempre, con sus menciones.
+ const richRows = (list, prop) => list.slice(0, len).map(({ jid, [prop]: val }, i) => {
+   const displayJid = jid?.endsWith('@lid') ? (conn.resolveUser?.(jid)?.jid || jid) : jid;
+   return [String(i + 1), `@${displayJid?.split('@')[0] || 'Desconocido'}`, String(val)];
+ });
+ const puesto = (list) => `${cleanRichLabel(tradutor.texto2[2])} ${list.findIndex(isMe) + 1} ${tradutor.texto2[3]} ${users.length}`;
+ await sendRichOrText(conn, m, {
+   rich: () => sendAIRichCard(conn, m, (rich) => {
+     rich.setTitle(cleanRichLabel(tradutor.texto2[0]));
+     rich.addText(`⚔️ ${randomPhrase} ⚔️`);
+     rich.addText(puesto(sortedExp));
+     rich.addTable([['#', '👤', cleanRichLabel(tradutor.texto2[7])], ...richRows(sortedExp, 'exp')]);
+     rich.addText(puesto(sortedLim));
+     rich.addTable([['#', '👤', cleanRichLabel(tradutor.texto2[8])], ...richRows(sortedLim, 'limit')]);
+     rich.addText(puesto(sortedLevel));
+     rich.addTable([['#', '👤', cleanRichLabel(tradutor.texto2[9])], ...richRows(sortedLevel, 'level')]);
+   }),
+   text: body,
+   mentions: conn.parseMention(body)
+ });
 };
 
 handler.help = ['leaderboard'];

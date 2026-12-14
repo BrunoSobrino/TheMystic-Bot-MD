@@ -1,4 +1,5 @@
 import { canonicalUserJid } from '../src/libraries/lid.js';
+import { cleanRichLabel, sendAIRichCard, sendRichOrText } from '../src/libraries/rich-style.js';
 
 // Inventario y venta (Fase 2): muestra lo que el usuario tiene de caza
 // (rpg-berburu_cazar.js), aventura (rpg-adventure.js) y minería
@@ -60,22 +61,41 @@ const handler = async (m, {conn, command, args}) => {
     const lineas = Object.keys(PRECIOS).map((k) => `▢ ${k}: ${PRECIOS[k]} mysticcoins`);
     return `${tradutor.texto6}\n${lineas.join('\n')}`;
   };
+  // Fase 4 estilos: precios en tabla AIRich en Android; Web/iOS texto.
+  const enviarPrecios = () => sendRichOrText(conn, m, {
+    rich: () => sendAIRichCard(conn, m, (rich) => {
+      rich.setTitle(cleanRichLabel(tradutor.texto6));
+      rich.addTable([['🎒', 'mysticcoins'], ...Object.keys(PRECIOS).map((k) => [k, String(PRECIOS[k])])]);
+    }),
+    fallback: () => conn.reply(m.chat, listaPrecios(), m)
+  });
 
   // `.inventario` / `.inv`: animales de caza + ítems de aventura/minería.
   if (cmd === 'inventario' || cmd === 'inv') {
-    const animales = ANIMALES.filter((k) => (user[k] || 0) > 0).map((k) => `▢ ${k}: ${user[k]}`);
-    const items = ITEMS.filter((k) => (user[k] || 0) > 0).map((k) => `▢ ${k}: ${user[k]}`);
+    const animalesKeys = ANIMALES.filter((k) => (user[k] || 0) > 0);
+    const itemsKeys = ITEMS.filter((k) => (user[k] || 0) > 0);
+    const animales = animalesKeys.map((k) => `▢ ${k}: ${user[k]}`);
+    const items = itemsKeys.map((k) => `▢ ${k}: ${user[k]}`);
     if (!animales.length && !items.length) return conn.reply(m.chat, tradutor.texto2, m);
-    return conn.reply(m.chat, `${tradutor.texto1[0]}\n${tradutor.texto1[1]}\n${animales.join('\n') || '—'}\n${tradutor.texto1[2]}\n${items.join('\n') || '—'}\n${tradutor.texto1[3]}`, m);
+    // Fase 4 estilos: Android tabla AIRich (criaturas y botín);
+    // Web/iOS/unknown el texto plano de siempre.
+    return sendRichOrText(conn, m, {
+      rich: () => sendAIRichCard(conn, m, (rich) => {
+        rich.setTitle(cleanRichLabel(tradutor.texto1[0]));
+        if (animalesKeys.length) rich.addTable([[cleanRichLabel(tradutor.texto1[1]), '#'], ...animalesKeys.map((k) => [k, String(user[k])])]);
+        if (itemsKeys.length) rich.addTable([[cleanRichLabel(tradutor.texto1[2]), '#'], ...itemsKeys.map((k) => [k, String(user[k])])]);
+      }),
+      fallback: () => conn.reply(m.chat, `${tradutor.texto1[0]}\n${tradutor.texto1[1]}\n${animales.join('\n') || '—'}\n${tradutor.texto1[2]}\n${items.join('\n') || '—'}\n${tradutor.texto1[3]}`, m)
+    });
   }
 
   // `.vender <ítem> [cantidad]`: vende por mysticcoins.
   if (cmd === 'vender' || cmd === 'sell') {
     const pedido = String(args[0] || '').toLowerCase();
-    if (!pedido) return conn.reply(m.chat, listaPrecios(), m);
+    if (!pedido) return enviarPrecios();
     const item = ALIAS[pedido] || pedido;
     if (MASCOTAS.includes(item)) return conn.reply(m.chat, tradutor.texto5, m);
-    if (!(item in PRECIOS)) return conn.reply(m.chat, listaPrecios(), m);
+    if (!(item in PRECIOS)) return enviarPrecios();
     let count = parseInt(args[1]) || 1;
     count = Math.max(1, count);
     const tiene = user[item] || 0;

@@ -1,9 +1,10 @@
 import { dailyLimitBonus } from '../src/libraries/guild.js';
 import fetch from 'node-fetch';
 import { canonicalUserJid } from '../src/libraries/lid.js';
+import { sendCouponOrText } from '../src/libraries/rich-style.js';
 
 
-const handler = async (m, {isPrems, conn}) => {
+const handler = async (m, {isPrems, conn, usedPrefix}) => {
   const datas = global
   // Idioma del registro canónico: con LID frío `users[m.sender]` no
   // existe y leer `.language` rompería el comando antes del lookup
@@ -74,7 +75,24 @@ ${tradutor.texto3[1]}
 ┃ ${texto}
 ${tradutor.texto3[4]} ${premium ? '✅' : '❌'}\n${wm}`;
   const img = './src/assets/images/menu/languages/es/menu.png';
-  await conn.sendFile(m.chat, img, 'mystic.jpg', text, fkontak);
+  // Fase 4 estilos: Android cupón limited_time_offer (patrón .probar
+  // cupon; expira cuando se puede volver a reclamar, en 2 h, y el
+  // código a copiar es el propio comando); Web/iOS/unknown la imagen
+  // con caption de siempre.
+  const prefix = usedPrefix || '.';
+  await sendCouponOrText(conn, m, {
+    title: 'TheMystic-Bot',
+    body: text,
+    footer: global.wm || 'TheMystic-Bot-MD',
+    offerText: premium ? tradutor.texto3[2] : tradutor.texto3[3],
+    copyCode: `${prefix}daily`,
+    expirationTime: Math.floor((Date.now() + 7200000) / 1000),
+    rows: [
+      { title: `⛰️ ${prefix}cofre`, description: 'cofre', id: `${prefix}cofre` },
+      { title: `💎 ${prefix}balance`, description: 'balance', id: `${prefix}balance` }
+    ],
+    fallback: () => conn.sendFile(m.chat, img, 'mystic.jpg', text, fkontak)
+  });
   // await conn.sendButton(m.chat, text, texto + `\n\n🎟️ 𝗣 𝗥 𝗘 𝗠 𝗜 𝗨 𝗠 ⇢ ${premium ? '✅' : '❌'}\n${wm}`, img, [['⛰️ 𝘼𝘽𝙍𝙄𝙍 𝘾𝙊𝙁𝙍𝙀 | 𝘾𝙊𝙁𝙁𝙀𝙍 ⛰️', '/cofre'], ['𝙑𝙤𝙡𝙫𝙚𝙧 𝙖𝙡 𝙈𝙚𝙣𝙪́ | 𝘽𝙖𝙘𝙠 𝙩𝙤 𝙈𝙚𝙣𝙪 ☘️', '/menu']], m, dos.getRandom())
   user.lastclaim = new Date * 1;
 };
