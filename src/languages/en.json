@@ -3351,7 +3351,8 @@
   },
   "owner_restart": {
    "texto1": "No: node main.js\nDo: node index.js",
-   "texto2": "[ ⚠ ] Restarting the Bot...\n\n*—◉ Please wait a moment to use the Bot again, this may take a few minutes.*"
+   "texto2": "[ ⚠ ] Restarting the Bot...\n\n*—◉ Please wait a moment to use the Bot again, this may take a few minutes.*",
+   "texto3": "*[ ✅ ] Restart finished.*\n\n*—◉ You can use the Bot again now.*"
   },
   "owner_saveimage": {
    "texto1": "Enter a name for your image file and the desired extension (for example, name.png, name.jpg, etc.)",

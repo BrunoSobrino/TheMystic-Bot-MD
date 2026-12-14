@@ -3365,7 +3365,8 @@
   },
   "owner_restart": {
    "texto1": "Dont: node main.js\nDo: node index.js",
-   "texto2": "*[ ⚠ ] Redémarrage du bot...*\n\n*—◉ Patiente un moment avant de réutiliser le bot, ça peut prendre quelques minutes.*"
+   "texto2": "*[ ⚠ ] Redémarrage du bot...*\n\n*—◉ Patiente un moment avant de réutiliser le bot, ça peut prendre quelques minutes.*",
+   "texto3": "*[ ✅ ] Redémarrage terminé.*\n\n*—◉ Tu peux réutiliser le bot.*"
   },
   "owner_saveimage": {
    "texto1": "Entre un nom pour ton fichier image et l'extension souhaitée (par exemple, nom.png, nom.jpg, etc.)",

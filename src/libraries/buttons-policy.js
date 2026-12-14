@@ -98,7 +98,7 @@ export function buildClassicQuickContent({ body = '', footer = '', imageMessage 
                   degreesLatitude: 0,
                   degreesLongitude: 0,
                   name: footer || 'The Mystic - Bot',
-                  address: '',
+                  address: 'TheMystic-Bot-MD',
                   jpegThumbnail: thumb
                 }
               }
@@ -115,6 +115,26 @@ export function buildClassicQuickContent({ body = '', footer = '', imageMessage 
       }
     }
   };
+}
+
+// Miniatura para la cabecera de ubicación del quick clásico: debe
+// ser un JPEG chico (la receta verificada de .probar botones:
+// sharp 300x300 fit inside, jpeg q90). Si se pasa la imagen
+// completa tal cual (p. ej. la miniatura de YouTube sin
+// redimensionar), Android no la dibuja y muestra el pin verde de
+// ubicación. Sin sharp solo se acepta un JPEG ya chico; si no,
+// null y la tarjeta sale sin cabecera de imagen (headerType 1)
+// en vez de con el pin.
+export async function normalizeQuickThumbnail(image) {
+  if (!Buffer.isBuffer(image) || !image.length) return null;
+  try {
+    const sharpMod = await import('sharp');
+    const sharp = sharpMod.default || sharpMod;
+    return await sharp(image).resize(300, 300, { fit: 'inside' }).jpeg({ quality: 90 }).toBuffer();
+  } catch {
+    const isJpeg = image[0] === 0xff && image[1] === 0xd8;
+    return isJpeg && image.length <= 100 * 1024 ? image : null;
+  }
 }
 
 // Contenido CTA normal (grupo): interactiveMessage con botones
@@ -168,7 +188,8 @@ export async function sendButtonCard(conn, m, { body = '', footer = '', headerTi
   if (mode === 'quick') {
     // Sin quoted en generateWAMessageFromContent: con cita, la
     // librería inyecta contextInfo y el cliente dibuja CTA citada.
-    const content = buildClassicQuickContent({ body, footer, thumbnail: image, buttons });
+    const thumbnail = await normalizeQuickThumbnail(image);
+    const content = buildClassicQuickContent({ body, footer, thumbnail, buttons });
     const msg = generateWAMessageFromContent(m.chat, content, { userJid: conn.user.id });
     await conn.relayMessage(m.chat, msg.message, { messageId: msg.key.id });
     return mode;
@@ -182,4 +203,4 @@ export async function sendButtonCard(conn, m, { body = '', footer = '', headerTi
   return mode;
 }
 
-export default { isGroupChat, getButtonMode, quotedContextInfo, buildReplyButtons, applyButtonPolicy, classicQuickPairs, buildClassicQuickContent, buildCtaCardContent, renderReplyButtonsAsText, sendButtonCard };
+export default { isGroupChat, getButtonMode, quotedContextInfo, buildReplyButtons, applyButtonPolicy, classicQuickPairs, buildClassicQuickContent, normalizeQuickThumbnail, buildCtaCardContent, renderReplyButtonsAsText, sendButtonCard };
