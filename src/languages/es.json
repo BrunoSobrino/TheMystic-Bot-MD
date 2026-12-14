@@ -43,7 +43,7 @@
    "texto6": "🎉 ¡Recompensa reclamada!",
    "texto7": "❎ No tienes misiones completadas para reclamar.",
    "texto8": "❎ Esa misión no existe, no está completa o ya la reclamaste.",
-   "texto9": "Usa: .misiones · .misiones reclamar [número]"
+   "texto9": "Usa:\n• .misiones\n• .misiones reclamar [número]"
   },
   "rpg_guild": {
    "texto1": "┌─「 *TOP GREMIO* 」",
@@ -58,7 +58,7 @@
    "texto10": "Nadie ha aportado todavía.",
    "texto11": "✅ Aportaste",
    "texto12": "❎ No tienes suficientes mysticcoins. Tienes",
-   "texto13": "Usa: .cofregrupal · .cofregrupal aportar <cantidad>",
+   "texto13": "Usa:\n• .cofregrupal\n• .cofregrupal aportar <cantidad>",
    "texto14": "❎ Cantidad no válida. Usa .cofregrupal aportar <cantidad>"
   },
   "_antilink": {
@@ -3468,7 +3468,7 @@
     "▢ *𝙴𝚡𝚙𝚎𝚛𝚒𝚎𝚗𝚌𝚒𝚊:*",
     "*𝙼𝚢𝚜𝚝𝚒𝚌𝙲𝚘𝚒𝚗𝚜 = moneda de la tienda del gremio · 💎 = moneda de uso de comandos · 𝙴𝚇𝙿 = progresión y rango.*"
    ],
-   "texto2": "💎 *Cómo ganar diamantes en el gremio:* .buy (350 XP = 1 💎) · .cofre · sopa de letras · .crime · .daily según tu rango · subir de nivel (+5 💎)"
+   "texto2": "💎 *Cómo ganar diamantes en el gremio:\n• * .buy (350 XP = 1 💎)\n• .cofre\n• sopa de letras\n• .crime\n• .daily según tu rango\n• subir de nivel (+5 💎)"
   },
   "rpg_berburu_casar": {
    "texto1": "𝙿𝙾𝚁 𝙵𝙰𝚅𝙾𝚁 𝙳𝙴𝚂𝙲𝙰𝙽𝚂𝙰 𝚄𝙽 𝙼𝙾𝙼𝙴𝙽𝚃𝙾 𝙿𝙰𝚁𝙰 𝚂𝙴𝙶𝚄𝙸𝚁 𝙲𝙰𝚉𝙰𝙽𝙳𝙾\n\n⫹⫺ 𝚃𝙸𝙴𝙼𝙿𝙾",
@@ -3726,7 +3726,7 @@
     "▢ *Poción 🧪*",
     "▢ *Diamante 💎*",
     "└──────────────",
-    "Usa: .buy potion <cantidad> · .buy <cantidad> · .buy limit <cantidad> · .buy boost <cantidad> · .buyall"
+    "Usa:\n• .buy potion <cantidad>\n• .buy <cantidad>\n• .buy limit <cantidad>\n• .buy boost <cantidad>\n• .buyall"
    ],
    "texto5": "🧪 Poción",
    "texto6": "❎ Tu bolsa no alcanza: no tienes suficientes *mysticcoins* para comprar",
@@ -5062,7 +5062,7 @@
    "texto3": "✅ Sacaste del arca",
    "texto4": "❎ No tienes suficientes mysticcoins en tu bolsa. Tienes",
    "texto5": "❎ No tienes suficientes mysticcoins en el arca. Tienes",
-   "texto6": "Usa: .depositar <cantidad|all> · .retirar <cantidad|all> · .banco"
+   "texto6": "Usa:\n• .depositar <cantidad|all>\n• .retirar <cantidad|all>\n• .banco"
   },
   "rpg_inventory": {
    "texto1": [
@@ -5103,7 +5103,7 @@
    "texto6": "🎉 ¡Recompensa cobrada en el gremio!",
    "texto7": "❎ No tienes encargos completados para cobrar.",
    "texto8": "❎ Ese encargo no existe, no está completo o ya lo cobraste.",
-   "texto9": "Usa: .misiones · .misiones reclamar [número]"
+   "texto9": "Usa:\n• .misiones\n• .misiones reclamar [número]"
   },
   "rpg_guild": {
    "texto1": "┌─「 *LOS MEJORES DEL GREMIO* 」",
@@ -5118,7 +5118,7 @@
    "texto10": "Nadie ha aportado al arca todavía.",
    "texto11": "✅ Aportaste al arca",
    "texto12": "❎ No tienes suficientes mysticcoins. Tienes",
-   "texto13": "Usa: .cofregrupal · .cofregrupal aportar <cantidad>",
+   "texto13": "Usa:\n• .cofregrupal\n• .cofregrupal aportar <cantidad>",
    "texto14": "❎ Cantidad no válida. Usa .cofregrupal aportar <cantidad>"
   }
  },
