@@ -6,10 +6,12 @@
 // preinstalados) y devuelve el archivo o el error. Si hay error, se le
 // pasa a la IA una vez para que corrija el código y se reintenta.
 //
-// Variables de entorno (panel del bot; la misma clave va en Vercel):
+// Variables de entorno (.env raíz o panel del bot; la misma clave va en Vercel):
 //   IA_DOCS_KEY  clave compartida bot <-> Vercel (obligatoria, sin ella
 //                el servicio rechaza y el bot avisa que falta configurarla)
 //   IA_DOCS_URL  opcional, por defecto https://mystic-ia-docs.vercel.app
+
+import { loadEnv } from './loadenv.js';
 
 const DEFAULT_DOCS_URL = 'https://mystic-ia-docs.vercel.app';
 const REQUEST_TIMEOUT_MS = 90000;
@@ -133,12 +135,16 @@ export function extractCode(aiText) {
 export class IaDocsConfigError extends Error {}
 
 /** Manda el código a la caja de Vercel y devuelve { filename, mime, buffer }. */
-export async function runCodeInDocsService(code, format, { env = process.env, fetchImpl = fetch } = {}) {
-  const key = env.IA_DOCS_KEY;
+export async function runCodeInDocsService(code, format, { env, fetchImpl = fetch } = {}) {
+  // Sin env explícito se relee el .env raíz en cada uso: así IA_DOCS_KEY
+  // vale igual desde el .env o desde las variables del panel, aunque el
+  // .env se haya editado después de arrancar el bot.
+  if (!env) { loadEnv(); env = process.env; }
+  const key = String(env.IA_DOCS_KEY || '').trim();
   if (!key) {
     throw new IaDocsConfigError('Falta la variable IA_DOCS_KEY en el panel del bot (y la misma en Vercel, proyecto mystic-ia-docs).');
   }
-  const base = (env.IA_DOCS_URL || DEFAULT_DOCS_URL).replace(/\/+$/, '');
+  const base = String(env.IA_DOCS_URL || DEFAULT_DOCS_URL).trim().replace(/\/+$/, '');
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), REQUEST_TIMEOUT_MS);
   let res;

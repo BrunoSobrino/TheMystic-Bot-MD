@@ -6,6 +6,9 @@ import cfonts from 'cfonts';
 import readline from 'readline';
 import yargs from 'yargs';
 import chalk from 'chalk'; 
+// Cargar .env raíz ANTES que config.js: el proceso principal forkea
+// main.js y el hijo hereda estas variables; main.js también lo importa.
+import './src/libraries/loadenv.js';
 import './config.js';
 import { hasExistingSession, SINGLE_FILE } from './src/libraries/auth-state.js';
 
