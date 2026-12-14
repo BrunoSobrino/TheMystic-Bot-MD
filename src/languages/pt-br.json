@@ -2546,7 +2546,6 @@
    "texto4": "*[❗] ERRO, TENTE NOVAMENTE*",
    "texto5": "🗑️ Memória da conversa apagada com sucesso.\n\nNão vou mais lembrar das nossas conversas anteriores.",
    "texto6": "⚠️ Ocorreu um erro ao entrar em contato com a API.",
-   "texto7": "📄 Documento gerado pela IA",
    "texto8": "⚠️ Os documentos da IA ainda não estão configurados: falta a variável IA_DOCS_KEY no painel e na Vercel.",
    "texto9": "⚠️ Não consegui gerar o documento, tente de novo com outro pedido."
   },

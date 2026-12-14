@@ -1,6 +1,14 @@
 import fs from 'fs';
 import { askDola } from '../src/libraries/dola.js';
-import { detectDocumentRequest, generateIaDocument, IaDocsConfigError } from '../src/libraries/ia-docs.js';
+import {
+    assertIaDocsConfigured,
+    buildDocumentNoticePrompt,
+    detectDocumentRequest,
+    generateIaDocument,
+    IaDocsConfigError,
+    parseDocumentStyle,
+    sanitizeDocumentNotice
+} from '../src/libraries/ia-docs.js';
 import { sendIaAnswer } from '../src/libraries/rich-style.js';
 
 let handler = async (m, { conn, args, usedPrefix, command, text }) => {
@@ -27,15 +35,31 @@ let handler = async (m, { conn, args, usedPrefix, command, text }) => {
                 return result;
             };
 
-            // Si el pedido es un documento ("hazme un PDF de..."), la IA
-            // escribe el código, se ejecuta aislado en Vercel
-            // (mystic-ia-docs) y se envía el archivo. Si el código falla,
-            // el error vuelve a la IA una vez para corregirlo.
+            // Si el pedido es un documento ("hazme un PDF de..."), primero
+            // la IA responde en texto, en su tono/persona, que está
+            // trabajando en él; después escribe el código, se ejecuta
+            // aislado en Vercel (mystic-ia-docs) y se envía el archivo sin
+            // caption. El formato pedido (tipografía, tamaño, interlineado,
+            // sangrías, páginas, APA...) viaja en `style`. Si el código
+            // falla, el error vuelve a la IA una vez para corregirlo.
             const format = detectDocumentRequest(text);
             if (format) {
                 try {
-                    const doc = await generateIaDocument({ askAI, userText: text, format });
-                    await conn.sendFile(m.chat, doc.buffer, doc.filename, tradutor.texto7 || '📄 Documento generado por la IA', m, false, { mimetype: doc.mime });
+                    assertIaDocsConfigured();
+                    const style = parseDocumentStyle(text, format);
+                    const notice = sanitizeDocumentNotice(await askAI(buildDocumentNoticePrompt({
+                        userText: text,
+                        format,
+                        style,
+                        persona: tradutor.texto2,
+                        language: idioma
+                    })));
+                    if (!notice) throw new Error('La IA no devolvió la respuesta previa del documento.');
+                    await m.reply(notice);
+                    setPresence('composing');
+                    const doc = await generateIaDocument({ askAI, userText: text, format, style });
+                    setPresence('composing');
+                    await conn.sendFile(m.chat, doc.buffer, doc.filename, '', m, false, { mimetype: doc.mime });
                     return;
                 } catch (docError) {
                     if (docError instanceof IaDocsConfigError) {
