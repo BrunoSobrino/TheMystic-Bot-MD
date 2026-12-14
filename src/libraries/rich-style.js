@@ -111,33 +111,8 @@ export async function menuThumbnail(size = 640) {
 // showAdAttribution:false y solo sourceUrl. En Web/iOS (o si falla)
 // manda `text` plano, que sí lleva la URL escrita.
 //   text: versión en texto plano (con la URL) para el fallback.
-export async function sendLinkCardOrText(conn, m, { title, body, cardBody, sourceUrl, text } = {}) {
-  return sendRichOrText(conn, m, {
-    rich: async () => {
-      const thumbnail = await menuThumbnail(640);
-      return conn.sendMessage(m.chat, {
-        text: body,
-        // Sin link preview normal: la tarjeta ES la vista previa; un
-        // matchedText competidor también puede ocultar externalAdReply.
-        linkPreview: null,
-        contextInfo: {
-          externalAdReply: {
-            title,
-            body: cardBody || body,
-            mediaType: 1,
-            ...(thumbnail ? { thumbnail } : {}),
-            renderLargerThumbnail: true,
-            sourceUrl,
-            showAdAttribution: false
-          }
-        }
-      }, {});
-    },
-    text
-  });
-}
 
-export default { supportsRich, sendRichOrText, sendAIRichCard, menuThumbnail, sendLinkCardOrText, sendSearchCarousel, sendCouponOrText, cleanRichLabel, parseIaAnswer, sendIaAnswer };
+export default { supportsRich, sendRichOrText, sendAIRichCard, menuThumbnail, sendSearchCarousel, sendCouponOrText, cleanRichLabel, parseIaAnswer, sendIaAnswer };
 
 // Carrusel de búsqueda citado (Fase 3), patrón .tiktoksearch confirmado
 // en panel: interactiveMessage con carouselMessage, contextInfo de cita

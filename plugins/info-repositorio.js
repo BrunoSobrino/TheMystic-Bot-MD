@@ -1,7 +1,6 @@
 import fs from 'fs';
 import moment from 'moment-timezone';
 import fetch from 'node-fetch';
-import { sendLinkCardOrText } from '../src/libraries/rich-style.js';
 
 
 const handler = async (m, { conn, args, usedPrefix }) => {
@@ -24,23 +23,9 @@ const handler = async (m, { conn, args, usedPrefix }) => {
    txt += `${tradutor.texto1[6]} ${repoUrl}\n\n`;
    txt += `${stats}\n`;
    txt += `${tradutor.texto1[11]}\n_${usedPrefix}gitclone ${repoUrl}_`;
-   // Android: tarjeta de enlace externalAdReply (forma confirmada del
-   // fix #622: texto sin URL, solo sourceUrl, sin quoted). El cuerpo de
-   // la tarjeta no lleva URL ni el .gitclone con URL, o WhatsApp normal
-   // descarta la tarjeta; tocándola se abre el repositorio.
-   let richTxt = `${tradutor.texto1[0]}\n\n`;
-   richTxt += `${tradutor.texto1[1]} ${json?.name || tradutor.texto1[2]}\n\n`;
-   richTxt += `${tradutor.texto1[3]} ${json?.watchers_count || '-'}\n\n`;
-   richTxt += `${tradutor.texto1[4]} ${(json?.size / 1024).toFixed(2) || '-'} MB\n\n`;
-   richTxt += `${tradutor.texto1[5]} ${moment(json?.updated_at).format('DD/MM/YY - HH:mm:ss') || '-'}\n\n`;
-   richTxt += stats;
-   await sendLinkCardOrText(conn, m, {
-      title: json?.name || tradutor.texto1[2],
-      body: richTxt.trim(),
-      cardBody: stats,
-      sourceUrl: repoUrl,
-      text: txt.trim()
-   });
+   // Texto plano con enlace visible en todos: la tarjeta externalAdReply
+   // no se muestra en WhatsApp normal (confirmado en panel).
+   await conn.sendMessage(m.chat, { text: txt.trim() }, { quoted: m });
 };
 handler.command = ['script', 'repositorio', 'repo']
 handler.help = ['script', 'repositorio', 'repo'];
