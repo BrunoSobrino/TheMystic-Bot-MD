@@ -2,7 +2,7 @@ import fetch from 'node-fetch';
 import { canonicalUserJid } from '../src/libraries/lid.js';
 import { grantTextGameReward } from '../src/libraries/gameReward.js';
 import { sendButtonCard } from '../src/libraries/buttons-policy.js';
-import translate from '@vitalets/google-translate-api';
+import { translate } from '@vitalets/google-translate-api';
 
 // Fase 6 estilos: botones Sí/No/No sé en cada pregunta (Akinator es
 // solo privado: quick clásico sin cita, máx. 3; en iOS/desconocido
