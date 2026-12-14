@@ -26,6 +26,7 @@ import store from './src/libraries/store.js';
 import { loadAuthState, hasExistingSession, SINGLE_FILE } from './src/libraries/auth-state.js';
 import { fetchLatestWaVersion } from './src/libraries/wa-version.js';
 import { elaina150ViewOnceOptions, elaina150ShouldFlipToAndroid } from './src/libraries/elaina150.js';
+import { editRestartNotice } from './src/libraries/restart-notice.js';
 
 import { clearTmp, deleteCoreFiles, shouldLogError, clockString } from './src/libraries/functions.js';
 
@@ -361,6 +362,9 @@ async function connectionUpdate(update) {
   if (connection == 'open') {
     console.log(chalk.yellow('[　ℹ️　　] Conectado correctamente.'));
     hasOpenedOnce = true;
+    // Si el arranque viene de un .restart, editar el aviso guardado
+    // a "reinicio terminado". Fallo suave: nunca rompe el arranque.
+    editRestartNotice(conn).catch(() => {});
     if (!global.subBotsInitialized) {
       global.subBotsInitialized = true;
       try {
