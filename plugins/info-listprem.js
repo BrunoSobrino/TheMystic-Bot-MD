@@ -1,5 +1,4 @@
-
-
+import { cleanRichLabel, sendAIRichCard, sendRichOrText } from '../src/libraries/rich-style.js';
 const handler = async (m, {conn, args, isPrems}) => {
   const datas = global
   const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
@@ -42,7 +41,23 @@ ${premiumTime > 0 ? `${tradutor.texto1[7]} ${clockString(premiumTime - new Date(
     infoprem = `${tradutor.texto2[0]} ${userr}\n${prem ? `${tradutor.texto2[1]} ${clockString(usuario - new Date() * 1)}` : tradutor.texto2[2]}\n\n${tradutor.texto2[3]}`.trim();
   }
 
-  m.reply(infoprem, null, {mentions: conn.parseMention(infoprem)});
+  // Fase 5 estilos: Android tabla AIRich de premium; Web/iOS (y lista
+  // vacía) el texto plano de siempre, con sus menciones.
+  const compactTime = (ms) => {
+    const totalSec = Math.max(0, Math.floor(ms / 1000));
+    return `${Math.floor(totalSec / 86400)}d ${Math.floor(totalSec % 86400 / 3600)}h ${Math.floor(totalSec % 3600 / 60)}m`;
+  };
+  await sendRichOrText(conn, m, {
+    rich: () => sortedP.slice(0, len).length ? sendAIRichCard(conn, m, (rich) => {
+      rich.setTitle(cleanRichLabel(tradutor.texto1[5]));
+      rich.addText(`${cleanRichLabel(tradutor.texto1[1])} ${userr}`);
+      rich.addText(prem ? `${cleanRichLabel(tradutor.texto1[2])} ${compactTime(usuario - Date.now())}` : cleanRichLabel(isPrems ? tradutor.texto1[3] : tradutor.texto1[4]));
+      rich.addTable([['#', cleanRichLabel(tradutor.texto1[6]), cleanRichLabel(tradutor.texto1[7])],
+        ...sortedP.slice(0, len).map(({jid, premiumTime}, i) => [String(i + 1), '@' + jid.split('@')[0], premiumTime > 0 ? compactTime(premiumTime - Date.now()) : cleanRichLabel(tradutor.texto1[8])])]);
+    }) : false,
+    text: infoprem,
+    mentions: conn.parseMention(infoprem)
+  });
 };
 handler.help = ['premlist'];
 handler.tags = ['info'];

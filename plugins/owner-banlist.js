@@ -1,6 +1,7 @@
 
 
 import { phoneOf } from '../src/libraries/lid.js';
+import { cleanRichLabel, sendAIRichCard, sendRichOrText } from '../src/libraries/rich-style.js';
 
 const handler = async (m, {conn, isOwner}) => {
   const datas = global
@@ -30,7 +31,21 @@ const handler = async (m, {conn, isOwner}) => {
 ├ ${isOwner ? displayJid(jid) : jid}`.trim()).join('\n') : '├'}
 └────
 `.trim();
-  m.reply(caption, null, {mentions: conn.parseMention(caption)});
+  // Fase 5 estilos: Android dos tablas AIRich (usuarios/chats) con el
+  // mismo enmascarado de displayJid; Web/iOS el texto de siempre.
+  const rowsOf = (list) => list.map(([jid], i) => [String(i + 1), isOwner ? displayJid(jid) : jid]);
+  await sendRichOrText(conn, m, {
+    rich: () => (users.length || chats.length) ? sendAIRichCard(conn, m, (rich) => {
+      rich.setTitle(cleanRichLabel(tradutor.texto1));
+      rich.addText(`Total : ${users.length}`);
+      if (users.length) rich.addTable([['#', '👤'], ...rowsOf(users)]);
+      rich.addText(cleanRichLabel(tradutor.texto2));
+      rich.addText(`Total : ${chats.length}`);
+      if (chats.length) rich.addTable([['#', '💬'], ...rowsOf(chats)]);
+    }) : false,
+    text: caption,
+    mentions: conn.parseMention(caption)
+  });
 };
 handler.command = /^(banlist(ned)?|ban(ned)?list|daftarban(ned)?)$/i;
 handler.rowner = true;
