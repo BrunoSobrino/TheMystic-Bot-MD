@@ -2544,7 +2544,12 @@
    "texto6": "⚠️ An error occurred while contacting the API.",
    "texto8": "⚠️ AI documents are not configured yet: the IA_DOCS_KEY variable is missing in the panel and in Vercel.",
    "texto9": "⚠️ I couldn't generate the document, try again with another request.",
-      "texto10": "*[❗] ENTER A REQUEST OR ORDER TO USE THE AI (NOW AT .ia2)*\n\n*—◉ EXAMPLES*\n*◉ .ia2* Reflection on the Netflix series Merlin 2022\n*◉ .ia2* JS code for a card game\n*◉ .ia2* Generate a PDF document about World War II\n\n📌 *.ia* is now Gemini (with memory, images and documents)."
+      "texto10": "*[❗] ENTER A REQUEST OR ORDER TO USE THE AI (NOW AT .ia2)*\n\n*—◉ EXAMPLES*\n*◉ .ia2* Reflection on the Netflix series Merlin 2022\n*◉ .ia2* JS code for a card game\n*◉ .ia2* Generate a PDF document about World War II\n\n📌 *.ia* is now Gemini (with memory, images and documents).",
+      "texto11": "*[❗] ENTER A REQUEST TO USE GEMINI (.ia)*\n\n*—◉ EXAMPLES*\n*◉ .ia* Who are you and what do you remember about me?\n*◉ .ia* (quoting an image) What is in this photo?\n*◉ .ia* (quoting a PDF) Summarize this document\n*◉ .ia reset* deletes my memory of this chat\n\n📌 I remember the conversation per user and chat. The previous AI is still at *.ia2*.",
+      "texto12": "⚠️ Gemini is not configured yet: the GEMINI_API_KEY variable is missing in the panel or .env.",
+      "texto13": "⚠️ The file is too large for Gemini (max {mb} MB). Try a smaller one.",
+      "texto14": "I couldn't download the quoted file.",
+      "texto15": "Describe and analyze this file."
   },
   "herramientas_clima": {
    "texto1": "*[❗] Enter the name of your country or city*",

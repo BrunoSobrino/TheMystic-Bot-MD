@@ -2548,7 +2548,12 @@
    "texto6": "⚠️ Une erreur est survenue lors du contact avec l'API.",
    "texto8": "⚠️ Les documents IA ne sont pas encore configurés : la variable IA_DOCS_KEY manque dans le panneau et dans Vercel.",
    "texto9": "⚠️ Je n'ai pas pu générer le document, réessaie avec une autre demande.",
-      "texto10": "*[❗] ENTRE UNE DEMANDE OU UN ORDRE POUR UTILISER L'IA (MAINTENANT .ia2)*\n\n*—◉ EXEMPLES*\n*◉ .ia2* Réflexion sur la série Mercredi 2022 de Netflix\n*◉ .ia2* Code en JS pour un jeu de cartes\n*◉ .ia2* Génère un document PDF sur la Seconde Guerre mondiale\n\n📌 *.ia* est maintenant Gemini (mémoire, images et documents)."
+      "texto10": "*[❗] ENTRE UNE DEMANDE OU UN ORDRE POUR UTILISER L'IA (MAINTENANT .ia2)*\n\n*—◉ EXEMPLES*\n*◉ .ia2* Réflexion sur la série Mercredi 2022 de Netflix\n*◉ .ia2* Code en JS pour un jeu de cartes\n*◉ .ia2* Génère un document PDF sur la Seconde Guerre mondiale\n\n📌 *.ia* est maintenant Gemini (mémoire, images et documents).",
+      "texto11": "*[❗] ENTRE UNE DEMANDE POUR UTILISER GEMINI (.ia)*\n\n*—◉ EXEMPLES*\n*◉ .ia* Qui es-tu et que retiens-tu de moi ?\n*◉ .ia* (en citant une image) Que voit-on sur cette photo ?\n*◉ .ia* (en citant un PDF) Résume ce document\n*◉ .ia reset* efface ma mémoire de ce chat\n\n📌 Je retiens la conversation par utilisateur et par chat. L'IA précédente reste sur *.ia2*.",
+      "texto12": "⚠️ Gemini n'est pas encore configuré : la variable GEMINI_API_KEY manque dans le panneau ou le .env.",
+      "texto13": "⚠️ Le fichier est trop grand pour Gemini (max {mb} Mo). Essaie un plus léger.",
+      "texto14": "Je n'ai pas pu télécharger le fichier cité.",
+      "texto15": "Décris et analyse ce fichier."
   },
   "herramientas_clima": {
    "texto1": "*[❗𝐈𝐍𝐅𝐎❗] É𝙲𝚁𝙸𝚂 𝙻𝙴 𝙽𝙾𝙼 𝙳𝙴 𝚃𝙾𝙽 𝙿𝙰𝚈𝚂 𝙾𝚄 𝙳𝙴 𝚃𝙰 𝚅𝙸𝙻𝙻𝙴*",

@@ -150,3 +150,5 @@ dist
 # Cookies de YouTube (sesión del dueño, no se suben al repo)
 src/libraries/ytmusic.txt
 src/libraries/ytcook.txt
+gemini-memory.json
+gemini-memory.json.tmp
