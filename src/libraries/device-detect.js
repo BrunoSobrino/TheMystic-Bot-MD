@@ -12,10 +12,10 @@
 // Es una heurística del propio Baileys (no hay campo de plataforma en el
 // mensaje), pero es la que usa la librería y cubre los casos reales.
 //
-// En iOS, Web y escritorio los botones (interactiveMessage) no se ven;
-// en Android sí. Por eso:
-//   - ios / web / desktop -> texto plano (las opciones van escritas).
-//   - android             -> botones.
+// En iOS los botones (interactiveMessage) aún no se ven; en Android,
+// Web y escritorio sí (verificado por Bruno 2026-12-13). Por eso:
+//   - ios                 -> texto plano (las opciones van escritas).
+//   - android/web/desktop -> botones.
 //   - unknown (no se pudo detectar, p. ej. sin key.id) -> TEXTO PLANO.
 //     El texto plano funciona en todos los dispositivos, así que es el
 //     fallback seguro: nunca se manda un botón que pueda no verse.
@@ -29,7 +29,7 @@ import { getDevice } from 'baileys';
 import { buttonsEnabled, setButtonsEnabled } from './buttons-config.js';
 
 // Dispositivos donde los botones NO se ven.
-const NO_BUTTON_DEVICES = new Set(['ios', 'web', 'desktop']);
+const NO_BUTTON_DEVICES = new Set(['ios']);
 
 export function getSenderDevice(m) {
   const id = m?.key?.id || m?.id || '';

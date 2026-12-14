@@ -902,7 +902,7 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
         // Mismo patrón que search-yts / group-link. Si la imagen no existe
         // o no carga, se manda sin imagen en vez de reventar.
         async function enviarInteractivo(id, texto, footer, imagePath, botones) {
-            // En iOS, Web y escritorio los botones no se ven: se manda el
+            // En iOS los botones no se ven: se manda el
             // mismo texto plano con las opciones escritas. El usuario
             // responde con el ID del botón (game-glx-buttons lo atiende
             // igual que el toque). El destinatario siempre es m.sender,

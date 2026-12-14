@@ -649,13 +649,13 @@
    "texto5": "_*< DOWNLOADS - PLAY />*_\n\n*[ ℹ️ ] Baixe seu vídeo em:*",
    "texto6": "_*< DOWNLOADS - PLAY />*_\n\n*[ ℹ️ ] Ocorreu um erro. Por favor, tente novamente mais tarde.*"
   },
-  "downloader_ytplay": {
+  "descargas_play_botones": {
    "texto1": [
-    "_*< DOWNLOADS - YTPLAY />*_\n\n*[ ℹ️ ] Digite o nome da música ou o link do YouTube.*\n\n*[ 💡 ] Exemplo:*",
+    "_*< DOWNLOADS - PLAY />*_\n\n*[ ℹ️ ] Digite o nome da música ou o link do YouTube.*\n\n*[ 💡 ] Exemplo:*",
     "Beggin - Måneskin_"
    ],
    "texto2": [
-    "_*< DOWNLOADS - YTPLAY />*_\n\n▢ *Título:*",
+    "_*< DOWNLOADS - PLAY />*_\n\n▢ *Título:*",
     "▢ *Publicado:*",
     "▢ *Duração:*",
     "▢ *Visualizações:*",
@@ -670,7 +670,7 @@
    "texto3": "Áudio",
    "texto4": "Vídeo",
    "texto5": "TheMystic-Bot-MD",
-   "texto6": "_*< DOWNLOADS - YTPLAY />*_\n\n*[ ℹ️ ] Ocorreu um erro. Por favor, tente novamente mais tarde.*"
+   "texto6": "_*< DOWNLOADS - PLAY />*_\n\n*[ ℹ️ ] Ocorreu um erro. Por favor, tente novamente mais tarde.*"
   },
   "descargas_spotify": {
    "texto1": "_*< DOWNLOADS - SPOTIFY />*_\n\n*[ ℹ️ ] Falta o título da música do Spotify.*\n\n*[ 💡 ] Exemplo:*",

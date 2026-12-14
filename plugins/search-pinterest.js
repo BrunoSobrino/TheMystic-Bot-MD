@@ -15,7 +15,8 @@
 const { proto, generateWAMessageFromContent, generateWAMessageContent } = (await import("baileys"));
 import axios from 'axios';
 import fs from 'fs';
-import { buttonsEnabled } from '../src/libraries/device-detect.js';
+import { supportsButtons } from '../src/libraries/device-detect.js';
+import { getButtonMode, quotedContextInfo } from '../src/libraries/buttons-policy.js';
 
 const handler = async (m, { conn, usedPrefix, command, text }) => {
   const idioma = global.db.data.users[m.sender]?.language || global.defaultLenguaje;
@@ -25,9 +26,9 @@ const handler = async (m, { conn, usedPrefix, command, text }) => {
  try {
  let { data } = await axios.get(`${global.APIs.stellar}/search/pinterest?query=${text}&apikey=${global.APIKeys[global.APIs.stellar]}`);
  let images = data.data;
- // Botones desactivados (interruptor global): texto plano con los enlaces
- // escritos, en vez del carrusel con botón cta_url.
- if (!buttonsEnabled()) {
+ // Botones desactivados o iOS: texto plano con los enlaces escritos,
+ // en vez del carrusel con botón cta_url.
+ if (!supportsButtons(m)) {
    const lines = [tradutor.texto4, '', `${tradutor.texto5[0]}${text}${tradutor.texto5[1]}${global.db.data.users[m.sender].name}`, ''];
    images.forEach((image, i) => { lines.push(`${i + 1}. ${image.hd || image.mini || ''}`); });
    await conn.sendMessage(m.chat, { text: lines.join('\n').trim() }, { quoted: m });
@@ -63,7 +64,8 @@ const handler = async (m, { conn, usedPrefix, command, text }) => {
  body: proto.Message.InteractiveMessage.Body.create({ text: tradutor.texto4 }), 
  footer: proto.Message.InteractiveMessage.Footer.create({ text: `${tradutor.texto5[0]}${text}${tradutor.texto5[1]}${global.db.data.users[m.sender].name}` }), 
  header: proto.Message.InteractiveMessage.Header.create({ hasMediaAttachment: false }), 
- carouselMessage: proto.Message.InteractiveMessage.CarouselMessage.fromObject({ cards: [ ...push ] }) 
+ carouselMessage: proto.Message.InteractiveMessage.CarouselMessage.fromObject({ cards: [ ...push ] }),
+ ...(getButtonMode(m) === 'cta' ? { contextInfo: quotedContextInfo(m) } : {}) 
   }) 
  } 
 } 

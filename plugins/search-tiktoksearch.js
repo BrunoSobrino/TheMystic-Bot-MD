@@ -6,7 +6,8 @@
 // (Cloudflare 403) y Vercel Chromium (TikTok exige login desde su IP).
 import axios from 'axios';
 import fs from 'fs';
-import { buttonsEnabled } from '../src/libraries/device-detect.js';
+import { supportsButtons } from '../src/libraries/device-detect.js';
+import { getButtonMode, buildReplyButtons, quotedContextInfo } from '../src/libraries/buttons-policy.js';
 import { downloadTikTok } from '../src/libraries/tiktok-download.js';
 const { proto, generateWAMessageFromContent, generateWAMessageContent } = (await import("baileys"));
 
@@ -24,9 +25,9 @@ let handler = async (message, { conn, text, usedPrefix }) => {
         if (!results.length) throw new Error(tradutor.texto3);
         let selectedResults = results.slice(0, MAX_CARDS);
 
-        // Botones desactivados (interruptor global): texto plano con los
-        // enlaces y los IDs escritos (el before los atiende igual).
-        if (!buttonsEnabled()) {
+        // Botones desactivados o iOS: texto plano con los enlaces y
+        // los IDs escritos (el before los atiende igual).
+        if (!supportsButtons(message)) {
             const lines = [`${tradutor.texto7}${text}`, ''];
             selectedResults.forEach((r, i) => {
                 lines.push(`${i + 1}. ${r.description || tradutor.texto6}`);
@@ -42,7 +43,7 @@ let handler = async (message, { conn, text, usedPrefix }) => {
 
         const cards = [];
         for (const result of selectedResults) {
-            const card = await createCard(result, conn, usedPrefix, tradutor).catch(() => null);
+            const card = await createCard(result, conn, usedPrefix, tradutor, getButtonMode(message)).catch(() => null);
             if (card) cards.push(card);
         }
         if (!cards.length) throw new Error(tradutor.texto4);
@@ -63,15 +64,10 @@ let handler = async (message, { conn, text, usedPrefix }) => {
                         carouselMessage: proto.Message.InteractiveMessage.CarouselMessage.fromObject({
                             cards
                         }),
-                        // Cita asegurada: además del quoted de
-                        // generateWAMessageFromContent, el contextInfo va
-                        // dentro del interactiveMessage para que el cliente
-                        // dibuje la cita sobre el carrusel.
-                        contextInfo: {
-                            stanzaId: message.key.id,
-                            participant: message.sender,
-                            quotedMessage: message.message
-                        }
+                        // Grupo (CTA): cita asegurada con contextInfo
+                        // dentro del interactiveMessage. Privado (quick):
+                        // sin cita, no hace falta.
+                        ...(getButtonMode(message) === 'cta' ? { contextInfo: quotedContextInfo(message) } : {})
                     })
                 }
             }
@@ -135,7 +131,7 @@ function buttonId(usedPrefix, url, format) {
   return `${usedPrefix}tiktok ${url} ${format}`;
 }
 
-async function createCard(result, conn, usedPrefix, tradutor) {
+async function createCard(result, conn, usedPrefix, tradutor, mode) {
   let imageMessage = null;
   if (result.cover) {
     const media = await generateWAMessageContent(
@@ -160,22 +156,11 @@ async function createCard(result, conn, usedPrefix, tradutor) {
       ...(imageMessage ? { imageMessage } : {})
     }),
     nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.fromObject({
-      buttons: [
-        {
-          name: 'quick_reply',
-          buttonParamsJson: JSON.stringify({
-            display_text: `🎬 ${tradutor.texto11 || 'Video MP4'}`,
-            id: buttonId(usedPrefix, result.url, 'MP4')
-          })
-        },
-        {
-          name: 'quick_reply',
-          buttonParamsJson: JSON.stringify({
-            display_text: `🎵 ${tradutor.texto12 || 'Audio MP3'}`,
-            id: buttonId(usedPrefix, result.url, 'MP3')
-          })
-        }
-      ]
+      // Grupo: CTA single_select; privado: quick_reply (mismos IDs).
+      buttons: buildReplyButtons([
+        [`🎬 ${tradutor.texto11 || 'Video MP4'}`, buttonId(usedPrefix, result.url, 'MP4')],
+        [`🎵 ${tradutor.texto12 || 'Audio MP3'}`, buttonId(usedPrefix, result.url, 'MP3')]
+      ], mode)
     })
   };
 }

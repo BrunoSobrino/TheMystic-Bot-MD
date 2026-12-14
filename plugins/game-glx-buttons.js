@@ -107,7 +107,7 @@ export async function before(m, { conn }) {
             selectedId = JSON.parse(m?.msg?.nativeFlowResponseMessage?.paramsJson || '{}')?.id
         } catch {}
     }
-    // Texto plano (iOS/Web): el usuario responde con el ID del botón
+    // Texto plano (iOS): el usuario responde con el ID del botón
     // que se le mostró (glx_start_game, glx_help, glx_play, glx_status).
     if (!selectedId && typeof m?.text === 'string') {
         const t = m.text.trim();
@@ -128,7 +128,7 @@ export async function before(m, { conn }) {
         case 'glx_help':
         case 'glx_play':
         case 'glx_status': {
-            // Texto plano para iOS/Web/escritorio (los botones no se
+            // Texto plano para iOS (los botones no se
             // ven): el mismo menú como texto, con la opción escrita.
             const menuText = `${tradutor.texto1[0]}${m.pushName}${tradutor.texto1[1]}${data.perfil.carteira.currency}${tradutor.texto1[2]}${usedPrefix}${tradutor.texto1[3]}${usedPrefix}${tradutor.texto1[4]}${usedPrefix}${tradutor.texto1[5]}${usedPrefix}${tradutor.texto1[6]}${usedPrefix}${tradutor.texto1[7]}${usedPrefix}${tradutor.texto1[8]}${usedPrefix}${tradutor.texto1[9]}${usedPrefix}${tradutor.texto1[10]}${usedPrefix}${tradutor.texto1[11]}${usedPrefix}${tradutor.texto1[12]}${usedPrefix}${tradutor.texto1[13]}${usedPrefix}${tradutor.texto1[14]}${usedPrefix}${tradutor.texto1[15]}`;
             if (!supportsButtons(m)) {

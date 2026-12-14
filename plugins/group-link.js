@@ -1,6 +1,7 @@
 import fs from 'fs';
 import { prepareWAMessageMedia, generateWAMessageFromContent } from "baileys";
 import { supportsButtons } from '../src/libraries/device-detect.js';
+import { quotedContextInfo } from '../src/libraries/buttons-policy.js';
 
 const handler = async (m, {conn, args}) => {
   const datas = global
@@ -17,10 +18,8 @@ const handler = async (m, {conn, args}) => {
   const ppgcbuff = await conn.getFile(ppgc)    
 
     
-    // BUG: la condición era `device !== 'desktop' || device !== 'web'`,
-    // que siempre es verdadera, así que la rama de texto plano nunca se
-    // ejecutaba. Además no contemplaba iOS. Ahora: botones solo en
-    // Android, texto plano en iOS/Web/escritorio o si no se detecta.
+    // Botones en Android/Web/escritorio; texto plano solo en iOS o si
+    // no se detecta el dispositivo. En grupo va CTA con cita.
     if (supportsButtons(m)) {
         const linkcode = await conn.groupInviteCode(m.chat)
         var messa = await prepareWAMessageMedia({ image: ppgcbuff.data}, { upload: conn.waUploadToServer })
@@ -48,6 +47,7 @@ const handler = async (m, {conn, args}) => {
                             ],
                             messageParamsJson: "",
                         },
+                        contextInfo: quotedContextInfo(m),
                     },
                 },
             }

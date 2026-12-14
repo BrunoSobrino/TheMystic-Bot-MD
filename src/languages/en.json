@@ -649,13 +649,13 @@
    "texto5": "*_ < DOWNLOADS - PLAY />*_\n\n*[ ℹ️ ] Download your video at:*",
    "texto6": "_*< DOWNLOADS - PLAY />*_\n\n*[ ℹ️ ] An error occurred. Please try again later.*"
   },
-  "downloader_ytplay": {
+  "descargas_play_botones": {
    "texto1": [
-    "_*< DOWNLOADS - YTPLAY />*_\n\n*[ ℹ️ ] Type the song name or the YouTube link.*\n\n*[ 💡 ] Example:*",
+    "_*< DOWNLOADS - PLAY />*_\n\n*[ ℹ️ ] Type the song name or the YouTube link.*\n\n*[ 💡 ] Example:*",
     "Beggin - Måneskin_"
    ],
    "texto2": [
-    "_*< DOWNLOADS - YTPLAY />*_\n\n▢ *Title:*",
+    "_*< DOWNLOADS - PLAY />*_\n\n▢ *Title:*",
     "▢ *Published:*",
     "▢ *Duration:*",
     "▢ *Views:*",
@@ -670,7 +670,7 @@
    "texto3": "Audio",
    "texto4": "Video",
    "texto5": "TheMystic-Bot-MD",
-   "texto6": "_*< DOWNLOADS - YTPLAY />*_\n\n*[ ℹ️ ] An error occurred. Please try again later.*"
+   "texto6": "_*< DOWNLOADS - PLAY />*_\n\n*[ ℹ️ ] An error occurred. Please try again later.*"
   },
   "descargas_spotify": {
    "texto1": "_*< DOWNLOADS - SPOTIFY />*_\n\n*[ ℹ️ ] The Spotify song title is missing.*\n\n*[ 💡 ] Example:*",
