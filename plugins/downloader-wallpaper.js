@@ -1,4 +1,4 @@
-import {wallpaper} from '@bochilteam/scraper';
+import {wallpaper} from '@bochilteam/scraper-images';
 
 const handler = async (m, {conn, text, usedPrefix, command}) => {
   const datas = global

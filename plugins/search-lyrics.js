@@ -1,5 +1,5 @@
 import axios from "axios";
-import { googleImage } from "@bochilteam/scraper";
+import { googleImage } from "@bochilteam/scraper-images";
 import * as cheerio from "cheerio";
 import fs from "fs";
 

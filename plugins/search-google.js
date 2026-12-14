@@ -1,5 +1,24 @@
-import {googleIt} from '@bochilteam/scraper';
 import axios from 'axios';
+import * as cheerio from 'cheerio';
+
+// Antes venía de @bochilteam/scraper (scraper-sosmed), que importa el
+// default de cheerio sin declararlo: con cheerio 1.x eso revienta al cargar.
+async function googleIt(query) {
+  const {data} = await axios.get('https://www.google.com/search', {
+    params: {q: query},
+    headers: {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36'},
+  });
+  const $ = cheerio.load(data);
+  const articles = [];
+  $('div.tF2Cxc').each(function() {
+    const el = $(this);
+    const title = el.find('div.yuRUbf > a > h3').text();
+    const url = el.find('div.yuRUbf > a[href]').attr('href');
+    const description = el.find('div.VwiC3b > span').text() || el.find('div.VwiC3b').text();
+    if (url) articles.push({title, url, description});
+  });
+  return {articles};
+}
 
 
 let handler = async (m, { conn, command, args, usedPrefix }) => {
