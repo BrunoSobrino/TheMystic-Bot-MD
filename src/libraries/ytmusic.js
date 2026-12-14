@@ -1,5 +1,5 @@
 // Helpers compartidos para descargar de YouTube. Los usan
-// downloader-play.js (play/play2), downloader-ytplay.js (ytplay),
+// downloader-play.js (play/play2 con botones Audio/Video),
 // downloader-yta.js (ytmp3), downloader-ytv.js (ytmp4), @testting.js,
 // search-yts.js (ytsearch) y downloader-playlist.js (playlist).
 //

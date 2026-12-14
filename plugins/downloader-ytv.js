@@ -23,6 +23,12 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
 
   if (!args[0]) throw tradutor.texto1
 
+  // Sufijo n/a (botones de .play: ".ytmp4 <link> n/a"): no mandar el
+  // aviso de "enviando". Directo por comando (.ytmp4 <link>) sí va.
+  const sinAviso = args[args.length - 1] === 'n/a'
+  if (sinAviso) args = args.slice(0, -1)
+  if (!args[0]) throw tradutor.texto1
+
   let videoId = ''
   let title = ''
   if (args[0].includes('you')) {
@@ -55,7 +61,7 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
     title = result.title
   }
 
-  const { key } = await conn.sendMessage(m.chat, { text: tradutor.texto5 }, { quoted: m })
+  const { key } = sinAviso ? { key: null } : await conn.sendMessage(m.chat, { text: tradutor.texto5 }, { quoted: m })
 
   try {
     const { buffer, mimeType } = await getVideoBuffer(videoId)
@@ -67,14 +73,14 @@ const handler = async (m, { conn, args, usedPrefix, command }) => {
     }
     if (fileSizeInMB > limit) {
       await conn.sendMessage(m.chat, { document: buffer, caption: `${tradutor.texto6[0]} ${title}\n${tradutor.texto6[1]} ${roundedFileSizeInMB} MB`, fileName: title + '.mp4', mimetype: 'video/mp4' }, { quoted: m })
-      await conn.sendMessage(m.chat, { text: `${tradutor.texto6[2]} ${roundedFileSizeInMB}${tradutor.texto6[3]} ${title}`, edit: key }, { quoted: m })
+      if (key) await conn.sendMessage(m.chat, { text: `${tradutor.texto6[2]} ${roundedFileSizeInMB}${tradutor.texto6[3]} ${title}`, edit: key }, { quoted: m })
     } else {
       await conn.sendMessage(m.chat, { video: buffer, caption: `${tradutor.texto7[0]} ${title}\n${tradutor.texto7[1]} ${roundedFileSizeInMB} MB`, fileName: title + '.mp4', mimetype: mimeType || 'video/mp4' }, { quoted: m })
-      await conn.sendMessage(m.chat, { text: `${tradutor.texto7[2]}`, edit: key }, { quoted: m })
+      if (key) await conn.sendMessage(m.chat, { text: `${tradutor.texto7[2]}`, edit: key }, { quoted: m })
     }
   } catch (error) {
     console.log('❌ Error en ytv:', error)
-    await conn.sendMessage(m.chat, { text: tradutor.texto8, edit: key }, { quoted: m })
+    await conn.sendMessage(m.chat, key ? { text: tradutor.texto8, edit: key } : { text: tradutor.texto8 }, { quoted: m })
     throw tradutor.texto9
   }
 }

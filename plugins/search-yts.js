@@ -12,6 +12,7 @@
 import { prepareWAMessageMedia, generateWAMessageFromContent } from "baileys"
 import { searchMusicList } from '../src/libraries/ytmusic.js';
 import { supportsButtons } from '../src/libraries/device-detect.js';
+import { getButtonMode, quotedContextInfo } from '../src/libraries/buttons-policy.js';
 import fs from 'fs';
 
 const handler = async (m, { conn, text, usedPrefix: prefijo }) => {
@@ -22,12 +23,9 @@ const handler = async (m, { conn, text, usedPrefix: prefijo }) => {
 
   if (!text) throw `⚠️ *${traductor.texto1}*`;
 
-  // BUG: la condición era `device !== 'desktop' || device !== 'web'`,
-  // que siempre es verdadera (un dispositivo no puede ser los dos a la
-  // vez), así que la rama de texto plano nunca se ejecutaba. Además no
-  // contemplaba iOS, donde los botones tampoco se ven. Ahora se usa el
-  // helper: botones solo en Android, texto plano en iOS/Web/escritorio
-  // y cuando no se puede detectar el dispositivo.
+  // Botones en Android/Web/escritorio; texto plano solo en iOS o si
+  // no se detecta el dispositivo. La lista single_select es CTA: en
+  // grupo lleva contextInfo de cita; en privado va sin cita.
   if (supportsButtons(m)) {
 
   const videos = await searchMusicList(text, 'videos', 20);

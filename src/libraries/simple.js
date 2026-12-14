@@ -20,6 +20,7 @@ import {
 import store from "./store.js";
 import { createFakeQuoted } from "./fake-messages.js";
 import { buttonsEnabled } from "./buttons-config.js";
+import { applyButtonPolicy, getButtonMode, quotedContextInfo } from "./buttons-policy.js";
 import { enrichElaina150Media } from "./elaina150.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -108,6 +109,15 @@ function renderButtonMessagesAsText(messages) {
     if (lines.length) parts.push(lines.join('\n'));
   }
   return parts.join('\n\n');
+}
+
+// Modo de botones para los envíos centrales: con quoted real manda la
+// política (grupo CTA citado, privado quick, iOS texto); sin quoted
+// (broadcast) solo decide el interruptor global y el tipo de chat.
+function buttonModeFor(jid, quoted) {
+  if (quoted?.key?.id) return getButtonMode(quoted, jid);
+  if (!buttonsEnabled()) return 'text';
+  return typeof jid === 'string' && jid.endsWith('@g.us') ? 'cta' : 'quick';
 }
 
 export function makeWASocket(connectionOptions, options = {}) {
@@ -621,10 +631,10 @@ END:VCARD
 
         sendButtonMessages: {
             async value(jid, messages, quoted, options) {
-                // Botones desactivados (interruptor global): mandar todo como
-                // texto plano con las opciones escritas, en vez del
+                // Botones desactivados o iOS: mandar todo como texto
+                // plano con las opciones escritas, en vez del
                 // interactiveMessage. Mismo patrón que usan los plugins.
-                if (!buttonsEnabled()) {
+                if (buttonModeFor(jid, quoted) === 'text') {
                     const text = renderButtonMessagesAsText(messages);
                     if (text) {
                         await conn.sendMessage(jid, { text }, { quoted, ...options });
@@ -765,7 +775,7 @@ END:VCARD
                         videoMessage: video?.videoMessage || null,
                     },
                     nativeFlowMessage: {
-                        buttons: dynamicButtons.filter(Boolean),
+                        buttons: applyButtonPolicy(dynamicButtons.filter(Boolean), buttonModeFor(jid, quoted)),
                         messageParamsJson: "",
                     },
                     ...Object.assign({
@@ -774,6 +784,7 @@ END:VCARD
                             mentionedJid: typeof text === "string" ?
                                 conn.parseMention(text || "@0") :
                                 [],
+                            ...(buttonModeFor(jid, quoted) === 'cta' ? quotedContextInfo(quoted) : {}),
                         },
                     }, {
                         ...(options || {}),
@@ -974,7 +985,7 @@ END:VCARD
                                         videoMessage: video?.videoMessage || null,
                                     }),
                                     nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.fromObject({
-                                        buttons: dynamicButtons.filter(Boolean),
+                                        buttons: applyButtonPolicy(dynamicButtons.filter(Boolean), buttonModeFor(jid, quoted)),
                                         messageParamsJson: "",
                                     }, ),
                                     ...Object.assign({
@@ -1026,6 +1037,7 @@ END:VCARD
                                 mentionedJid: typeof text === "string" ?
                                     conn.parseMention(text || "@0") :
                                     [],
+                                ...(buttonModeFor(jid, quoted) === 'cta' ? quotedContextInfo(quoted) : {}),
                             },
                         }, {
                             ...(options || {}),
@@ -1132,6 +1144,11 @@ END:VCARD
                 quoted,
                 options,
             ) {
+                if (buttonModeFor(jid, quoted) === 'text') {
+                    const plain = renderButtonMessagesAsText([[text, footer, buffer, buttons, copy, urls]]);
+                    if (plain) await conn.sendMessage(jid, { text: plain }, { quoted, ...options });
+                    return;
+                }
                 let img, video;
 
                 if (/^https?:\/\//i.test(buffer)) {
@@ -1232,9 +1249,10 @@ END:VCARD
                         videoMessage: video ? video.videoMessage : null,
                     },
                     nativeFlowMessage: {
-                        buttons: dynamicButtons,
+                        buttons: applyButtonPolicy(dynamicButtons, buttonModeFor(jid, quoted)),
                         messageParamsJson: "",
                     },
+                    ...(buttonModeFor(jid, quoted) === 'cta' ? { contextInfo: quotedContextInfo(quoted) } : {}),
                 };
 
                 let msgL = generateWAMessageFromContent(
@@ -1287,6 +1305,7 @@ END:VCARD
                             }, ],
                             messageParamsJson: "",
                         },
+                        ...(buttonModeFor(jid, quoted) === 'cta' ? { contextInfo: quotedContextInfo(quoted) } : {}),
                     },
                 };
                 await conn.relayMessage(jid, {

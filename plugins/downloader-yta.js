@@ -23,6 +23,12 @@ const handler = async (m, { text, conn, args, usedPrefix, command }) => {
 
   if (!args[0]) throw tradutor.texto8
 
+  // Sufijo n/a (botones de .play: ".ytmp3 <link> n/a"): no mandar el
+  // aviso de "enviando". Directo por comando (.ytmp3 <link>) sí va.
+  const sinAviso = args[args.length - 1] === 'n/a'
+  if (sinAviso) args = args.slice(0, -1)
+  if (!args[0]) throw tradutor.texto8
+
   let videoId = ''
   let title = ''
   let meta = null
@@ -57,7 +63,7 @@ const handler = async (m, { text, conn, args, usedPrefix, command }) => {
     meta = { title: result.title, artist: result.author?.name, thumbnail: result.thumbnail, url: result.url }
   }
 
-  const { key } = await conn.sendMessage(m.chat, { text: tradutor.texto4 }, { quoted: m })
+  const { key } = sinAviso ? { key: null } : await conn.sendMessage(m.chat, { text: tradutor.texto4 }, { quoted: m })
 
   try {
     const { buffer, mimeType } = await getAudioBuffer(videoId)
@@ -71,14 +77,14 @@ const handler = async (m, { text, conn, args, usedPrefix, command }) => {
     const roundedFileSizeInMB = fileSizeInMB.toFixed(2)
     if (fileSizeInMB > limit) {
       await conn.sendMessage(m.chat, { document: tagged, caption: `${tradutor.texto5[0]} ${title}\n${tradutor.texto5[1]} ${roundedFileSizeInMB} MB`, fileName: title + '.mp3', mimetype: 'audio/mpeg' }, { quoted: m })
-      await conn.sendMessage(m.chat, { text: `${tradutor.texto5[2]} ${roundedFileSizeInMB}${tradutor.texto5[3]} ${title}`, edit: key }, { quoted: m })
+      if (key) await conn.sendMessage(m.chat, { text: `${tradutor.texto5[2]} ${roundedFileSizeInMB}${tradutor.texto5[3]} ${title}`, edit: key }, { quoted: m })
     } else {
       await conn.sendMessage(m.chat, { audio: tagged, caption: `${tradutor.texto5[0]} ${title}\n${tradutor.texto5[1]} ${roundedFileSizeInMB} MB`, fileName: title + '.mp3', mimetype: mimeType || 'audio/mpeg' }, { quoted: m })
-      await conn.sendMessage(m.chat, { text: `${tradutor.texto5[4]}`, edit: key }, { quoted: m })
+      if (key) await conn.sendMessage(m.chat, { text: `${tradutor.texto5[4]}`, edit: key }, { quoted: m })
     }
   } catch (error) {
     console.log('❌ Error en yta:', error)
-    await conn.sendMessage(m.chat, { text: tradutor.texto6, edit: key }, { quoted: m })
+    await conn.sendMessage(m.chat, key ? { text: tradutor.texto6, edit: key } : { text: tradutor.texto6 }, { quoted: m })
     throw tradutor.texto7
   }
 }
