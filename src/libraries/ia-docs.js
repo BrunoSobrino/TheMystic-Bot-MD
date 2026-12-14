@@ -11,7 +11,7 @@
 //                el servicio rechaza y el bot avisa que falta configurarla)
 //   IA_DOCS_URL  opcional, por defecto https://mystic-ia-docs.vercel.app
 
-import { loadEnv } from './loadenv.js';
+import { loadEnv, envDiagnostics } from './loadenv.js';
 
 const DEFAULT_DOCS_URL = 'https://mystic-ia-docs.vercel.app';
 const REQUEST_TIMEOUT_MS = 90000;
@@ -142,7 +142,10 @@ export async function runCodeInDocsService(code, format, { env, fetchImpl = fetc
   if (!env) { loadEnv(); env = process.env; }
   const key = String(env.IA_DOCS_KEY || '').trim();
   if (!key) {
-    throw new IaDocsConfigError('Falta la variable IA_DOCS_KEY en el panel del bot (y la misma en Vercel, proyecto mystic-ia-docs).');
+    const diag = envDiagnostics('IA_DOCS_KEY')
+      .map((d) => `${d.path} (${d.exists ? (d.hasKey ? 'existe y trae la clave' : 'existe pero SIN la clave') : 'no existe'})`)
+      .join('; ');
+    throw new IaDocsConfigError(`Falta IA_DOCS_KEY en el bot. Rutas .env buscadas: ${diag}. cwd=${process.cwd()}`);
   }
   const base = String(env.IA_DOCS_URL || DEFAULT_DOCS_URL).trim().replace(/\/+$/, '');
   const ac = new AbortController();
@@ -161,7 +164,11 @@ export async function runCodeInDocsService(code, format, { env, fetchImpl = fetc
   const data = await res.json().catch(() => null);
   if (!data) throw new Error(`El servicio de documentos respondió HTTP ${res.status} sin JSON.`);
   if (!data.ok) {
-    if (res.status === 401 || res.status === 503) throw new IaDocsConfigError(data.error);
+    if (res.status === 401 || res.status === 503) {
+      // La clave SÍ está en el bot (si no, ya habría salido arriba): el
+      // rechazo es de Vercel (clave ausente o distinta en mystic-ia-docs).
+      throw new IaDocsConfigError(`IA_DOCS_KEY presente en el bot, pero Vercel la rechazó (HTTP ${res.status}): revisa que la misma clave esté en Vercel, proyecto mystic-ia-docs, y redespliega.`);
+    }
     throw new Error(data.error || `HTTP ${res.status}`);
   }
   return {
