@@ -4881,7 +4881,9 @@
    "texto7": "*< TIKTOK SEARCH >*\n\n📌 *Texte cherché :* ",
    "texto8": "❌ Erreur : ",
    "texto9": "Aucune vidéo trouvée.",
-   "texto10": "Erreur après plusieurs tentatives"
+   "texto10": "Erreur après plusieurs tentatives",
+   "texto11": "Vidéo MP4",
+   "texto12": "Audio MP3"
   },
   "sticker_moji": {
    "texto1": "*🌅 Entre un emoji.*",
