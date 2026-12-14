@@ -1,8 +1,11 @@
 // Política global de botones de comando (quick_reply):
 // - Privado: botones quick normales (buttonsMessage clásico), SIN
-//   interactiveMessage/CTA. La cita va forzada en el código
-//   (contextInfo con stanzaId/participant/quotedMessage) aunque el
-//   cliente no la dibuje en este formato.
+//   interactiveMessage/CTA y SIN cita. La cita forzada en código
+//   (contextInfo + quoted en generateWAMessageFromContent) hacía que
+//   el cliente dibujara la tarjeta como CTA citada; fuera. La imagen
+//   va como miniatura en cabecera de ubicación (headerType 6, la
+//   receta de .probar botones que sí se ve clásica), no como
+//   imageMessage (headerType 4 se dibuja como tarjeta grande tipo CTA).
 // - Grupo: CTA normal con cita: interactiveMessage con botones
 //   quick_reply normales en nativeFlow (NO single_select ni
 //   listMessage) y contextInfo de cita, que sí se dibuja.
@@ -28,8 +31,8 @@ export function getButtonMode(m, chat = m?.chat) {
   return isGroupChat(chat, m) ? 'cta' : 'quick';
 }
 
-// contextInfo de cita: en grupo se dibuja sobre la tarjeta CTA; en
-// privado va forzado en el código aunque no se dibuje.
+// contextInfo de cita: solo para grupo (tarjeta CTA, donde sí se
+// dibuja). En privado quick NO se manda cita de ningún tipo.
 export function quotedContextInfo(m) {
   if (!m?.key?.id) return undefined;
   return {
@@ -77,15 +80,29 @@ export function classicQuickPairs(nativeButtons) {
   return pairs;
 }
 
-// Contenido quick clásico (privado): buttonsMessage con cita forzada
-// en contextInfo. headerType 4 = imagen, 5 = video, 1 = texto.
-export function buildClassicQuickContent({ body = '', footer = '', imageMessage = null, videoMessage = null, buttons = [], m = null } = {}) {
+// Contenido quick clásico (privado): buttonsMessage SIN cita y sin
+// contextInfo. La imagen no va como imageMessage (headerType 4: el
+// cliente lo dibuja como tarjeta grande tipo CTA); va como
+// jpegThumbnail en cabecera de ubicación (headerType 6), la receta
+// de .probar botones verificada en panel como clásica. Sin
+// miniatura, headerType 1 (solo texto).
+export function buildClassicQuickContent({ body = '', footer = '', imageMessage = null, videoMessage = null, thumbnail = null, buttons = [] } = {}) {
+  const thumb = thumbnail || imageMessage?.jpegThumbnail || videoMessage?.jpegThumbnail || null;
   return {
     viewOnceMessage: {
       message: {
         buttonsMessage: {
-          ...(imageMessage ? { imageMessage } : {}),
-          ...(videoMessage ? { videoMessage } : {}),
+          ...(thumb
+            ? {
+                locationMessage: {
+                  degreesLatitude: 0,
+                  degreesLongitude: 0,
+                  name: footer || 'The Mystic - Bot',
+                  address: '',
+                  jpegThumbnail: thumb
+                }
+              }
+            : {}),
           contentText: body,
           footerText: footer,
           buttons: cleanPairs(buttons).slice(0, 3).map(([displayText, id]) => ({
@@ -93,8 +110,7 @@ export function buildClassicQuickContent({ body = '', footer = '', imageMessage 
             buttonText: { displayText },
             type: 1
           })),
-          headerType: imageMessage ? 4 : videoMessage ? 5 : 1,
-          contextInfo: quotedContextInfo(m)
+          headerType: thumb ? 6 : 1
         }
       }
     }
@@ -138,8 +154,8 @@ export function renderReplyButtonsAsText(body, buttons, footer) {
 }
 
 // Manda una tarjeta con botones de comando aplicando la política:
-// privado quick clásico con cita en código, grupo CTA normal citado,
-// iOS texto plano (con imagen si hay).
+// privado quick clásico sin cita, grupo CTA normal citado, iOS texto
+// plano (con imagen si hay).
 // buttons: [[etiqueta, id], ...]; image: Buffer opcional de cabecera.
 export async function sendButtonCard(conn, m, { body = '', footer = '', headerTitle = '', image = null, buttons = [] } = {}) {
   const mode = getButtonMode(m);
@@ -149,12 +165,18 @@ export async function sendButtonCard(conn, m, { body = '', footer = '', headerTi
     else await conn.sendMessage(m.chat, { text: plain }, { quoted: m });
     return mode;
   }
+  if (mode === 'quick') {
+    // Sin quoted en generateWAMessageFromContent: con cita, la
+    // librería inyecta contextInfo y el cliente dibuja CTA citada.
+    const content = buildClassicQuickContent({ body, footer, thumbnail: image, buttons });
+    const msg = generateWAMessageFromContent(m.chat, content, { userJid: conn.user.id });
+    await conn.relayMessage(m.chat, msg.message, { messageId: msg.key.id });
+    return mode;
+  }
   const media = image
     ? await prepareWAMessageMedia({ image }, { upload: conn.waUploadToServer }).catch(() => null)
     : null;
-  const content = mode === 'quick'
-    ? buildClassicQuickContent({ body, footer, imageMessage: media?.imageMessage || null, buttons, m })
-    : buildCtaCardContent({ body, footer, headerTitle, imageMessage: media?.imageMessage || null, buttons, m });
+  const content = buildCtaCardContent({ body, footer, headerTitle, imageMessage: media?.imageMessage || null, buttons, m });
   const msg = generateWAMessageFromContent(m.chat, content, { quoted: m, userJid: conn.user.id });
   await conn.relayMessage(m.chat, msg.message, { messageId: msg.key.id });
   return mode;
