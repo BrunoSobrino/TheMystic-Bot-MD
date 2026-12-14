@@ -2546,7 +2546,6 @@
    "texto4": "*[❗] 𝙴𝚁𝚁𝙴𝚄𝚁, 𝚁𝙴́𝙴𝚂𝚂𝙰𝙸𝙴*",
    "texto5": "🗑️ Mémoire de conversation effacée avec succès.\n\nJe ne me souviendrai plus de nos conversations précédentes.",
    "texto6": "⚠️ Une erreur est survenue lors du contact avec l'API.",
-   "texto7": "📄 Document généré par l'IA",
    "texto8": "⚠️ Les documents IA ne sont pas encore configurés : la variable IA_DOCS_KEY manque dans le panneau et dans Vercel.",
    "texto9": "⚠️ Je n'ai pas pu générer le document, réessaie avec une autre demande."
   },
