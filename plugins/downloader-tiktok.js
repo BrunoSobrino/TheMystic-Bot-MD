@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { resolveMedia, pickFormat, downloadToBuffer, MAX_VIDEO_BYTES } from '../src/libraries/omdown.js';
+import { resolveMedia, pickFormat, downloadToBuffer, MAX_AUDIO_BYTES, MAX_VIDEO_BYTES } from '../src/libraries/omdown.js';
 
 const handler = async (m, {conn, text, args, usedPrefix, command}) => {
   const datas = global
@@ -15,9 +15,12 @@ const handler = async (m, {conn, text, args, usedPrefix, command}) => {
       // timeout. Ahora usa omdown (src/libraries/omdown.js), que
       // devuelve el video sin marca de agua.
       await m.reply(tradutor.texto3);
+      // Formato pedido: sufijo MP3/MP4 en el texto (botones de
+      // .tiktoksearch: "<prefijo>tiktok <link> MP3") o alias tiktokaudio.
+      const isAudio = /\bMP3\s*$/i.test(text) || command === 'tiktokaudio';
       const resolved = await resolveMedia(args[0]);
       const { data } = resolved;
-      const format = pickFormat(data, 'video');
+      const format = pickFormat(data, isAudio ? 'audio' : 'video');
       if (!format) {
         // Presentación de fotos (TikTok slideshow sin video): se mandan
         // las imágenes una por una, con tope de 10.
@@ -33,9 +36,13 @@ const handler = async (m, {conn, text, args, usedPrefix, command}) => {
         }
         return;
       }
-      const buffer = await downloadToBuffer(resolved, format, MAX_VIDEO_BYTES);
-      const cap = `${tradutor.texto8[0]} _${usedPrefix}tomp3_ ${tradutor.texto8[1]}`;
-      await conn.sendMessage(m.chat, {video: buffer, caption: cap, fileName: 'tiktok.mp4', mimetype: 'video/mp4'}, {quoted: m});
+      const buffer = await downloadToBuffer(resolved, format, isAudio ? MAX_AUDIO_BYTES : MAX_VIDEO_BYTES);
+      if (isAudio) {
+        await conn.sendMessage(m.chat, {audio: buffer, fileName: 'tiktok.mp3', mimetype: 'audio/mpeg'}, {quoted: m});
+      } else {
+        const cap = `${tradutor.texto8[0]} _${usedPrefix}tomp3_ ${tradutor.texto8[1]}`;
+        await conn.sendMessage(m.chat, {video: buffer, caption: cap, fileName: 'tiktok.mp4', mimetype: 'video/mp4'}, {quoted: m});
+      }
     } catch {
       throw `${tradutor.texto9}`;
     }
