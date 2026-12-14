@@ -19,7 +19,7 @@ let handler = async (m, { conn, args, usedPrefix, command, text }) => {
         const tradutor = _translate.plugins.herramientas_chatgpt;
 
     try {
-        if (!text) return m.reply(Array.isArray(tradutor.texto1) ? tradutor.texto1.join('\n') : tradutor.texto1);
+        if (!text) return m.reply(tradutor.texto10 || (Array.isArray(tradutor.texto1) ? tradutor.texto1.join('\n') : tradutor.texto1));
 
         // Fase 2 estilos/IA: "escribiendo..." mientras la IA piensa, y se
         // quita al responder (también si hay error).
@@ -93,9 +93,12 @@ let handler = async (m, { conn, args, usedPrefix, command, text }) => {
     }
 };
 
-handler.help = ['openai <texto>'];
+handler.help = ['ia2 <texto>', 'openai <texto>'];
 handler.tags = ['ai'];
 // Fase 3: con el interruptor global activado (.limit on), cada uso cuesta 1 💎.
 handler.limit = 1;
-handler.command = /^(openai|chatgpt|ia|mystic|mysticbot)$/i;
+// 2026-12-14: la IA actual (Dola + documentos) migra de .ia a .ia2;
+// .ia pasa a ser Gemini (plugins/tools-gemini.js). Los alias openai/
+// chatgpt/mystic/mysticbot se quedan con esta IA.
+handler.command = /^(openai|chatgpt|ia2|mystic|mysticbot)$/i;
 export default handler;

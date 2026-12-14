@@ -2547,7 +2547,8 @@
    "texto5": "🗑️ Memória da conversa apagada com sucesso.\n\nNão vou mais lembrar das nossas conversas anteriores.",
    "texto6": "⚠️ Ocorreu um erro ao entrar em contato com a API.",
    "texto8": "⚠️ Os documentos da IA ainda não estão configurados: falta a variável IA_DOCS_KEY no painel e na Vercel.",
-   "texto9": "⚠️ Não consegui gerar o documento, tente de novo com outro pedido."
+   "texto9": "⚠️ Não consegui gerar o documento, tente de novo com outro pedido.",
+      "texto10": "*[❗] DIGITE UM PEDIDO OU UMA ORDEM PARA USAR A IA (AGORA NO .ia2)*\n\n*—◉ EXEMPLOS*\n*◉ .ia2* Reflexão sobre a série Wandinha 2022 da netflix\n*◉ .ia2* Código em JS para um jogo de cartas\n*◉ .ia2* Gere um documento PDF sobre a Segunda Guerra Mundial\n\n📌 *.ia* agora é o Gemini (com memória, imagens e documentos)."
   },
   "herramientas_clima": {
    "texto1": "*[❗𝐈𝐍𝐅𝐎❗] 𝙳𝙸𝙶𝙸𝚃𝙴 𝙾 𝙽𝙾𝙼𝙴 𝙳𝙾 𝚂𝙴𝚄 𝙿𝙰𝙸́𝚂 𝙾𝚄 𝙲𝙸𝙳𝙰𝙳𝙴*",

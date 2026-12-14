@@ -46,7 +46,9 @@ handler.help = ['exploit', 'delmemoryia'];
 handler.tags = ['ai'];
 // Fase 3: con el interruptor global activado (.limit on), cada uso cuesta 1 💎.
 handler.limit = 1;
-handler.command = /^(xexploit|ia2|exploit|delmemoryia|borrarmemoriaai)$/i;
+// 2026-12-14: .ia2 deja de ser alias de exploit: ahora es la IA actual
+// (tools-chatgpt.js). Exploit conserva xexploit/exploit y su memoria.
+handler.command = /^(xexploit|exploit|delmemoryia|borrarmemoriaai)$/i;
 export default handler;
 
 function getUserHistory(sender) {
