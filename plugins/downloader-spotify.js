@@ -1,5 +1,6 @@
 import fs from 'fs';
-import { searchSpotsaver, getSpotsaverMp3, MAX_AUDIO_BYTES } from '../src/libraries/spotsaver.js';
+import { searchSpotsaver, resolveSpotsaver, getSpotsaverMp3, isSpotifyInput, MAX_AUDIO_BYTES } from '../src/libraries/spotsaver.js';
+import { sendSearchCarousel } from '../src/libraries/rich-style.js';
 
 const formatDuration = (seconds) => {
   const total = Number(seconds) || 0;
@@ -8,9 +9,15 @@ const formatDuration = (seconds) => {
   return `${minutes}:${String(secs).padStart(2, '0')}`;
 };
 
+// ID del botón de descarga (patrón .tiktoksearch: sufijo de formato):
+// "<prefijo>spotify <título> - <artista> MP3". El id que trae
+// Spotsaver es de Deezer, no de Spotify, así que no sirve para armar
+// una URL open.spotify.com; al tocar el botón se busca de nuevo y se
+// elige la coincidencia exacta título+artista.
+const downloadId = (usedPrefix, song) => `${usedPrefix}spotify ${song.title || ''} - ${song.artist || ''} MP3`;
+
 let handler = async (m, { conn, text, usedPrefix, command }) => {
-  const datas = global;
-  const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje;
+  const idioma = global.db.data.users[m.sender]?.language || global.defaultLenguaje;
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`));
   const tradutor = _translate.plugins.descargas_spotify;
 
@@ -24,15 +31,63 @@ let handler = async (m, { conn, text, usedPrefix, command }) => {
     // Nota: el MP3 de Spotsaver a veces entrega OTRA canción (fallo de
     // emparejamiento del servicio); en el panel hay que ESCUCHAR el
     // audio, no basta con que llegue el archivo.
-    const search = await searchSpotsaver(text);
-    if (!search.items?.length) return m.reply(tradutor.texto2);
-    const song = search.items[0];
+    //
+    // Fase 3 estilos: la búsqueda por nombre ya no descarga el primer
+    // resultado a ciegas; manda carrusel citado con portada y botón
+    // MP3 por canción (patrón .tiktoksearch; en Web los botones se
+    // ven, iOS/unknown/sin botones: texto plano con los IDs escritos).
+    // Descarga directa cuando el texto es URL/URI de Spotify o trae
+    // el sufijo MP3 del botón.
+    const wantsDownload = isSpotifyInput(text) || /\bMP3\s*$/i.test(text);
+    if (!wantsDownload) {
+      const search = await searchSpotsaver(text);
+      if (!search.items?.length) return m.reply(tradutor.texto3);
+      const songs = search.items.slice(0, 10);
+      const cards = songs.map((song) => ({
+        title: song.title,
+        imageUrl: song.thumbnail,
+        body: [
+          `*${song.title || '-'}*`,
+          `${tradutor.texto2[2]} ${song.artist || '-'}`,
+          `${tradutor.texto2[3]} ${song.album || '-'}`,
+          `⏱️ ${formatDuration(song.duration)}`
+        ].join('\n'),
+        buttons: [[`🎵 MP3`, downloadId(usedPrefix, song)]]
+      }));
+      const sent = await sendSearchCarousel(conn, m, {
+        body: `*< Spotify Search />*\n\n📌 ${text}`,
+        footer: `*❧ By ${global.wm}*`,
+        cards
+      }).catch(() => false);
+      if (sent) return;
+      const lines = [`*< Spotify Search />*`, `📌 ${text}`, ''];
+      songs.forEach((song, i) => {
+        lines.push(`${i + 1}. *${song.title || '-'}* - ${song.artist || '-'} (${formatDuration(song.duration)})`);
+        lines.push(`🎵 ${downloadId(usedPrefix, song)}`);
+        lines.push('');
+      });
+      await conn.sendMessage(m.chat, { text: lines.join('\n').trim() }, { quoted: m });
+      return;
+    }
+
+    let song;
+    if (isSpotifyInput(text)) {
+      const resolved = await resolveSpotsaver(text);
+      if (!resolved.items?.length) return m.reply(tradutor.texto3);
+      song = resolved.items[0];
+    } else {
+      const query = text.replace(/\bMP3\s*$/i, '').trim();
+      const search = await searchSpotsaver(query);
+      if (!search.items?.length) return m.reply(tradutor.texto3);
+      const norm = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+      song = search.items.find((item) => norm(`${item.title} - ${item.artist}`) === norm(query)) || search.items[0];
+    }
 
     let spotifyi = ` _${tradutor.texto2[0]}_\n\n`;
     spotifyi += ` ${tradutor.texto2[1]} ${song.title || '-'}\n`;
     spotifyi += ` ${tradutor.texto2[2]} ${song.artist || '-'}\n`;
     spotifyi += ` ${tradutor.texto2[3]} ${song.album || '-'}\n`;
-    spotifyi += ` ${tradutor.texto2[4]} ${formatDuration(song.duration)}\n\n`;
+    spotifyi += ` ⏱️ ${formatDuration(song.duration)}\n\n`;
     spotifyi += `> ${tradutor.texto2[5]}`;
 
     await conn.sendMessage(m.chat, {
