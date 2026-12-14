@@ -1,4 +1,4 @@
-import { sameUserJid, phoneOf } from '../src/libraries/lid.js';
+import { sameUserJid, phoneOf, canonicalUserJid, phoneForLid } from '../src/libraries/lid.js';
 import fs from 'fs';
 import { cleanRichLabel, sendAIRichCard, sendRichOrText } from '../src/libraries/rich-style.js';
 
@@ -14,7 +14,7 @@ const handler = async (m, { conn, args, participants }) => {
  const merged = new Map();
  for (const [key, value] of Object.entries(global.db.data.users)) {
    if (!key || !(key.endsWith('@s.whatsapp.net') || key.endsWith('@lid'))) continue;
-   const canonJid = conn.resolveUser?.(key)?.jid || key;
+   const canonJid = canonicalUserJid(conn, key) || key;
    const groupKey = phoneOf(canonJid);
    const row = {
      ...value,
@@ -52,13 +52,25 @@ const handler = async (m, { conn, args, participants }) => {
  // por número, sin importar dominio ni sufijo :N).
  const isMe = (u) => sameUserJid(u.jid, m.sender);
 
+
+ // Etiqueta visible: teléfono resuelto (caché + mapeo persistido) o nombre;
+ // nunca el LID crudo.
+ const displayOf = async (jid) => {
+   const phoneJid = jid?.endsWith('@lid') ? phoneForLid(conn, jid) : jid;
+   if (phoneJid && !phoneJid.endsWith('@lid')) return `@${phoneJid.split('@')[0]}`;
+   try { const n = await conn.getName(jid); if (n && !String(n).includes('@')) return String(n); } catch {}
+   return 'Usuario';
+ };
+ const labels = new Map();
+ for (const list of [sortedExp, sortedLim, sortedLevel])
+   for (const u of list.slice(0, len)) if (!labels.has(u.jid)) labels.set(u.jid, await displayOf(u.jid));
+
  const getText = (list, prop, unit) =>
    list.slice(0, len)
      .map(({ jid, [prop]: val }, i) => {
-      // Los registros @lid muestran el número real cuando se conoce el mapeo.
-      const displayJid = jid?.endsWith('@lid') ? (conn.resolveUser?.(jid)?.jid || jid) : jid;
-      const phoneNumber = displayJid?.split('@')[0] || 'Desconocido';
-      return `□ ${i + 1}. @${phoneNumber}\n□ wa.me/${phoneNumber}\n□ *${val} ${unit}`;
+      const label = labels.get(jid) || 'Usuario';
+      const phoneNumber = label.startsWith('@') ? label.slice(1) : null;
+      return `□ ${i + 1}. ${label}${phoneNumber ? `\n□ wa.me/${phoneNumber}` : ''}\n□ *${val} ${unit}`;
      })
      .join('\n\n');
 
@@ -78,21 +90,21 @@ const handler = async (m, { conn, args, participants }) => {
  // Fase 4 estilos: Android tabla AIRich (tres rankings en columnas,
  // forma confirmada includesUnifiedResponse:false + reenvío Meta AI);
  // Web/iOS/unknown el texto plano de siempre, con sus menciones.
- const richRows = (list, prop) => list.slice(0, len).map(({ jid, [prop]: val }, i) => {
-   const displayJid = jid?.endsWith('@lid') ? (conn.resolveUser?.(jid)?.jid || jid) : jid;
-   return [String(i + 1), `@${displayJid?.split('@')[0] || 'Desconocido'}`, String(val)];
- });
+ // Dos columnas: puesto fusionado con usuario para que la primera no
+ // salga ancha y el número no se parta en dos renglones.
+ const richRows = (list, prop) => list.slice(0, len).map(({ jid, [prop]: val }, i) =>
+   [`${i + 1}. ${labels.get(jid) || 'Usuario'}`, String(val)]);
  const puesto = (list) => `${cleanRichLabel(tradutor.texto2[2])} ${list.findIndex(isMe) + 1} ${tradutor.texto2[3]} ${users.length}`;
  await sendRichOrText(conn, m, {
    rich: () => sendAIRichCard(conn, m, (rich) => {
      rich.setTitle(cleanRichLabel(tradutor.texto2[0]));
      rich.addText(`⚔️ ${randomPhrase} ⚔️`);
      rich.addText(puesto(sortedExp));
-     rich.addTable([['#', '👤', cleanRichLabel(tradutor.texto2[7])], ...richRows(sortedExp, 'exp')]);
+     rich.addTable([['👤', cleanRichLabel(tradutor.texto2[7])], ...richRows(sortedExp, 'exp')]);
      rich.addText(puesto(sortedLim));
-     rich.addTable([['#', '👤', cleanRichLabel(tradutor.texto2[8])], ...richRows(sortedLim, 'limit')]);
+     rich.addTable([['👤', cleanRichLabel(tradutor.texto2[8])], ...richRows(sortedLim, 'limit')]);
      rich.addText(puesto(sortedLevel));
-     rich.addTable([['#', '👤', cleanRichLabel(tradutor.texto2[9])], ...richRows(sortedLevel, 'level')]);
+     rich.addTable([['👤', cleanRichLabel(tradutor.texto2[9])], ...richRows(sortedLevel, 'level')]);
    }),
    text: body,
    mentions: conn.parseMention(body)
