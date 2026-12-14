@@ -64,10 +64,9 @@ let handler = async (message, { conn, text, usedPrefix }) => {
                         carouselMessage: proto.Message.InteractiveMessage.CarouselMessage.fromObject({
                             cards
                         }),
-                        // Grupo (CTA): cita asegurada con contextInfo
-                        // dentro del interactiveMessage. Privado (quick):
-                        // sin cita, no hace falta.
-                        ...(getButtonMode(message) === 'cta' ? { contextInfo: quotedContextInfo(message) } : {})
+                        // Cita asegurada con contextInfo en grupo y
+                        // forzada en código también en privado.
+                        ...(quotedContextInfo(message) ? { contextInfo: quotedContextInfo(message) } : {})
                     })
                 }
             }
@@ -156,7 +155,7 @@ async function createCard(result, conn, usedPrefix, tradutor, mode) {
       ...(imageMessage ? { imageMessage } : {})
     }),
     nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.fromObject({
-      // Grupo: CTA single_select; privado: quick_reply (mismos IDs).
+      // Botones normales quick_reply en grupo y privado (mismos IDs).
       buttons: buildReplyButtons([
         [`🎬 ${tradutor.texto11 || 'Video MP4'}`, buttonId(usedPrefix, result.url, 'MP4')],
         [`🎵 ${tradutor.texto12 || 'Audio MP3'}`, buttonId(usedPrefix, result.url, 'MP3')]

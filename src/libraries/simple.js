@@ -20,7 +20,7 @@ import {
 import store from "./store.js";
 import { createFakeQuoted } from "./fake-messages.js";
 import { buttonsEnabled } from "./buttons-config.js";
-import { applyButtonPolicy, getButtonMode, quotedContextInfo } from "./buttons-policy.js";
+import { applyButtonPolicy, buildClassicQuickContent, classicQuickPairs, getButtonMode, quotedContextInfo } from "./buttons-policy.js";
 import { enrichElaina150Media } from "./elaina150.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -112,7 +112,8 @@ function renderButtonMessagesAsText(messages) {
 }
 
 // Modo de botones para los envíos centrales: con quoted real manda la
-// política (grupo CTA citado, privado quick, iOS texto); sin quoted
+// política (grupo CTA citado, privado quick clásico con cita en
+// código, iOS texto); sin quoted
 // (broadcast) solo decide el interruptor global y el tipo de chat.
 function buttonModeFor(jid, quoted) {
   if (quoted?.key?.id) return getButtonMode(quoted, jid);
@@ -762,6 +763,23 @@ END:VCARD
                         }),
                     });
                 });
+                // Privado: quick clásico (buttonsMessage) con cita
+                // forzada en código, sin CTA/interactiveMessage. Solo
+                // si todos los botones son quick_reply (<=3); con
+                // copy/url/lista se queda el interactivo.
+                const classicPairs = buttonModeFor(jid, quoted) === 'quick' ? classicQuickPairs(dynamicButtons.filter(Boolean)) : null;
+                if (classicPairs) {
+                    const classicMsg = generateWAMessageFromContent(jid, buildClassicQuickContent({
+                        body: text || "",
+                        footer: footer || wm,
+                        imageMessage: img?.imageMessage || null,
+                        videoMessage: video?.videoMessage || null,
+                        buttons: classicPairs,
+                        m: quoted,
+                    }), { userJid: conn.user.jid, quoted });
+                    await conn.relayMessage(jid, classicMsg.message, { messageId: classicMsg.key.id });
+                    return;
+                }
                 const interactiveMessage = {
                     body: {
                         text: text || "",
@@ -784,7 +802,7 @@ END:VCARD
                             mentionedJid: typeof text === "string" ?
                                 conn.parseMention(text || "@0") :
                                 [],
-                            ...(buttonModeFor(jid, quoted) === 'cta' ? quotedContextInfo(quoted) : {}),
+                            ...quotedContextInfo(quoted),
                         },
                     }, {
                         ...(options || {}),
@@ -1037,7 +1055,7 @@ END:VCARD
                                 mentionedJid: typeof text === "string" ?
                                     conn.parseMention(text || "@0") :
                                     [],
-                                ...(buttonModeFor(jid, quoted) === 'cta' ? quotedContextInfo(quoted) : {}),
+                                ...quotedContextInfo(quoted),
                             },
                         }, {
                             ...(options || {}),
@@ -1236,6 +1254,23 @@ END:VCARD
                     });
                 }
 
+                // Privado: quick clásico (buttonsMessage) con cita
+                // forzada en código, sin CTA/interactiveMessage. Solo
+                // si todos los botones son quick_reply (<=3); con
+                // copy/url/lista se queda el interactivo.
+                const classicPairs = buttonModeFor(jid, quoted) === 'quick' ? classicQuickPairs(dynamicButtons.filter(Boolean)) : null;
+                if (classicPairs) {
+                    const classicMsg = generateWAMessageFromContent(jid, buildClassicQuickContent({
+                        body: text || "",
+                        footer: footer || wm,
+                        imageMessage: img?.imageMessage || null,
+                        videoMessage: video?.videoMessage || null,
+                        buttons: classicPairs,
+                        m: quoted,
+                    }), { userJid: conn.user.jid, quoted });
+                    await conn.relayMessage(jid, classicMsg.message, { messageId: classicMsg.key.id });
+                    return;
+                }
                 const interactiveMessage = {
                     body: {
                         text: text
@@ -1252,7 +1287,7 @@ END:VCARD
                         buttons: applyButtonPolicy(dynamicButtons, buttonModeFor(jid, quoted)),
                         messageParamsJson: "",
                     },
-                    ...(buttonModeFor(jid, quoted) === 'cta' ? { contextInfo: quotedContextInfo(quoted) } : {}),
+                    ...(quotedContextInfo(quoted) ? { contextInfo: quotedContextInfo(quoted) } : {}),
                 };
 
                 let msgL = generateWAMessageFromContent(
@@ -1305,7 +1340,7 @@ END:VCARD
                             }, ],
                             messageParamsJson: "",
                         },
-                        ...(buttonModeFor(jid, quoted) === 'cta' ? { contextInfo: quotedContextInfo(quoted) } : {}),
+                        ...(quotedContextInfo(quoted) ? { contextInfo: quotedContextInfo(quoted) } : {}),
                     },
                 };
                 await conn.relayMessage(jid, {

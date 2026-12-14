@@ -39,19 +39,20 @@ let handler = async (m, { conn, args, text, usedPrefix, command }) => {
   const result = await searchMusic(args.join(' '), command === 'play2' ? 'videos' : 'songs')
   if (!result) return conn.reply(m.chat, tradutor.texto6, m);
   const bodyInfo = `${tradutor.texto2[0]} ${result.title}\n${tradutor.texto2[1]} ${result.ago || '?'}\n${tradutor.texto2[2]} ${result.duration?.timestamp || '?'}\n${tradutor.texto2[3]} ${formatNumber(result.views || 0)}\n${tradutor.texto2[4]} ${result.author?.name || '?'}\n${tradutor.texto2[5]} ${result.videoId}\n${tradutor.texto2[6]} ${result.type}\n${tradutor.texto2[7]} ${result.url}\n${tradutor.texto2[8]} ${result.author?.url || ''}`.trim();
-  const body = `${bodyInfo}\n\n${tradutorBotones.texto2[9]} ${tradutorBotones.texto2[10]}`.trim();
+  // Orden de la tarjeta: "< DESCARGAS - PLAY />", infos, nombre del
+  // bot en el footer y botones. Sin título primero ni línea de
+  // "toca un botón": solo la info del video.
+  const body = bodyInfo;
 
   const thumb = await getThumb(result.thumbnail)
   await sendButtonCard(conn, m, {
     body,
-    footer: tradutorBotones.texto5,
-    headerTitle: result.title,
+    footer: global.wm || tradutorBotones.texto5,
     image: thumb,
     buttons: [
       [`🎵 ${tradutorBotones.texto3}`, `${usedPrefix}ytmp3 ${result.url} n/a`],
       [`🎬 ${tradutorBotones.texto4}`, `${usedPrefix}ytmp4 ${result.url} n/a`]
-    ],
-    buttonTitle: tradutorBotones.texto2[9]
+    ]
   })
 };
 
