@@ -1,5 +1,5 @@
 import fs from 'fs';
-import translate from '@vitalets/google-translate-api';
+import { translate } from '@vitalets/google-translate-api';
 import axios from 'axios';
 import fetch from 'node-fetch';
 import { simsimiChat } from '../src/libraries/simsimi.js';

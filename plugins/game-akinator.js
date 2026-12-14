@@ -1,5 +1,5 @@
 import fetch from 'node-fetch';
-import translate from '@vitalets/google-translate-api';
+import { translate } from '@vitalets/google-translate-api';
 import { answerAkinator, sendAkinatorQuestion } from './game-akinator_ans.js';
 
 // Número limpio para mostrar: quita el dominio y el sufijo LID (:5).

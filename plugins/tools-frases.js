@@ -1,5 +1,5 @@
 import fs from 'fs';
-import translate from '@vitalets/google-translate-api';
+import { translate } from '@vitalets/google-translate-api';
 import fetch from 'node-fetch';
 
 const handler = async (m, { conn, command }) => {

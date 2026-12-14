@@ -1,4 +1,4 @@
-import { getTracks } from "@green-code/music-track-data";
+import axios from "axios";
 import { googleImage } from "@bochilteam/scraper";
 import cheerio from "cheerio";
 import fs from "fs";
@@ -21,8 +21,8 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
     } else {
       lyrics = await searchLyrics(`${teks}`);
     }
-    const tituloL = result[0].title ? result[0].title : lyrics.title;
-    const artistaL = result[0].artist ? result[0].artist : lyrics.artist;
+    const tituloL = result?.[0]?.title ? result[0].title : lyrics.title;
+    const artistaL = result?.[0]?.artist ? result[0].artist : lyrics.artist;
     const res = await fetch(
       global.API("https://some-random-api.com", "/lyrics", {
         title: artistaL + tituloL,
@@ -31,7 +31,7 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
     const json = await res.json();
     let img;
     try {
-      img = result.album.artwork;
+      img = result?.[0]?.album?.artwork; if (!img) throw new Error("sin portada");
     } catch {
       try {
         img = json.thumbnail.genius;
@@ -45,7 +45,7 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
       }
     }
 
-    const previewUrl = result[0]?.preview
+    const previewUrl = (result?.[0]?.preview || "")
       .replace("http://cdn-preview-", "https://cdns-preview-")
       .replace(".deezer.com", ".dzcdn.net");
 
@@ -55,7 +55,7 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
       { image: { url: img }, caption: textoLetra },
       { quoted: m },
     );
-    await conn.sendMessage(
+    if (previewUrl) await conn.sendMessage(
       m.chat,
       {
         audio: { url: previewUrl },
@@ -75,6 +75,28 @@ handler.command = /^(lirik|lyrics|lyric|letra)$/i;
 export default handler;
 
 /* Creditos: https://github.com/darlyn1234 */
+
+// Reemplazo de @green-code/music-track-data (axios viejo vulnerable):
+// misma forma de salida usando la API pública de iTunes con el axios sano.
+async function getTracks(term) {
+  try {
+    const { data } = await axios.get("https://itunes.apple.com/search", {
+      params: { term, media: "music", entity: "song", limit: 1 },
+      timeout: 15000,
+    });
+    const r = data?.results?.[0];
+    if (!r) return null;
+    return [{
+      title: r.trackName || "",
+      artist: r.artistName || "",
+      preview: r.previewUrl || "",
+      album: { artwork: (r.artworkUrl100 || "").replace("100x100", "600x600") },
+    }];
+  } catch {
+    return null;
+  }
+}
+
 async function searchLyrics(term) {
   try {
     if (!term) return "🟥 Provide the name of the song to search the lyrics";

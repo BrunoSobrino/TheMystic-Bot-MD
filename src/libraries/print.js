@@ -4,7 +4,6 @@ import PhoneNumber from 'awesome-phonenumber';
 import chalk from 'chalk';
 import { watchFile } from 'fs';
 
-const terminalImage = global.opts['img'] ? (await import('terminal-image')).default : '';
 const urlRegex = (await import('url-regex-safe')).default({ strict: false });
 
 // Define una longitud máxima para el mensaje
@@ -17,7 +16,7 @@ export default async function(m, conn = { user: {} }) {
   let img;
   try {
     if (global.opts['img']) {
-      img = /sticker|image/gi.test(m.mtype) ? await terminalImage.buffer(await m.download()) : false;
+      img = false; // terminal-image podado (npm audit); --img ya no dibuja la imagen
     }
   } catch (e) {
     console.error(e);
