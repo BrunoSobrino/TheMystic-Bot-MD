@@ -29,7 +29,7 @@ function envCandidates() {
   // Raíz del proyecto (este archivo está en src/libraries/).
   try {
     const here = path.dirname(fileURLToPath(import.meta.url));
-    candidates.push(path.join(here, '..', '..', '.env'));
+    candidates.push(path.resolve(here, '..', '..', '.env'));
   } catch (e) { /* sin import.meta: se ignora */ }
   // Directorio desde donde se arrancó el bot (puede diferir de la raíz).
   const cwdEnv = path.join(process.cwd(), '.env');
@@ -37,15 +37,8 @@ function envCandidates() {
   return candidates;
 }
 
-function loadEnvFile(file) {
-  let text;
-  try {
-    text = fs.readFileSync(file, 'utf8');
-  } catch (e) {
-    return; // .env ilegible: no se rompe el arranque.
-  }
-  // BOM UTF-8: si la primera clave es la que se busca, sin esto la clave
-  // quedaba registrada con el BOM pegado y process.env.CLAVE salía vacía.
+function parseEnvText(text) {
+  const entries = new Map();
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
   for (const rawLine of text.split('\n')) {
     let line = rawLine.trim();
@@ -56,15 +49,41 @@ function loadEnvFile(file) {
     const key = line.slice(0, eq).trim().replace(/^\uFEFF/, '');
     if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) continue;
     let value = line.slice(eq + 1).trim();
-    // Quitar comillas que envuelvan todo el valor.
     if (value.length >= 2 && ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'")))) {
       value = value.slice(1, -1);
     }
-    if (!value) continue;
-    // Prioridad: panel/sistema con valor real. Vacío = no definida.
+    if (value && !entries.has(key)) entries.set(key, value);
+  }
+  return entries;
+}
+
+function loadEnvFile(file) {
+  let text;
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch (e) {
+    return;
+  }
+  for (const [key, value] of parseEnvText(text)) {
     if (process.env[key]) continue;
     process.env[key] = value;
   }
+}
+
+/**
+ * Diagnóstico seguro de una variable: rutas .env buscadas, si el archivo
+ * existe y si trae la clave con valor. Nunca devuelve valores.
+ */
+export function envDiagnostics(name) {
+  return envCandidates().map((file) => {
+    let exists = false;
+    let hasKey = false;
+    try {
+      exists = fs.existsSync(file);
+      if (exists) hasKey = parseEnvText(fs.readFileSync(file, 'utf8')).has(name);
+    } catch (e) { /* ilegible: exists/hasKey quedan como estén */ }
+    return { path: file, exists, hasKey };
+  });
 }
 
 export function loadEnv() {

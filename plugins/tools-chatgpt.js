@@ -39,7 +39,7 @@ let handler = async (m, { conn, args, usedPrefix, command, text }) => {
                     return;
                 } catch (docError) {
                     if (docError instanceof IaDocsConfigError) {
-                        return m.reply(tradutor.texto8 || '⚠️ Los documentos de la IA aún no están configurados: falta la variable IA_DOCS_KEY en el panel y en Vercel.');
+                        return m.reply(`${tradutor.texto8 || '⚠️ Los documentos de la IA aún no están configurados.'}\n${docError.message}`);
                     }
                     import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(m, conn, docError)).catch(() => {});
                     return m.reply(tradutor.texto9 || '⚠️ No pude generar el documento, inténtalo de nuevo con otro pedido.');
