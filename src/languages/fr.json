@@ -4939,6 +4939,19 @@
    "texto10": "Audio enregistré. Envoyez maintenant la photo avec *.audiosticker* (vous avez 60 secondes). Pour annuler, tapez *.audiosticker cancelar*.",
    "texto11": "Temps écoulé (60 s). Renvoyez l'audio avec *.audiosticker*."
   },
+  "mipilot_deletebot": {
+   "texto1": "*[❗] Utilise cette commande directement sur le numéro du Bot principal*",
+   "texto2": "*[❗] Aucune session enregistrée pour {number}*",
+   "texto3": "ce numéro",
+   "texto4": "*[❗] Au revoir Bot, tu n'es plus un Bot*",
+   "texto5": "*[❗] Impossible de supprimer la session*",
+   "texto6": "*[❗] Tous les fichiers de session ont été supprimés*",
+   "texto7": "Session : {formato}{detalle}",
+   "texto8": "fichier unique + dossier",
+   "texto9": "fichier unique",
+   "texto10": "dossier",
+   "texto11": "session en direct"
+  },
   "mipilot_serbot": {
    "texto1": "*[❗] Cette commande est désactivée par le propriétaire actuel du Bot.*",
    "texto2": [

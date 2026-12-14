@@ -50,9 +50,12 @@ function argToNumber(args) {
 }
 
 const handler = async (m, { conn, args }) => {
+  const idioma = global.db.data.users[m.sender]?.language || global.defaultLenguaje;
+  const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`));
+  const tradutor = _translate.plugins.mipilot_deletebot;
   const mainJid = global.conn?.user?.jid;
   if (mainJid && conn?.user?.jid && mainJid !== conn.user.jid) {
-    await conn.sendMessage(m.chat, { text: '*[❗] Use este comando directamente en el numero del Bot principal*' }, { quoted: m });
+    await conn.sendMessage(m.chat, { text: tradutor.texto1 }, { quoted: m });
     return;
   }
 
@@ -66,20 +69,20 @@ const handler = async (m, { conn, args }) => {
   const hadSingleFile = exists(sessionFile(number));
   const hadLegacyFolder = exists(`${sessionFolder(number)}/creds.json`);
   if (!number || (!connected && !hadSingleFile && !hadLegacyFolder && !hasSubBotSession(number))) {
-    await conn.sendMessage(m.chat, { text: `*[❗] No hay sesión guardada para ${number || 'ese número'}*` }, { quoted: m });
+    await conn.sendMessage(m.chat, { text: tradutor.texto2.replace('{number}', number || tradutor.texto3) }, { quoted: m });
     return;
   }
 
-  await conn.sendMessage(m.chat, { text: '*[❗] Adiós Bot, haz dejado de ser un Bot*' }, { quoted: m });
+  await conn.sendMessage(m.chat, { text: tradutor.texto4 }, { quoted: m });
   try {
     await deleteSubBot(number);
   } catch {
-    await conn.sendMessage(m.chat, { text: '*[❗] No se pudo eliminar la sesión*' }, { quoted: m });
+    await conn.sendMessage(m.chat, { text: tradutor.texto5 }, { quoted: m });
     return;
   }
-  const formato = hadSingleFile && hadLegacyFolder ? 'archivo único + carpeta' : hadSingleFile ? 'archivo único' : hadLegacyFolder ? 'carpeta' : 'sesión en vivo';
+  const formato = hadSingleFile && hadLegacyFolder ? tradutor.texto8 : hadSingleFile ? tradutor.texto9 : hadLegacyFolder ? tradutor.texto10 : tradutor.texto11;
   const detalle = argNumber ? ` · ${number}` : '';
-  await conn.sendMessage(m.chat, { text: `*[❗] Todos los archivos de session fueron eliminados*\n_Sesión: ${formato}${detalle}_` }, { quoted: m });
+  await conn.sendMessage(m.chat, { text: `${tradutor.texto6}\n_${tradutor.texto7.replace('{formato}', formato).replace('{detalle}', detalle)}_` }, { quoted: m });
 };
 
 handler.help = ['deletebot'];

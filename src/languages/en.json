@@ -4939,6 +4939,19 @@
    "texto10": "Audio saved. Now send the photo with *.audiosticker* (you have 60 seconds). To cancel, type *.audiosticker cancelar*.",
    "texto11": "Time's up (60 s). Send the audio again with *.audiosticker*."
   },
+  "mipilot_deletebot": {
+   "texto1": "*[❗] Use this command directly on the main Bot number*",
+   "texto2": "*[❗] No saved session for {number}*",
+   "texto3": "that number",
+   "texto4": "*[❗] Goodbye Bot, you are no longer a Bot*",
+   "texto5": "*[❗] Could not delete the session*",
+   "texto6": "*[❗] All session files were deleted*",
+   "texto7": "Session: {formato}{detalle}",
+   "texto8": "single file + folder",
+   "texto9": "single file",
+   "texto10": "folder",
+   "texto11": "live session"
+  },
   "mipilot_serbot": {
    "texto1": "*[❗] This command is disabled by the current owner of the Bot.*",
    "texto2": [
