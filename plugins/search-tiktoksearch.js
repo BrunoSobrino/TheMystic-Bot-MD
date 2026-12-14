@@ -15,7 +15,7 @@
 import axios from 'axios';
 import fs from 'fs';
 import { buttonsEnabled } from '../src/libraries/device-detect.js';
-import { resolveMedia, pickFormat, downloadToBuffer, MAX_AUDIO_BYTES, MAX_VIDEO_BYTES } from '../src/libraries/omdown.js';
+import { downloadTikTok } from '../src/libraries/tiktok-download.js';
 const { proto, generateWAMessageFromContent, generateWAMessageContent } = (await import("baileys"));
 
 const MAX_CARDS = 10;
@@ -108,8 +108,8 @@ let handler = async (message, { conn, text, usedPrefix }) => {
 
 // ID de botón pedido por Bruno: usedPrefix + comando tiktok + link + formato,
 // p. ej. ".tiktok https://www.tiktok.com/@user/video/123 MP4". Al tocarlo,
-// este before lo resuelve y descarga ese link en ese formato con omdown
-// (la misma vía de .tiktok). También atiende el ID escrito como texto.
+// este before lo resuelve y descarga ese link en ese formato
+// (tikwm primero, omdown de respaldo; la misma vía de .tiktok). También atiende el ID escrito como texto.
 handler.before = async function (m, { conn }) {
   let selectedId = m?.msg?.selectedButtonId;
   if (!selectedId) {
@@ -127,11 +127,13 @@ handler.before = async function (m, { conn }) {
   const idioma = global.db.data.users[m.sender]?.language || global.defaultLenguaje;
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`));
   const tradutor = _translate.plugins.search_tiktoksearch;
+  const debug = async (line) => {
+    if (!DEBUG_TIKTOKSEARCH) return;
+    try { await conn.sendMessage(m.chat, { text: line }, { quoted: m }); } catch {}
+  };
   try {
-    const resolved = await resolveMedia(link);
-    const picked = pickFormat(resolved.data, isAudio ? 'audio' : 'video');
-    if (!picked) throw new Error(tradutor.texto4);
-    const buffer = await downloadToBuffer(resolved, picked, isAudio ? MAX_AUDIO_BYTES : MAX_VIDEO_BYTES);
+    const { buffer } = await downloadTikTok(link, isAudio, { onDebug: debug });
+    if (!buffer) throw new Error(tradutor.texto4);
     if (isAudio) {
       await conn.sendMessage(m.chat, { audio: buffer, mimetype: 'audio/mpeg', fileName: 'tiktok.mp3' }, { quoted: m });
     } else {
