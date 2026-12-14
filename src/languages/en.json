@@ -241,7 +241,8 @@
   },
   "buscador_google": {
    "texto1": "[❗𝐈𝐍𝐅𝐎❗] INSERT THE TEXT OR TOPIC YOU WANT TO SEARCH FOR",
-   "texto2": "SEARCH RESULTS:"
+   "texto2": "SEARCH RESULTS:",
+   "texto3": "[❗𝐈𝐍𝐅𝐎❗] NO RESULTS FOUND, TRY AGAIN"
   },
   "buscador_lyrics": {
    "texto1": "[❗𝐈𝐍𝐅𝐎❗] EXAMPLE OF THE CORRECT USE OF THE COMMAND",
