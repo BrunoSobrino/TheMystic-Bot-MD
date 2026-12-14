@@ -168,6 +168,74 @@ const ENGINES = [
   },
 ];
 
+function getBuffer(url, redirects = 3) {
+  return new Promise((resolve, reject) => {
+    const req = https.get(url, {headers: HEADERS, timeout: 20000}, (res) => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirects > 0) {
+        res.resume();
+        resolve(getBuffer(new URL(res.headers.location, url).href, redirects - 1));
+        return;
+      }
+      if (res.statusCode !== 200) {
+        res.resume();
+        reject(new Error(`HTTP ${res.statusCode}`));
+        return;
+      }
+      const chunks = [];
+      res.on('data', (chunk) => chunks.push(chunk));
+      res.on('end', () => resolve(Buffer.concat(chunks)));
+    });
+    req.on('error', reject);
+    req.on('timeout', () => req.destroy(new Error('timeout')));
+  });
+}
+
+/**
+ * Captura de la página de resultados vía thum.io, como la ss que
+ * .google mandaba antes con Google. DuckDuckGo sale captcha en
+ * thum.io; Bing sí muestra resultados, pero www.bing.com y
+ * cn.bing.com se alternan la variante "sin resultados" según la
+ * consulta/IP: verificado en vivo 2026-12-14, la captura con
+ * resultados pesa 110-140 KB y la vacía 14-28 KB. Se piden ambas
+ * en paralelo y se usa la válida más grande (>= 60 KB, PNG);
+ * si ninguna pasa, null y el comando responde solo texto.
+ */
+export async function searchScreenshot(query) {
+  const q = encodeURIComponent(query);
+  // Cada render es moneda al aire por host (con/sin resultados) y
+  // thum.io cachea por URL: hasta 2 rondas del par en paralelo,
+  // la segunda con variantes de región para render nuevo.
+  const rounds = [
+    [
+      `https://www.bing.com/search?q=${q}&cc=MX&mkt=es-MX`,
+      `https://cn.bing.com/search?q=${q}&ensearch=1`,
+    ],
+    [
+      `https://www.bing.com/search?q=${q}&setlang=es&cc=ES`,
+      `https://cn.bing.com/search?q=${q}&ensearch=1&cc=MX`,
+    ],
+  ];
+  for (const targets of rounds) {
+    const shots = await Promise.allSettled(
+      targets.map((t) => getBuffer(`https://image.thum.io/get/width/1200/crop/900/noanimate/${t}`))
+    );
+    const valid = shots
+      .filter((s) => s.status === 'fulfilled')
+      .map((s) => s.value)
+      .filter(
+        (b) =>
+          b.length >= 60000 &&
+          b[0] === 0x89 &&
+          b[1] === 0x50 &&
+          b[2] === 0x4e &&
+          b[3] === 0x47
+      )
+      .sort((a, b) => b.length - a.length);
+    if (valid.length) return valid[0];
+  }
+  return null;
+}
+
 export async function webSearch(query) {
   for (const engine of ENGINES) {
     try {
