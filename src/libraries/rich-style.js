@@ -18,7 +18,7 @@
 // sendRichOrText(): si el dispositivo no soporta la tarjeta, si el
 // Baileys instalado no trae AIRich o si el envío rico falla, cae al
 // texto plano sin romper el comando.
-import { getSenderDevice, supportsButtons } from './device-detect.js';
+import { buttonsEnabled, getSenderDevice, supportsButtons } from './device-detect.js';
 import { buildReplyButtons, quotedContextInfo } from './buttons-policy.js';
 
 // true solo si al remitente de `m` se le puede mandar tarjeta rica
@@ -35,7 +35,7 @@ export function supportsRich(m) {
 //   quoted: citar `m` en el texto plano (la tarjeta decide su propia
 //         cita: AIRich sí cita, externalAdReply no).
 // Devuelve el mensaje enviado (rico o texto) o undefined.
-export async function sendRichOrText(conn, m, { rich, text, quoted = true } = {}) {
+export async function sendRichOrText(conn, m, { rich, text, quoted = true, mentions, fallback } = {}) {
   if (supportsRich(m) && typeof rich === 'function') {
     try {
       const sent = await rich(conn, m);
@@ -44,9 +44,24 @@ export async function sendRichOrText(conn, m, { rich, text, quoted = true } = {}
       // La tarjeta falló (librería vieja, media rechazada...): texto plano.
     }
   }
+  // Fallback propio (Fase 4): comandos cuya salida de siempre no es
+  // texto plano (p. ej. imagen con caption en .profile/.daily/.cofre)
+  // la conservan tal cual en Web/iOS en vez de degradarla a texto.
+  if (typeof fallback === 'function') return fallback();
   const body = typeof text === 'function' ? await text() : text;
   if (!body) return undefined;
-  return conn.sendMessage(m.chat, { text: body }, quoted ? { quoted: m } : {});
+  return conn.sendMessage(m.chat, { text: body, ...(mentions?.length ? { mentions } : {}) }, quoted ? { quoted: m } : {});
+}
+
+// Etiqueta limpia para títulos/celdas AIRich a partir de los textos de
+// idioma existentes (que traen formato WhatsApp y marcos decorativos):
+// fuera asteriscos y bordes, sin inventar textos nuevos por idioma.
+export function cleanRichLabel(value) {
+  return String(value ?? '')
+    .replace(/[*_~`]/g, '')
+    .replace(/^[\s┌└╭╰╔╚─━┃║▢—◉<>]+/, '')
+    .replace(/[\s┐┘╮╯╗╝─━┃║<>]+$/, '')
+    .trim();
 }
 
 // Tarjeta AIRich con la forma segura confirmada en vivo: reenvío de
@@ -122,7 +137,7 @@ export async function sendLinkCardOrText(conn, m, { title, body, cardBody, sourc
   });
 }
 
-export default { supportsRich, sendRichOrText, sendAIRichCard, menuThumbnail, sendLinkCardOrText, sendSearchCarousel };
+export default { supportsRich, sendRichOrText, sendAIRichCard, menuThumbnail, sendLinkCardOrText, sendSearchCarousel, sendCouponOrText, cleanRichLabel };
 
 // Carrusel de búsqueda citado (Fase 3), patrón .tiktoksearch confirmado
 // en panel: interactiveMessage con carouselMessage, contextInfo de cita
@@ -201,4 +216,50 @@ export async function sendSearchCarousel(conn, m, { body = '', footer = '', card
   }, { quoted: m, userJid: conn.user.id });
   await conn.relayMessage(m.chat, msg.message, { messageId: msg.key.id });
   return true;
+}
+
+// Cupón limited_time_offer (Fase 4), patrón .probar cupon confirmado:
+// interactivo crudo { interactive } con imagen de cabecera (Buffer del
+// menú), lista single_select y limited_time_offer en messageParamsJson
+// (texto de oferta, url, copy_code y expiration_time en segundos).
+// Solo Android (supportsRich) y con botones activados: en Web/iOS, con
+// botones off o si el Baileys instalado no trae el interactivo crudo,
+// cae al fallback del comando (su salida de siempre) o a texto plano.
+//   rows: [{ title, description, id }] de la lista single_select.
+//   expirationTime: epoch en segundos en que expira la oferta (en
+//     .daily/.cofre, cuando se puede volver a reclamar).
+export async function sendCouponOrText(conn, m, { title = 'TheMystic-Bot', body = '', footer = '', offerText = '', copyCode = '', expirationTime, url = 'https://github.com/BrunoSobrino/TheMystic-Bot-MD', rows = [], text, fallback } = {}) {
+  const rich = async () => {
+    if (!buttonsEnabled()) return false;
+    const image = Buffer.isBuffer(global.imagen1) && global.imagen1.length ? global.imagen1 : null;
+    const buttons = rows.length ? [{
+      name: 'single_select',
+      buttonParamsJson: JSON.stringify({
+        title: '⚔️ RPG',
+        sections: [{
+          title: String(offerText || title).slice(0, 60),
+          rows: rows.map((r) => ({ title: String(r.title).slice(0, 60), description: String(r.description || r.id), id: r.id }))
+        }]
+      })
+    }] : [];
+    return conn.sendMessage(m.chat, {
+      interactive: {
+        header: { title: String(title).slice(0, 60), ...(image ? { image } : {}) },
+        body: { text: body },
+        footer,
+        nativeFlow: {
+          buttons,
+          messageParamsJson: JSON.stringify({
+            limited_time_offer: {
+              text: String(offerText || title).slice(0, 40),
+              url,
+              copy_code: copyCode,
+              expiration_time: expirationTime || Math.floor(Date.now() / 1000) + 86400
+            }
+          })
+        }
+      }
+    }, { quoted: m });
+  };
+  return sendRichOrText(conn, m, { rich, text, fallback });
 }

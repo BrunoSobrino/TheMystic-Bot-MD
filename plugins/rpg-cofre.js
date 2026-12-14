@@ -1,7 +1,8 @@
 
 import { canonicalUserJid } from '../src/libraries/lid.js';
+import { cleanRichLabel, sendCouponOrText } from '../src/libraries/rich-style.js';
 
-const handler = async (m, {isPrems, conn}) => {
+const handler = async (m, {isPrems, conn, usedPrefix}) => {
   const datas = global
   // Clave canónica (LID -> teléfono): con LID frío `users[m.sender]`
   // no existe y leer `.language` rompería el comando antes del resto.
@@ -56,7 +57,24 @@ ${tradutor.texto2[7]}`;
     'participant': '0@s.whatsapp.net',
   };
 
-  await conn.sendFile(m.chat, img, 'mystic.jpg', texto, fkontak);
+  // Fase 4 estilos: Android cupón limited_time_offer (patrón .probar
+  // cupon; expira cuando se puede volver a abrir, en 24 h, y el código
+  // a copiar es el propio comando); Web/iOS/unknown la imagen con
+  // caption de siempre.
+  const prefix = usedPrefix || '.';
+  await sendCouponOrText(conn, m, {
+    title: 'TheMystic-Bot',
+    body: texto,
+    footer: global.wm || 'TheMystic-Bot-MD',
+    offerText: cleanRichLabel(tradutor.texto2[1]),
+    copyCode: `${prefix}cofre`,
+    expirationTime: Math.floor((Date.now() + 86400000) / 1000),
+    rows: [
+      { title: `🎁 ${prefix}daily`, description: 'daily', id: `${prefix}daily` },
+      { title: `🎒 ${prefix}inventario`, description: 'inventario', id: `${prefix}inventario` }
+    ],
+    fallback: () => conn.sendFile(m.chat, img, 'mystic.jpg', texto, fkontak)
+  });
   // await conn.sendButton(m.chat, texto, wm, img, [['🔰 𝙼𝙴𝙽𝚄', '/menu'] ], fkontak, m)
   global.db.data.users[who].lastcofre = new Date * 1;
 };

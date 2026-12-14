@@ -3,6 +3,7 @@ import PhoneNumber from 'awesome-phonenumber';
 import fetch from 'node-fetch';
 import { canonicalUserJid, phoneOf } from '../src/libraries/lid.js';
 import { xpRange } from '../src/libraries/levelling.js';
+import { cleanRichLabel, sendAIRichCard, sendRichOrText, supportsRich } from '../src/libraries/rich-style.js';
 
 const handler = async (m, {conn, usedPrefix, participants, isPrems}) => {
  const datas = global
@@ -45,7 +46,43 @@ const handler = async (m, {conn, usedPrefix, participants, isPrems}) => {
 —◉ ${tradutor.texto2[5]} ${premiumTime > Date.now() ? '𝚂𝙸' : (isPrems ? tradutor.texto2[10] : tradutor.texto2[11]) || ''}
 —◉ ${tradutor.texto2[6]}  
 ${sn}`;
-    conn.sendMessage(m.chat, {image: {url: pp}, caption: str}, {quoted: m});
+    // Fase 4 estilos: Android tarjeta AIRich (infos en tabla + foto de
+    // perfil por Buffer, única forma de imagen confirmada; si la
+    // descarga falla, imagen del menú); Web/iOS/unknown la imagen con
+    // caption de siempre.
+    await sendRichOrText(conn, m, {
+      rich: async () => {
+        let foto = null;
+        if (supportsRich(m)) {
+          try {
+            const res = await fetch(pp);
+            if (res.ok) foto = Buffer.from(await res.arrayBuffer());
+          } catch {}
+          if (!foto?.length && Buffer.isBuffer(global.imagen1) && global.imagen1.length) foto = global.imagen1;
+        }
+        return sendAIRichCard(conn, m, (rich) => {
+          rich.setTitle(String(username));
+          rich.addTable([
+            [cleanRichLabel(tradutor.texto2[0]), `${username}${registered ? ' (' + name + ')' : ''}`],
+            [cleanRichLabel(tradutor.texto2[1]), PhoneNumber('+' + phoneOf(who)).getNumber('international')],
+            [cleanRichLabel(tradutor.texto2[2]), `wa.me/${phoneOf(who)}${registered ? tradutor.texto2[7] + age + tradutor.texto2[8] : ''}`],
+            [cleanRichLabel(tradutor.texto2[3]), `${limit} ${tradutor.texto2[9]}`],
+            [cleanRichLabel(tradutor.texto2[12]), String(level)],
+            [cleanRichLabel(tradutor.texto2[13]), `${exp - min}/${xpNeeded} (${tradutor.texto2[19]} ${max - exp})`],
+            [cleanRichLabel(tradutor.texto2[14]), String(role)],
+            [cleanRichLabel(tradutor.texto2[15]), String(money)],
+            [cleanRichLabel(tradutor.texto2[16]), String(bank)],
+            [cleanRichLabel(tradutor.texto2[17]), String(health)],
+            [cleanRichLabel(tradutor.texto2[18]), String(potion)],
+            [cleanRichLabel(tradutor.texto2[4]), registered ? tradutor.texto2[10] : tradutor.texto2[11]],
+            [cleanRichLabel(tradutor.texto2[5]), premiumTime > Date.now() ? '𝚂𝙸' : (isPrems ? tradutor.texto2[10] : tradutor.texto2[11])],
+            [cleanRichLabel(tradutor.texto2[6]), sn]
+          ]);
+          if (foto) rich.addImage(foto);
+        });
+      },
+      fallback: () => conn.sendMessage(m.chat, {image: {url: pp}, caption: str}, {quoted: m})
+    });
   } catch (error) {
   console.log(error);
  }

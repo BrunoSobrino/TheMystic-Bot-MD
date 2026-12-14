@@ -1,5 +1,6 @@
 import { canonicalUserJid } from '../src/libraries/lid.js';
 import { shopDiscountPct, shopPrice, activateExpBoost } from '../src/libraries/guild.js';
+import { cleanRichLabel, sendAIRichCard, sendRichOrText } from '../src/libraries/rich-style.js';
 
 const xpperlimit = 350;
 const potionPrice = 100; // mysticcoins por poción (precio base, sin descuento de rango)
@@ -31,7 +32,23 @@ const handler = async (m, {conn, command, args}) => {
   const boostFinal = shopPrice(boostPrice, user.level || 0);
   const discountTag = discount > 0 ? ` (-${discount}%)` : '';
 
-  const mostrarTienda = () => conn.reply(m.chat, `${tradutor.texto4[0]}\n${tradutor.texto4[1]}: ${potionPrice} mysticcoins${discountTag}\n${tradutor.texto9}: ${boostFinal} mysticcoins${discountTag}\n${tradutor.texto4[2]}: ${xpperlimit} XP\n${tradutor.texto4[3]}\n${tradutor.texto4[4]}`, m);
+  // Fase 4 estilos: Android tabla AIRich de la tienda; Web/iOS texto.
+  const mostrarTienda = () => sendRichOrText(conn, m, {
+    rich: () => sendAIRichCard(conn, m, (rich) => {
+      rich.setTitle(cleanRichLabel(tradutor.texto4[0]));
+      rich.addTable([
+        ['🛒', '💰'],
+        [cleanRichLabel(tradutor.texto4[1]), `${potionPrice} mysticcoins${discountTag}`],
+        [cleanRichLabel(tradutor.texto9), `${boostFinal} mysticcoins${discountTag}`],
+        [cleanRichLabel(tradutor.texto4[2]), `${xpperlimit} XP`]
+      ]);
+      rich.addText(tradutor.texto4[4]);
+    }),
+    fallback: () => conn.reply(m.chat, `${tradutor.texto4[0]}\n${tradutor.texto4[1]}: ${potionPrice} mysticcoins${discountTag}\n${tradutor.texto9}: ${boostFinal} mysticcoins${discountTag}\n${tradutor.texto4[2]}: ${xpperlimit} XP\n${tradutor.texto4[3]}\n${tradutor.texto4[4]}`, m)
+  });
+  // `.shop` / `.tienda` no existían como comandos (solo .buy/.buyall):
+  // alias nuevos que solo muestran la tienda, nunca compran.
+  if (['shop', 'tienda'].includes(String(command).toLowerCase())) return mostrarTienda();
 
   // Compra de diamantes con EXP (comportamiento original, sin tocar):
   // `.buy <cantidad>`, `.buy limit <cantidad>`, `.buyall` y `.buy<N>`.
@@ -105,9 +122,9 @@ ${tradutor.texto1[3]}`, m);
   // Ítem que no existe: se muestra la tienda.
   return mostrarTienda();
 };
-handler.help = ['buy', 'buyall'];
+handler.help = ['buy', 'buyall', 'shop', 'tienda'];
 handler.tags = ['xp'];
-handler.command = ['buy', 'buyall'];
+handler.command = ['buy', 'buyall', 'shop', 'tienda'];
 
 handler.disabled = false;
 
