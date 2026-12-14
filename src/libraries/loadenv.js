@@ -13,10 +13,9 @@
 // como IA_DOCS_KEY en ia-docs.js).
 //
 // Formato del .env (en la raíz del bot, junto a main.js y package.json):
-//   JD_API_URL=https://tu-servidor/api
-//   JD_FILE_URL=https://tu-servidor/files
-//   JD_API_USER=mystic
-//   JD_API_PASSWORD=tu-contraseña
+//   GEMINI_API_KEY=tu-clave
+//   IA_DOCS_KEY=tu-clave-compartida
+// (ver .env.example para todas las variables)
 // Se aceptan líneas "export CLAVE=valor", valores entre comillas simples o
 // dobles, comentarios con # y BOM UTF-8 al inicio (editores de panel).
 // El .env ya está en .gitignore, no se sube.
