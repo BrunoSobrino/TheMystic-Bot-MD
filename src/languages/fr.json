@@ -241,7 +241,8 @@
   },
   "buscador_google": {
    "texto1": "*[❗INFO❗] ENTRE LE TEXTE OU LE SUJET QUE TU VEUX RECHERCHER*",
-   "texto2": "RÉSULTATS POUR :"
+   "texto2": "RÉSULTATS POUR :",
+   "texto3": "*[❗INFO❗] AUCUN RÉSULTAT TROUVÉ, RÉESSAIE*"
   },
   "buscador_lyrics": {
    "texto1": "[❗INFO❗] EXEMPLE D'UTILISATION CORRECTE DE LA COMMANDE :",
