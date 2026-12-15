@@ -6,10 +6,15 @@ import {reportError} from "../src/libraries/errorReport.js";
 const split = '|';
 // textpro.me ahora exige reCAPTCHA invisible: el POST directo devuelve
 // error de procesamiento. Se intenta directo primero y, si el sitio
-// pide captcha o falla, se genera con el Chromium de mystic-cf-test
-// (Vercel), que sí pasa el reCAPTCHA invisible. LOGOS_CF_URL permite
-// apuntar a otro despliegue propio del mismo endpoint.
-const CF_LOGOS_URL = process.env.LOGOS_CF_URL || 'https://mystic-cf-test.vercel.app/api/logos';
+// pide captcha o falla, se genera con el Chromium de Vercel
+// (brunosobrino.tech), que sí pasa el reCAPTCHA invisible.
+// LOGOS_CF_URL permite apuntar a otro despliegue propio del mismo
+// endpoint; con override manda esa URL y no hay respaldo. Sin override,
+// si el dominio unificado falla se reintenta una vez contra el proyecto
+// anterior mystic-cf-test para no romper .logos durante la migración.
+const CF_LOGOS_URL_EXPLICITA = String(process.env.LOGOS_CF_URL || '').trim();
+const CF_LOGOS_URL = CF_LOGOS_URL_EXPLICITA || 'https://brunosobrino.tech/api/cf/logos';
+const CF_LOGOS_URL_LEGACY = 'https://mystic-cf-test.vercel.app/api/logos';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 const handler = async (m, {conn, args, usedPrefix, command}) => {
@@ -844,18 +849,36 @@ async function maker(url, text) {
   }
 }
 
-async function makerChromium(url, text, causaDirecta) {
-  const res = await axios.get(CF_LOGOS_URL, {
+async function makerChromiumEn(endpoint, url, text) {
+  const res = await axios.get(endpoint, {
     params: {url, text: text.join(split)},
     timeout: 150000,
     headers: {'User-Agent': UA},
   });
   if (!res.data?.ok || !res.data?.base64) {
-    throw new Error(`directo: ${causaDirecta.message}; chromium: ${res.data?.error || 'sin imagen'}`);
+    throw new Error(res.data?.error || 'sin imagen');
   }
   const img = Buffer.from(res.data.base64, 'base64');
   if (!img.byteLength) throw new Error('chromium devolvio imagen vacia');
   return img;
+}
+
+async function makerChromium(url, text, causaDirecta) {
+  try {
+    return await makerChromiumEn(CF_LOGOS_URL, url, text);
+  } catch (e) {
+    // Respaldo de migración solo sin override explícito y sin timeout
+    // (un timeout ya esperó 150 s; no se duplica la espera en el otro).
+    const esTimeout = e?.code === 'ECONNABORTED' || /timeout/i.test(e?.message || '');
+    if (CF_LOGOS_URL_EXPLICITA || esTimeout) {
+      throw new Error(`directo: ${causaDirecta.message}; chromium: ${e.message}`);
+    }
+    try {
+      return await makerChromiumEn(CF_LOGOS_URL_LEGACY, url, text);
+    } catch (e2) {
+      throw new Error(`directo: ${causaDirecta.message}; chromium: ${e.message}; chromium anterior: ${e2.message}`);
+    }
+  }
 }
 
 async function makerDirecto(url, text) {
