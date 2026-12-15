@@ -2,8 +2,8 @@
 //
 // Flujo: el usuario pide un documento en .ia ("hazme un PDF de..."), la IA
 // responde primero en texto que está trabajando en él, después escribe el
-// código JS, ese código se ejecuta en la caja aislada de Vercel (proyecto
-// mystic-ia-docs, paquetes pdfkit/docx/exceljs/pptxgenjs preinstalados) y
+// código JS, ese código se ejecuta en la caja aislada de Vercel (dominio
+// brunosobrino.tech, paquetes pdfkit/docx/exceljs/pptxgenjs preinstalados) y
 // devuelve el archivo o el error. Si hay error, se le pasa a la IA una vez
 // para que corrija el código y se reintenta. El archivo se envía sin caption.
 //
@@ -17,11 +17,18 @@
 // Variables de entorno (.env raíz o panel del bot; la misma clave va en Vercel):
 //   IA_DOCS_KEY  clave compartida bot <-> Vercel (obligatoria, sin ella
 //                el servicio rechaza y el bot avisa que falta configurarla)
-//   IA_DOCS_URL  opcional, por defecto https://mystic-ia-docs.vercel.app
+//   IA_DOCS_URL  opcional, por defecto https://brunosobrino.tech
+//                (endpoint /api/docs/generate). Sin override, si el
+//                dominio nuevo rechaza por configuración (401/503, p. ej.
+//                IA_DOCS_KEY aún no copiada a ese proyecto de Vercel) se
+//                reintenta una vez contra el proyecto anterior
+//                mystic-ia-docs para no romper los documentos.
 
 import { loadEnv, envDiagnostics } from './loadenv.js';
 
-const DEFAULT_DOCS_URL = 'https://mystic-ia-docs.vercel.app';
+const DEFAULT_DOCS_URL = 'https://brunosobrino.tech';
+const DEFAULT_DOCS_ENDPOINT = `${DEFAULT_DOCS_URL}/api/docs/generate`;
+const LEGACY_DOCS_ENDPOINT = 'https://mystic-ia-docs.vercel.app/api/generate';
 const REQUEST_TIMEOUT_MS = 90000;
 
 const FORMAT_BY_WORD = [
@@ -583,6 +590,30 @@ export function assertIaDocsConfigured(env) {
   return true;
 }
 
+/**
+ * Endpoints a probar, en orden.
+ * - Sin IA_DOCS_URL: dominio unificado primero y, solo como respaldo de
+ *   migración, el proyecto anterior.
+ * - Con IA_DOCS_URL explícita (.env/panel) manda esa URL y no hay respaldo:
+ *   - si ya trae la ruta completa (.../api/docs/generate o .../api/generate)
+ *     se usa tal cual;
+ *   - brunosobrino.tech (con o sin www) usa /api/docs/generate;
+ *   - cualquier otro despliegue propio conserva la ruta histórica
+ *     /api/generate, para no romper overrides ya puestos en el panel.
+ */
+export function resolveDocsEndpoints(env = {}) {
+  const explicit = String(env.IA_DOCS_URL || '').trim().replace(/\/+$/, '');
+  if (!explicit) return [DEFAULT_DOCS_ENDPOINT, LEGACY_DOCS_ENDPOINT];
+  if (/\/api\/(docs\/)?generate$/i.test(explicit)) return [explicit];
+  if (/\/api\/docs$/i.test(explicit)) return [`${explicit}/generate`];
+  let host = '';
+  try { host = new URL(explicit).hostname.toLowerCase(); } catch { /* URL rara: ruta histórica */ }
+  if (host === 'brunosobrino.tech' || host === 'www.brunosobrino.tech') {
+    return [`${explicit}/api/docs/generate`];
+  }
+  return [`${explicit}/api/generate`];
+}
+
 /** Manda el código y el style a Vercel; devuelve { filename, mime, buffer, style }. */
 export async function runCodeInDocsService(code, format, { env, fetchImpl = fetch, style } = {}) {
   // Sin env explícito se relee el .env raíz en cada uso: así IA_DOCS_KEY
@@ -591,36 +622,53 @@ export async function runCodeInDocsService(code, format, { env, fetchImpl = fetc
   const resolved = docsKeyFromEnv(env);
   env = resolved.env;
   const key = resolved.key;
-  const base = String(env.IA_DOCS_URL || DEFAULT_DOCS_URL).trim().replace(/\/+$/, '');
-  const ac = new AbortController();
-  const timer = setTimeout(() => ac.abort(), REQUEST_TIMEOUT_MS);
-  let res;
-  try {
-    res = await fetchImpl(`${base}/api/generate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-ia-docs-key': key },
-      body: JSON.stringify({ code, format, style: style || null }),
-      signal: ac.signal
-    });
-  } finally {
-    clearTimeout(timer);
-  }
-  const data = await res.json().catch(() => null);
-  if (!data) throw new Error(`El servicio de documentos respondió HTTP ${res.status} sin JSON.`);
-  if (!data.ok) {
+  const endpoints = resolveDocsEndpoints(env);
+  for (let i = 0; i < endpoints.length; i++) {
+    const endpoint = endpoints[i];
+    const esUltimo = i === endpoints.length - 1;
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), REQUEST_TIMEOUT_MS);
+    let res;
+    try {
+      res = await fetchImpl(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-ia-docs-key': key },
+        body: JSON.stringify({ code, format, style: style || null }),
+        signal: ac.signal
+      });
+    } catch (err) {
+      // Red caída en el dominio nuevo: respaldo anterior. Un timeout no se
+      // reintenta en el otro proyecto para no duplicar la espera.
+      if (!esUltimo && err?.name !== 'AbortError') continue;
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+    const data = await res.json().catch(() => null);
+    if (data?.ok) {
+      return {
+        filename: data.filename,
+        mime: data.mime,
+        buffer: Buffer.from(data.base64, 'base64'),
+        style: data.style || style || null
+      };
+    }
+    // 401/503 = clave ausente o distinta en ese proyecto de Vercel (p. ej.
+    // IA_DOCS_KEY aún no copiada al proyecto unificado) y 404 = ruta aún no
+    // desplegada: en esos casos, y solo sin override explícito, se prueba
+    // el proyecto anterior. Un 422 es error del código de la IA: no se
+    // reintenta aquí, lo corrige el flujo de generateIaDocument.
+    if (!esUltimo && (res.status === 401 || res.status === 503 || res.status === 404)) continue;
+    if (!data) throw new Error(`El servicio de documentos respondió HTTP ${res.status} sin JSON.`);
     if (res.status === 401 || res.status === 503) {
       // La clave SÍ está en el bot (si no, ya habría salido arriba): el
-      // rechazo es de Vercel (clave ausente o distinta en mystic-ia-docs).
-      throw new IaDocsConfigError(`IA_DOCS_KEY presente en el bot, pero Vercel la rechazó (HTTP ${res.status}): revisa que la misma clave esté en Vercel, proyecto mystic-ia-docs, y redespliega.`);
+      // rechazo es de Vercel (clave ausente o distinta en ese proyecto).
+      throw new IaDocsConfigError(`IA_DOCS_KEY presente en el bot, pero Vercel la rechazó (HTTP ${res.status} en ${endpoint}): revisa que la misma clave esté en Vercel en ese proyecto y redespliega.`);
     }
     throw new Error(data.error || `HTTP ${res.status}`);
   }
-  return {
-    filename: data.filename,
-    mime: data.mime,
-    buffer: Buffer.from(data.base64, 'base64'),
-    style: data.style || style || null
-  };
+  // Inalcanzable: el último endpoint siempre devuelve o lanza.
+  throw new Error('El servicio de documentos no respondió.');
 }
 
 /**
