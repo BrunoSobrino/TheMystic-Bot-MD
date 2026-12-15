@@ -41,7 +41,19 @@ export async function all(m, chatUpdate) {
   } else if (m.message.listResponseMessage) {
     id = m.message.listResponseMessage.singleSelectReply?.selectedRowId;
   } else if (m.message.interactiveResponseMessage) {
-    id = JSON.parse(m.message.interactiveResponseMessage.nativeFlowResponseMessage.paramsJson).id;
+    try {
+      id = JSON.parse(m.message.interactiveResponseMessage.nativeFlowResponseMessage.paramsJson).id;
+    } catch {
+      id = null;
+    }
+  }
+  // Botones .ia2 (Fase 3): ID opaco ia2btn:<token>:<índice> generado
+  // por el bot, sin comando escrito. No se re-emite como texto ni se
+  // ejecuta aquí: lo resuelve handler.before de tools-chatgpt.js
+  // contra su registro efímero (mismo usuario/chat, sin vencer) y
+  // reinyecta por el handler completo con permisos de quien tocó.
+  if (typeof id === 'string' && id.startsWith('ia2btn:')) {
+    return;
   }
   const text = m.message.buttonsResponseMessage?.selectedDisplayText || m.message.templateButtonReplyMessage?.selectedDisplayText || m.message.listResponseMessage?.title;
   let isIdMessage = false; 
