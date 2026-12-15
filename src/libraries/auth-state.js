@@ -37,7 +37,10 @@ export function hasExistingSession(singleFile = SINGLE_FILE) {
 }
 
 // Carga el estado de auth del bot principal (solo archivo único).
-// Devuelve { state, saveCreds, backend } con backend 'single-file'.
+// Devuelve { state, saveCreds, flush, backend } con backend
+// 'single-file'. `flush` fuerza la persistencia inmediata del
+// archivo (el guardado normal es diferido 3 s): lo usa .restart
+// antes del reset para no perder la sender-key del aviso.
 // `baileys` es opcional (para pruebas con stubs); si no se pasa, se
 // importa 'baileys' aquí. Si el Baileys instalado no trae el auth de
 // un solo archivo, lanza un error claro en vez de usar el multi-archivo.
@@ -50,5 +53,5 @@ export async function loadAuthState(baileys, singleFile = SINGLE_FILE) {
   }
 
   const r = await useSingle(singleFile);
-  return { state: r.state, saveCreds: r.saveCreds, backend: 'single-file' };
+  return { state: r.state, saveCreds: r.saveCreds, flush: r.flush, backend: 'single-file' };
 }

@@ -122,7 +122,7 @@ await loadDatabase();
 // estable, así que la migración y el fallback se eliminaron
 // (src/libraries/auth-state.js). Para borrar la sesión y volver a escanear
 // basta quitar MysticSession.json.
-const { state, saveCreds } = await loadAuthState(null, SINGLE_FILE);
+const { state, saveCreds, flush: flushSession } = await loadAuthState(null, SINGLE_FILE);
 // Para borrar la sesión y volver a escanear hay que quitar el archivo
 // único y escanear nuevamente.
 const sessionResetHint = `elimina el archivo ${SINGLE_FILE} y escanea nuevamente`;
@@ -551,6 +551,10 @@ global.reloadHandler = async function (restatConn) {
   conn.onCall = handler.callUpdate.bind(global.conn);
   conn.connectionUpdate = connectionUpdate.bind(global.conn);
   conn.credsUpdate = saveCreds.bind(global.conn, true);
+  // Flush inmediato de la sesión single-file para .restart: sin
+  // esto el reset puede matar el proceso antes del flush diferido
+  // (3 s) y perder la sender-key del aviso de grupo.
+  conn.flushSession = flushSession;
 
   const currentDateTime = new Date();
   const messageDateTime = new Date(conn.ev);
