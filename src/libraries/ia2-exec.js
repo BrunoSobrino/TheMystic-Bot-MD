@@ -58,6 +58,11 @@ const BLOCK_RE = /```ia2-action\s*\n?([\s\S]*?)```/g;
 //   { kind: 'text', text }                    -> respuesta normal
 //   { kind: 'question', question }            -> pedir aclaración
 //   { kind: 'command', command, args }        -> intención a validar
+//   { kind: 'options', text, options }        -> Fase 3: mensaje 1 +
+//     botones (máx. 3) de elección cerrada; cada opción es
+//     {label, command, args} o {label, cancel:true}. La IA NO pone
+//     IDs: los genera el bot (ia2-buttons.js) y valida cada comando
+//     allow/permisos antes de mostrar el botón.
 //   { kind: 'reject', reason, command? }      -> bloque inválido
 // El bloque de acción debe ser TODA la respuesta: si hay texto fuera
 // del bloque o más de un bloque, no se ejecuta nada (se muestra el
@@ -89,6 +94,57 @@ export function parseIa2Intent(aiText) {
     const question = sanitizeIa2Question(data.pregunta);
     if (!question) return { kind: 'reject', reason: 'bad-question' };
     return { kind: 'question', question };
+  }
+  if (data.accion === 'opciones') {
+    // Fase 3: claves estrictas igual que comando; cualquier
+    // sender/jid/chat/owner/admin/id en el bloque o en una opción
+    // rechaza todo (la IA no inventa IDs ni identidad).
+    if (keys.some((k) => !['accion', 'texto', 'opciones'].includes(k))) {
+      return { kind: 'reject', reason: 'extra-keys' };
+    }
+    const text = sanitizeIa2AnswerText(data.texto);
+    if (!text) return { kind: 'reject', reason: 'bad-question' };
+    if (!Array.isArray(data.opciones) || data.opciones.length < 2 || data.opciones.length > 3) {
+      return { kind: 'reject', reason: 'bad-options' };
+    }
+    const options = [];
+    const seenLabels = new Set();
+    for (const rawOption of data.opciones) {
+      if (!rawOption || typeof rawOption !== 'object' || Array.isArray(rawOption)) {
+        return { kind: 'reject', reason: 'bad-options' };
+      }
+      const optionKeys = Object.keys(rawOption);
+      const label = sanitizeIa2ButtonLabel(rawOption.texto);
+      if (!label || seenLabels.has(label.toLowerCase())) {
+        return { kind: 'reject', reason: 'bad-options' };
+      }
+      seenLabels.add(label.toLowerCase());
+      if (rawOption.cancelar === true) {
+        if (optionKeys.some((k) => !['texto', 'cancelar'].includes(k))) {
+          return { kind: 'reject', reason: 'extra-keys' };
+        }
+        options.push({ label, cancel: true });
+        continue;
+      }
+      if (optionKeys.some((k) => !['texto', 'comando', 'args'].includes(k))) {
+        return { kind: 'reject', reason: 'extra-keys' };
+      }
+      const command = typeof rawOption.comando === 'string'
+        ? rawOption.comando.trim().toLowerCase() : '';
+      if (!COMMAND_RE.test(command)) {
+        return { kind: 'reject', reason: 'bad-command-name', command };
+      }
+      if (rawOption.args !== undefined && typeof rawOption.args !== 'string') {
+        return { kind: 'reject', reason: 'bad-args', command };
+      }
+      const argsCheck = sanitizeIa2Args(rawOption.args || '');
+      if (!argsCheck.ok) return { kind: 'reject', reason: argsCheck.reason, command };
+      options.push({ label, command, args: argsCheck.args });
+    }
+    if (!options.some((o) => o.command)) {
+      return { kind: 'reject', reason: 'bad-options' };
+    }
+    return { kind: 'options', text, options };
   }
   if (data.accion !== 'comando') return { kind: 'reject', reason: 'bad-action' };
   // Claves estrictas: cualquier sender/jid/chat/owner/admin/mentions
@@ -140,6 +196,27 @@ export function sanitizeIa2Question(raw) {
   return q;
 }
 
+// Mensaje 1 de la secuencia de botones (Fase 3): respuesta normal de
+// la IA, con saltos de línea pero sin controles ni bloques de acción
+// incrustados, y con longitud máxima.
+export function sanitizeIa2AnswerText(raw) {
+  const text = String(raw || '').trim();
+  if (!text || text.length > 1000) return '';
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(text)) return '';
+  if (/```|ia2-action/.test(text)) return '';
+  return text;
+}
+
+// Etiqueta de botón: corta, una línea, sin prefijo de comando (que
+// nadie disfrace un ".kick" de botón inofensivo) ni controles.
+export function sanitizeIa2ButtonLabel(raw) {
+  const label = String(raw || '').trim().replace(/\s+/g, ' ');
+  if (!label || label.length > 25) return '';
+  if (/[\u0000-\u001f\u007f`]/.test(label)) return '';
+  if (/^[.#/!$>]/.test(label)) return '';
+  return label;
+}
+
 const normalize = (s) => String(s || '').toLowerCase()
   .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
@@ -166,7 +243,7 @@ export function userAsksIa2Action(userText, command) {
 // mensaje. ctx viene del handler (isROwner/isOwner/isMods/isPrems/
 // isAdmin/isBotAdmin/isGroup/registered/level/restrict), nunca de la
 // IA ni del texto. Solo clase 'allow' ejecuta en esta fase.
-export function validateIa2Command({ command, args, entries, ctx, userText } = {}) {
+export function validateIa2Command({ command, args, entries, ctx, userText, fromButton = false } = {}) {
   const name = String(command || '').toLowerCase();
   if (!COMMAND_RE.test(name)) return { ok: false, reason: 'bad-command-name' };
   if (HARD_DENY.has(name)) return { ok: false, reason: 'hard-deny', command: name };
@@ -188,7 +265,12 @@ export function validateIa2Command({ command, args, entries, ctx, userText } = {
       return { ok: false, reason: 'not-usable', command: name };
     }
   }
-  if (!userAsksIa2Action(userText, name)) {
+  // Desde un botón (Fase 3) la puerta de intención ya la pasó el
+  // pedido original al mostrarse la opción validada, y el toque del
+  // mismo usuario es la confirmación explícita; todo lo demás
+  // (clase allow, permisos de quien tocó, args, hard-deny) se
+  // revalida igual aquí.
+  if (!fromButton && !userAsksIa2Action(userText, name)) {
     return { ok: false, reason: 'no-action-intent', command: name };
   }
   return { ok: true, command: name, args: argsCheck.args, entry: matches[0] };
@@ -273,12 +355,12 @@ export function buildIa2ReinjectedMessage(m, commandText, now = Date.now()) {
 // Ejecuta (reinyecta) o rechaza. `audit` recibe {event, command,
 // reason, argsLength} y el plugin lo manda al panel (Errores); aquí
 // no se escribe en consola. La identidad y el chat salen solo de m.
-export async function executeIa2Command({ conn, m, intent, entries, ctx, userText, audit, beforeEmit, now = Date.now() } = {}) {
+export async function executeIa2Command({ conn, m, intent, entries, ctx, userText, audit, beforeEmit, now = Date.now(), fromButton = false } = {}) {
   const doAudit = (event, command, reason, argsLength = 0) => {
     try { audit?.({ event, command: command || null, reason: reason || null, argsLength }); } catch {}
   };
   const validation = validateIa2Command({
-    command: intent?.command, args: intent?.args, entries, ctx, userText
+    command: intent?.command, args: intent?.args, entries, ctx, userText, fromButton
   });
   if (!validation.ok) {
     doAudit('rejected', validation.command, validation.reason);

@@ -30,7 +30,8 @@ export const IA2_RULES_FALLBACK = [
 export const IA2_CATALOG_HEADER_FALLBACK =
   'Comandos reales de The Mystic - Bot que este usuario sí puede usar en este chat (solo los relevantes a su pedido). Solo puedes mencionar o recomendar comandos de esta lista, con su nombre y uso exactos: no inventes comandos, alias ni usos que no estén aquí. Si te piden algo que no está en la lista, di que no tienes un comando para eso en esta lista y sugiere ver .menu. Solo los marcados [ejecutable por IA] puedes proponer ejecutarlos (reglas abajo); los marcados [solo manual], [solo manual, nunca por IA] o [confirmación] jamás los presentes como algo que tú ejecutas: explica cómo escribirlos a mano. No menciones comandos fuera de esta lista ni hables de permisos internos.';
 
-// Instrucciones de ejecución (texto18 en los idiomas, Fase 2). La IA
+// Instrucciones de ejecución y botones (texto18 en los idiomas,
+// Fases 2 y 3). La IA
 // solo propone la intención en un bloque estricto; el bot valida
 // clase allow, permisos reales del mensaje y argumentos, y reinyecta
 // por el handler completo. Nada de sender/jid/chat/owner/admin en el
@@ -42,6 +43,7 @@ export const IA2_EXECUTION_FALLBACK = [
   '```',
   'Reglas del bloque: un solo comando, nombre exacto de la lista sin punto ni prefijo, args solo con lo que pidió el usuario (no inventes enlaces, usuarios ni datos), sin saltos de línea, sin menciones @número, sin encadenar otro comando. Ejemplo: "descarga tal video en yt" es un video de YouTube: usa el comando de video de la lista (ytmp4/play2) con args "tal video"; "pon tal canción" usa el de audio (play/ytmp3). "pon el balance" usa bal sin args. Ojo: play es solo audio; para video usa ytmp4 o play2, nunca play.',
   'Si falta un dato o hay ambigüedad real (qué video, audio o video, qué ciudad), responde SOLO con: ```ia2-action {"accion":"preguntar","pregunta":"¿...?"} ``` con una pregunta corta en el idioma del usuario.',
+  'Botones de elección cerrada: si hay una elección real entre 2 o 3 opciones ejecutables (p. ej. descargar en audio o en video, o confirmar/cancelar), responde SOLO con: ```ia2-action {"accion":"opciones","texto":"¿Lo descargo en audio o en video?","opciones":[{"texto":"🎵 Audio","comando":"ytmp3","args":"tal video"},{"texto":"🎬 Video","comando":"ytmp4","args":"tal video"}]} ```. "texto" es tu respuesta normal (mensaje 1) y cada opción lleva etiqueta corta (máx. 25 caracteres) y un comando [ejecutable por IA] con sus args, o {"texto":"Cancelar","cancelar":true}. Máximo 3 opciones, solo cuando elegir sea útil: nunca botones decorativos ni en cada respuesta. No pongas IDs ni sender/jid/chat en el JSON: el bot genera los botones y valida cada comando antes de mostrarlo.',
   'Si solo preguntan qué comandos hay, cómo se usa algo o piden una explicación o recomendación, responde en texto normal sin bloque. Nunca propongas ejecutar comandos marcados [solo manual], [confirmación] o [nunca por IA], ni .ia/.ia2, ni reiniciar, actualizar, conectar sub-bots o cosas de owner: explica que eso se escribe a mano o no está en tu lista. No digas que ya ejecutaste algo: el bot confirma la ejecución.'
 ].join('\n');
 

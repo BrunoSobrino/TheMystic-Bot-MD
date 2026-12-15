@@ -13,7 +13,157 @@ import { sendIaAnswer } from '../src/libraries/rich-style.js';
 import { buildIa2Prompt, IA2_CATALOG_HEADER_FALLBACK } from '../src/libraries/ia2-prompt.js';
 import { buildIa2Catalog, formatIa2Catalog, selectIa2Catalog } from '../src/libraries/ia2-catalog.js';
 import { executeIa2Command, parseIa2Intent } from '../src/libraries/ia2-exec.js';
+import {
+    ambiguousDownloadOptions,
+    cancelIa2SequenceByText,
+    dropIa2Sequence,
+    extractIa2ButtonId,
+    ia2NoticeAllowed,
+    ia2SenderForms,
+    registerIa2Sequence,
+    resolveIa2ButtonTap,
+    resolveIa2NumberChoice,
+    setIa2SequenceMessageId,
+    validateIa2Options
+} from '../src/libraries/ia2-buttons.js';
+import { getButtonMode, sendButtonCard } from '../src/libraries/buttons-policy.js';
+import { lidMap } from '../src/libraries/lid.js';
 import { reportError } from '../src/libraries/errorReport.js';
+
+// Auditoría .ia2 al panel (Errores, [IA2-AUDIT]): comando, motivo y
+// longitud de args; sin args, sin teléfonos/claves, sin logs en
+// consola. La identidad (user/chat) sale solo del mensaje real.
+function makeIa2Audit(conn, m) {
+    return ({ event, command, reason, argsLength }) => {
+        try {
+            reportError({
+                bot: conn.user?.id || null,
+                plugin: 'tools-chatgpt.js (.ia2)',
+                command: command ? `.${command}` : '.ia2',
+                user: m.sender,
+                chat: m.chat,
+                message: `[IA2-AUDIT] ${event}${reason ? ` (${reason})` : ''} comando=${command || '-'} argsLen=${argsLength || 0}`,
+                stack: null
+            });
+        } catch {}
+    };
+}
+
+function ia2Tradutor(m) {
+    try {
+        const idioma = global.db.data.users[m.sender]?.language || global.defaultLenguaje;
+        return JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`)).plugins.herramientas_chatgpt;
+    } catch {
+        return {};
+    }
+}
+
+// Contexto de permisos para validar catálogo/opciones: SOLO lo que
+// handler.js ya resolvió del mensaje real (identidad LID incluida).
+function ia2Ctx(m, { isROwner, isOwner, isMods, isPrems, isAdmin, isBotAdmin }) {
+    const dbUser = global.db?.data?.users?.[m.sender] || {};
+    return {
+        isROwner, isOwner, isMods, isPrems, isAdmin, isBotAdmin,
+        isGroup: Boolean(m.isGroup),
+        registered: dbUser.registered,
+        level: dbUser.level || 0,
+        restrict: global.opts?.restrict
+    };
+}
+
+// Ejecuta la opción elegida (botón o número) reinyectando por el
+// handler completo con la identidad real de quien tocó: se revalida
+// clase allow/permisos/cooldown en executeIa2Command (Fase 2).
+async function runIa2ChosenOption(conn, m, option, perms, tradutor) {
+    const audit = makeIa2Audit(conn, m);
+    if (option.cancel) {
+        audit({ event: 'button-cancelled', command: null, reason: null, argsLength: 0 });
+        await m.reply(tradutor.texto25 || '❌ Cancelado. No ejecuté nada.');
+        return;
+    }
+    let entries = [];
+    try { entries = buildIa2Catalog(global.plugins || {}); } catch {}
+    const outcome = await executeIa2Command({
+        conn, m,
+        intent: { command: option.command, args: option.args },
+        entries,
+        ctx: ia2Ctx(m, perms),
+        userText: '',
+        fromButton: true,
+        audit,
+        beforeEmit: async (commandText) => {
+            const shown = commandText.length > 120 ? `${commandText.slice(0, 117)}...` : commandText;
+            await m.reply((tradutor.texto19 || '▶️ Ejecutando *{comando}* como si lo escribieras tú...')
+                .replace('{comando}', shown));
+        }
+    });
+    if (outcome.ok) return;
+    if (outcome.reason === 'cooldown' || outcome.reason === 'hourly-limit') {
+        await m.reply((tradutor.texto21 || '⏳ Espera {segundos} s antes de pedirme ejecutar otro comando.')
+            .replace('{segundos}', String(outcome.waitSeconds || 20)));
+    } else {
+        await m.reply(tradutor.texto20 || '⚠️ No ejecuté eso: ese comando no está en mi lista ejecutable o no se puede pedir por la IA. Escríbelo a mano si lo necesitas, o revisa *.menu*.');
+    }
+}
+
+// Secuencia de dos mensajes (Fase 3): mensaje 1 la respuesta de la
+// IA; mensaje 2 SOLO si queda una elección cerrada válida tras
+// validar cada comando allow/permisos de quien pidió. Grupo CTA
+// citado, privado quick sin cita, iOS/texto opciones numeradas
+// (política vigente buttons-policy). El registro efímero (~5 min,
+// una secuencia por usuario+chat) vive en ia2-buttons.js; los IDs
+// los genera el bot, jamás la IA.
+async function sendIa2Options(conn, m, { text, options, entries, ctx, userText, tradutor, audit }) {
+    const validated = validateIa2Options({ options, entries, ctx, userText });
+    if (!validated) {
+        audit({ event: 'rejected', command: null, reason: 'options-invalid', argsLength: 0 });
+        await m.reply(tradutor.texto20 || '⚠️ No ejecuté eso: ese comando no está en mi lista ejecutable o no se puede pedir por la IA. Escríbelo a mano si lo necesitas, o revisa *.menu*.');
+        return;
+    }
+    const validOptions = validated.options;
+    await sendIaAnswer(conn, m, text);
+    let mode = 'text';
+    try { mode = getButtonMode(m); } catch {}
+    const { seq, buttonIds } = registerIa2Sequence({
+        botId: conn.user?.id || '',
+        chat: m.chat,
+        sender: m.sender,
+        senderForms: ia2SenderForms(m),
+        options: validOptions,
+        mode
+    });
+    const body = tradutor.texto22 || '👇 Elige una opción:';
+    const sendNumbered = async () => {
+        const lines = validOptions.map((option, i) => `*${i + 1}.* ${option.label}`);
+        const plain = [body, ...lines, tradutor.texto23 || 'Responde con el número de la opción.', tradutor.texto24 || '⌛ Vence en 5 minutos; si escribes otra cosa, se cancela.'].join('\n');
+        const sent = await conn.sendMessage(m.chat, { text: plain }, { quoted: m });
+        setIa2SequenceMessageId(seq, sent?.key?.id, 'text');
+    };
+    try {
+        if (mode === 'text') {
+            await sendNumbered();
+        } else {
+            const sent = await sendButtonCard(conn, m, {
+                body,
+                footer: tradutor.texto24 || '⌛ Vence en 5 minutos; si escribes otra cosa, se cancela.',
+                buttons: validOptions.map((option, i) => [option.label, buttonIds[i]])
+            });
+            setIa2SequenceMessageId(seq, sent?.key?.id, sent?.mode || mode);
+        }
+    } catch {
+        // Si la tarjeta de botones falla, opciones numeradas; si
+        // también falla, fuera registro: sin mensaje 2 no hay toque
+        // que valga y el usuario puede pedirlo de nuevo.
+        try { await sendNumbered(); } catch { dropIa2Sequence(seq); }
+    }
+    audit({
+        event: 'options-shown',
+        command: validOptions.filter((o) => o.command).map((o) => o.command).join('+') || null,
+        reason: mode,
+        argsLength: 0
+    });
+}
+
 
 let handler = async (m, { conn, args, usedPrefix, command, text, isROwner, isOwner, isMods, isPrems, isAdmin, isBotAdmin }) => {
 
@@ -104,7 +254,11 @@ let handler = async (m, { conn, args, usedPrefix, command, text, isROwner, isOwn
             // handler completo: identidad/permisos/LID siempre los de
             // quien pidió, jamás los que diga el texto o el JSON.
             // Confirm/manual/never y todo owner se rechaza por esta
-            // vía aunque lo pida el owner. Auditoría al panel
+            // vía aunque lo pida el owner. Fase 3: elección cerrada
+            // (accion "opciones", máx. 3) sale como secuencia de dos
+            // mensajes con botones validados antes de mostrarse
+            // (sendIa2Options); el toque se atiende en handler.before
+            // con la identidad real de quien tocó. Auditoría al panel
             // (Errores, [IA2-AUDIT]) sin logs en consola. Si el
             // catálogo falla, .ia2 responde igual sin ejecutar nada.
             let catalog = '';
@@ -136,26 +290,43 @@ let handler = async (m, { conn, args, usedPrefix, command, text, isROwner, isOwn
                 execution: tradutor.texto18,
                 userText: text
             }));
-            const intent = parseIa2Intent(result);
+            let intent = parseIa2Intent(result);
+            const audit = makeIa2Audit(conn, m);
+            // Fase 3: descarga ambigua sin formato (audio o video) no
+            // se adivina: botones Audio/Video con los mismos args,
+            // aunque la IA propusiera ejecutar play/ytmp* directo o
+            // solo preguntara. Cada opción se valida antes de verse.
+            if (intent.kind === 'command' || intent.kind === 'question') {
+                const ambiguous = ambiguousDownloadOptions({
+                    intent, userText: text, entries: catalogEntries
+                });
+                if (ambiguous) {
+                    intent = {
+                        kind: 'options',
+                        text: intent.kind === 'question'
+                            ? intent.question
+                            : (tradutor.texto28 || '¿Lo descargo en audio o en video?'),
+                        options: ambiguous
+                    };
+                }
+            }
+            if (intent.kind === 'options') {
+                await sendIa2Options(conn, m, {
+                    text: intent.text,
+                    options: intent.options,
+                    entries: catalogEntries,
+                    ctx: catalogCtx || {},
+                    userText: text,
+                    tradutor,
+                    audit
+                });
+                return;
+            }
             if (intent.kind === 'question') {
-                // Ambiguo: pregunta en texto (botones en la Fase 3).
                 await m.reply(intent.question);
                 return;
             }
             if (intent.kind === 'command' || intent.kind === 'reject') {
-                const audit = ({ event, command, reason, argsLength }) => {
-                    try {
-                        reportError({
-                            bot: conn.user?.id || null,
-                            plugin: 'tools-chatgpt.js (.ia2 Fase 2)',
-                            command: command ? `.${command}` : '.ia2',
-                            user: m.sender,
-                            chat: m.chat,
-                            message: `[IA2-AUDIT] ${event}${reason ? ` (${reason})` : ''} comando=${command || '-'} argsLen=${argsLength || 0}`,
-                            stack: null
-                        });
-                    } catch {}
-                };
                 if (intent.kind === 'reject') {
                     audit({ event: 'rejected', command: intent.command, reason: intent.reason, argsLength: 0 });
                     await m.reply(tradutor.texto20 || '⚠️ No ejecuté eso: ese comando no está en mi lista ejecutable o no se puede pedir por la IA. Escríbelo a mano si lo necesitas, o revisa *.menu*.');
@@ -202,6 +373,80 @@ let handler = async (m, { conn, args, usedPrefix, command, text, isROwner, isOwn
         m.reply(tradutor?.texto4);
     }
 };
+
+// Fase 3: toque de botón .ia2, elección por número (iOS/texto) y
+// cancelación por texto libre. La identidad es SOLO la del mensaje
+// real (m.sender canónico/LID resuelto por handler.js y formas del
+// JID tal cual llegaron); ningún ID/texto fija sender/jid/chat.
+// Botón de otro usuario, vencido o inventado: no ejecuta y avisa
+// (con límite de avisos). Texto libre del dueño cancela su secuencia
+// y sigue como petición nueva (return false).
+handler.before = async function (m, { conn, isROwner, isOwner, isMods, isPrems, isAdmin, isBotAdmin }) {
+    try {
+        if (!m?.chat || !m?.sender || m.isBaileys) return false;
+        const perms = { isROwner, isOwner, isMods, isPrems, isAdmin, isBotAdmin };
+        const botId = conn.user?.id || '';
+        const senderForms = ia2SenderForms(m);
+        let lidMapping = {};
+        try { lidMapping = lidMap(); } catch {}
+        const buttonId = extractIa2ButtonId(m);
+        if (buttonId) {
+            if (!buttonId.startsWith('ia2btn:')) return false;
+            const tradutor = ia2Tradutor(m);
+            const audit = makeIa2Audit(conn, m);
+            const verdict = resolveIa2ButtonTap({
+                buttonId, botId, chat: m.chat, sender: m.sender, senderForms, lidMapping
+            });
+            if (verdict.status === 'ok' || verdict.status === 'cancel') {
+                audit({
+                    event: verdict.status === 'ok' ? 'button-tap' : 'button-cancel',
+                    command: verdict.option.command || null,
+                    reason: null,
+                    argsLength: verdict.option.args?.length || 0
+                });
+                await runIa2ChosenOption(conn, m, verdict.option, perms, tradutor);
+                return true;
+            }
+            audit({ event: 'rejected', command: null, reason: `button-${verdict.status}`, argsLength: 0 });
+            if (ia2NoticeAllowed(`${botId}|${m.chat}|${m.sender}`)) {
+                await m.reply(verdict.status === 'other-user'
+                    ? (tradutor.texto27 || '⚠️ Ese botón es de otro usuario; pídelo tú con *.ia2* para tener tus opciones.')
+                    : (tradutor.texto26 || '⌛ Esa opción ya venció o no es válida. Pídemelo de nuevo con *.ia2*.'));
+            }
+            return true;
+        }
+        const text = typeof m.text === 'string' ? m.text.trim() : '';
+        if (!text) return false;
+        // Mensaje reinyectado por la propia .ia2: no cancela nada.
+        if (String(m.key?.id || '').startsWith('IA2')) return false;
+        const choice = resolveIa2NumberChoice({
+            text, botId, chat: m.chat, sender: m.sender, senderForms, lidMapping
+        });
+        if (choice) {
+            const tradutor = ia2Tradutor(m);
+            makeIa2Audit(conn, m)({
+                event: choice.status === 'ok' ? 'button-tap' : 'button-cancel',
+                command: choice.option.command || null,
+                reason: 'number',
+                argsLength: choice.option.args?.length || 0
+            });
+            await runIa2ChosenOption(conn, m, choice.option, perms, tradutor);
+            return true;
+        }
+        const cancelled = cancelIa2SequenceByText({
+            botId, chat: m.chat, sender: m.sender, senderForms, lidMapping
+        });
+        if (cancelled) {
+            makeIa2Audit(conn, m)({
+                event: 'options-cancelled', command: null, reason: 'free-text', argsLength: 0
+            });
+        }
+        return false;
+    } catch {
+        return false;
+    }
+};
+
 
 handler.help = ['ia2 <texto>', 'openai <texto>'];
 handler.tags = ['ai'];
