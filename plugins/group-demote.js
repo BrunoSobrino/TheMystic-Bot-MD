@@ -1,4 +1,6 @@
 import {numOf} from '../src/libraries/lid.js';
+import {resolveGroupTarget} from '../src/libraries/group-target.js';
+import {resolveConfiguredLanguage} from '../src/libraries/ia2-prompt.js';
 
 // Busca al participante en los metadatos del grupo aceptando JID, LID o número.
 const findParticipant = (participants, jid, conn) => {
@@ -9,33 +11,16 @@ const findParticipant = (participants, jid, conn) => {
 
 const handler = async (m, {conn, usedPrefix, text, participants}) => {
   const datas = global
-  const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
+  const idioma = resolveConfiguredLanguage(m) || global.defaultLenguaje || 'es'
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.plugins.gc_demote
 
-  let number;
-  if (isNaN(text) && !text.match(/@/g)) {
-
-  } else if (isNaN(text)) {
-    number = text.split`@`[1];
-  } else if (!isNaN(text)) {
-    number = text;
-  }
-
-  if (!text && !m.quoted) return conn.reply(m.chat, `${tradutor.texto1[0]} ${usedPrefix}quitaradmin @tag*\n*┠≽ ${usedPrefix}quitaradmin ${tradutor.texto1[1]}`, m);
-  if (number && (number.length > 13 || (number.length < 11 && number.length > 0))) return conn.reply(m.chat, tradutor.texto2, m);
 
   try {
-    const _mentioned = await m.mentionedJid;
-    let user;
-    if (_mentioned && _mentioned.length > 0) {
-      user = _mentioned[0];
-    } else if (number) {
-      user = number + '@s.whatsapp.net';
-    } else if (await m?.quoted?.sender) {
-      user = await m?.quoted?.sender;
-    }
-    if (!user) return conn.reply(m.chat, tradutor.texto2, m);
+    const target = await resolveGroupTarget(m, text);
+    if (target.error === 'usage') return conn.reply(m.chat, `${tradutor.texto1[0]} ${usedPrefix}quitaradmin @tag*\n*┠≽ ${usedPrefix}quitaradmin ${tradutor.texto1[1]}`, m);
+    if (target.error || !target.user) return conn.reply(m.chat, tradutor.texto2, m);
+    let user = target.user;
     // M5 (LID): resolver el LID a teléfono antes de la llamada a la API.
     // El pre-chequeo findParticipant tolera LID, pero groupParticipantsUpdate
     // recibía el LID crudo y el demote fallaba en silencio (el catch
@@ -49,6 +34,7 @@ const handler = async (m, {conn, usedPrefix, text, participants}) => {
     await conn.groupParticipantsUpdate(m.chat, [user], 'demote');
     conn.reply(m.chat, tradutor.texto3, m);
   } catch (e) {
+    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(m, conn, e)).catch(() => {});
   }
 };
 handler.help = ['demote'].map((v) => 'mention ' + v);

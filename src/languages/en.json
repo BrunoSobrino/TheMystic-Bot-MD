@@ -2433,9 +2433,9 @@
   "gc_promote": {
    "texto1": [
     "*[❗] APPROPRIATE USE*",
-    "-> responder a uma mensagem*\n*┷┯*"
+    "-> reply to a message*\n*┷┯*"
    ],
-   "texto2": "*[⚠️] O número inserido está incorreto, por favor insira o número correto*",
+   "texto2": "*[ ⚠️ ] The number entered is incorrect, please enter the correct number*",
    "texto3": "*[✅] ORDERS RECEIVED*",
    "texto4": "*[ ⚠️ ] @user is already an administrator of this group*"
   },
