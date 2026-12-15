@@ -264,7 +264,7 @@ export function extractIa2ButtonId(m) {
 const normalizeText = (s) => String(s || '').toLowerCase()
   .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-const DOWNLOAD_VERB_RE = /\b(descarga|descargame|descargar|descargalo|baja|bajame|bajar|bajalo|download|baixar|baixa|telecharger|скачай|скачать)\b/;
+const DOWNLOAD_VERB_RE = /\b(descarga|descargame|descargarme|descargar|descargalo|descargarla|descargarlo|baja|bajame|bajarme|bajar|bajalo|bajarlo|download|baixar|baixa|telecharger|скачай|скачать)\b/;
 const FORMAT_WORD_RE = /\b(audio|video|mp3|mp4|cancion|musica|song|music|musique|chanson|песню|музыку|аудио|видео)\b/;
 const DOWNLOAD_COMMANDS = new Set(['play', 'play2', 'ytmp3', 'ytmp4', 'yta', 'ytv']);
 
@@ -307,10 +307,53 @@ export function ambiguousDownloadOptions({ intent, userText, entries, labels } =
 // o enlace que pidió el usuario (saneado después como todo args).
 export function extractDownloadArgs(userText) {
   let text = String(userText || '').trim();
-  text = text.replace(/^(por favor\s+)?(desc[aá]rga(me|lo)?|b[aá]ja(me|lo)?|download|baixa(r)?|t[eé]l[eé]charge(r)?)\s+/i, '');
+  text = text.replace(/^(por favor\s+)?(desc[aá]rga(me|lo|la)?|descargar(me|lo|la)?|b[aá]ja(me|lo|la)?|bajar(me|lo|la)?|download|baixa(r)?|t[eé]l[eé]charge(r)?)\s+/i, '');
   text = text.replace(/\s+(en|de|desde|in|from|no|na)\s+(yt|youtube)\s*$/i, '');
   text = text.replace(/\s+(yt|youtube)\s*$/i, '');
   if (/^(en|de|desde|in|from|no|na)\s+(yt|youtube)$/i.test(text.trim())) return '';
   if (/^(yt|youtube|en|de|desde|in|from|no|na)$/i.test(text.trim())) return '';
   return text.trim();
+}
+
+const OTHER_PLATFORM_RE = /\b(tiktok|facebook|instagram|spotify|mediafire|mega|drive|twitter|pinterest)\b/;
+const YT_RE = /\b(yt|youtube)\b/;
+const AUDIO_WORD_RE = /\b(audio|mp3|cancion|musica|song|music|musique|chanson|песню|музыку|аудио)\b/;
+const VIDEO_WORD_RE = /\b(video|mp4|видео)\b/;
+
+// Pedido natural de descarga de YouTube ("descargarme Beggin you en
+// yt", "baja tal canción", "descarga el video de gatos"): se resuelve
+// SIN pasar por Dola, porque si Dola falla en el panel (sesión/IP)
+// el pedido entero moría con el error genérico. Solo detecta; la
+// ejecución sigue validándose igual (clase allow + permisos de quien
+// pide + reinyección por el handler) en validateIa2Options /
+// executeIa2Command. Otra plataforma nombrada (tiktok, spotify...)
+// no se secuestra: eso lo decide la IA con el catálogo.
+export function detectNaturalDownloadRequest(userText, entries) {
+  const raw = String(userText || '').trim();
+  const text = normalizeText(raw);
+  if (!DOWNLOAD_VERB_RE.test(text)) return null;
+  if (OTHER_PLATFORM_RE.test(text)) return null;
+  if (!YT_RE.test(text) && !/\b(descarga|descargame|descargarme|descargar|baja|bajame|bajarme|bajar|download)\b/.test(text)) return null;
+  let args = extractDownloadArgs(raw);
+  args = args.replace(/^(el|la|un|una)\s+(video|audio|cancion|musica)\s+(de\s+)?/i, '');
+  args = args.replace(/\s+en\s+(audio|video|mp3|mp4)\s*$/i, '');
+  if (/^(descargarme|descargame|descargar|descarga|bajarme|bajame|bajar|baja|download)$/i.test(args.trim())) return null;
+  const check = sanitizeIa2Args(args);
+  if (!check.ok || !check.args) return null;
+  const names = new Set((entries || []).flatMap((e) => e.names || []));
+  const audioCommand = ['ytmp3', 'play', 'yta'].find((n) => names.has(n));
+  const videoCommand = ['ytmp4', 'play2', 'ytv'].find((n) => names.has(n));
+  if (!audioCommand || !videoCommand) return null;
+  const wantsAudio = AUDIO_WORD_RE.test(text);
+  const wantsVideo = VIDEO_WORD_RE.test(text);
+  const format = wantsAudio && !wantsVideo ? 'audio' : wantsVideo && !wantsAudio ? 'video' : null;
+  return {
+    args: check.args,
+    format,
+    command: format === 'audio' ? audioCommand : format === 'video' ? videoCommand : null,
+    options: [
+      { label: '🎵 Audio', command: audioCommand, args: check.args },
+      { label: '🎬 Video', command: videoCommand, args: check.args }
+    ]
+  };
 }

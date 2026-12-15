@@ -320,6 +320,7 @@ const SYNONYMS = {
   ponme: ['play', 'ytmp3', 'bal', 'daily'],
   yt: ['play', 'play2', 'ytmp3', 'ytmp4', 'ytsearch'],
   descargame: ['downloader', 'play', 'ytmp3', 'ytmp4'],
+  descargarme: ['downloader', 'play', 'ytmp3', 'ytmp4'],
   descarga: ['downloader', 'play', 'ytmp3', 'ytmp4'],
   download: ['downloader', 'play', 'ytmp3', 'ytmp4'],
   video: ['ytmp4', 'play2', 'downloader', 'tiktok'],
