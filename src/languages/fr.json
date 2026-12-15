@@ -245,7 +245,8 @@
   "buscador_google": {
    "texto1": "*[❗INFO❗] ENTRE LE TEXTE OU LE SUJET QUE TU VEUX RECHERCHER*",
    "texto2": "RÉSULTATS POUR :",
-   "texto3": "*[❗INFO❗] AUCUN RÉSULTAT TROUVÉ, RÉESSAIE*"
+   "texto3": "*[❗INFO❗] AUCUN RÉSULTAT TROUVÉ, RÉESSAIE*",
+   "texto4": "*[ 💡 ] Exemples :*\n• .google chansons 2027\n• .google météo aujourd'hui"
   },
   "buscador_lyrics": {
    "texto1": "[❗INFO❗] EXEMPLE D'UTILISATION CORRECTE DE LA COMMANDE :",
