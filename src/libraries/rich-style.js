@@ -112,7 +112,7 @@ export async function menuThumbnail(size = 640) {
 // manda `text` plano, que sí lleva la URL escrita.
 //   text: versión en texto plano (con la URL) para el fallback.
 
-export default { supportsRich, sendRichOrText, sendAIRichCard, menuThumbnail, sendSearchCarousel, sendCouponOrText, cleanRichLabel, parseIaAnswer, sendIaAnswer };
+export default { supportsRich, sendRichOrText, sendAIRichCard, menuThumbnail, sendSearchCarousel, sendCouponOrText, cleanRichLabel, parseIaAnswer, formatIaAnswerText, sendIaAnswer };
 
 // Carrusel de búsqueda citado (Fase 3), patrón .tiktoksearch confirmado
 // en panel: interactiveMessage con carouselMessage, contextInfo de cita
@@ -242,8 +242,9 @@ export async function sendCouponOrText(conn, m, { title = 'TheMystic-Bot', body 
 // Respuesta de IA (Fase 6): texto normal con personalidad por defecto;
 // tarjeta AIRich SOLO si la respuesta trae bloque de código (```) o
 // tabla markdown, que es donde la tarjeta aporta (código/tabla
-// formateados). En Web/iOS/unknown siempre texto plano completo
-// (supportsRich), y si la tarjeta falla también. Sin código ni tabla
+// formateados). En Web/iOS/unknown siempre texto (supportsRich), con
+// las tablas como lista bonita sin | (formatIaAnswerText), y si la
+// tarjeta falla también. Sin código ni tabla
 // no se manda AIRich: saldría como reenvío de Meta AI y rompería la
 // personalidad del bot en respuestas normales.
 // parseIaAnswer(text) -> { title, segments, hasRich } con segments en
@@ -281,7 +282,20 @@ export function parseIaAnswer(text) {
     if (i % 3 === 1) {
       const code = String(parts[i + 1] ?? '').replace(/\n$/, '');
       if (code.trim()) {
-        segments.push({ type: 'code', lang: parts[i] || 'text', code });
+        // Fase 0 .ia2 (visto en vivo con Dola): a veces la tabla
+        // markdown viene envuelta en un bloque de código. Si todo el
+        // bloque es una tabla, se trata como tabla (tarjeta en
+        // Android, lista en Web/iOS), no como código con |.
+        const codeLines = code.split('\n').filter((l) => l.trim());
+        const isTableBlock = codeLines.length > 2 &&
+          /^\s*\|.*\|\s*$/.test(codeLines[0]) &&
+          /^\s*\|?[\s:|-]+\|?\s*$/.test(codeLines[1]) && codeLines[1].includes('-') &&
+          codeLines.slice(2).every((l) => /^\s*\|.*\|\s*$/.test(l));
+        if (isTableBlock) {
+          segments.push({ type: 'table', rows: tableRows([codeLines[0], ...codeLines.slice(2)]) });
+        } else {
+          segments.push({ type: 'code', lang: parts[i] || 'text', code });
+        }
         hasRich = true;
       }
       i++;
@@ -313,9 +327,51 @@ export function parseIaAnswer(text) {
   return { title, segments, hasRich };
 }
 
+// Versión texto de la respuesta (Fase 0 .ia2): en Web/iOS/unknown, si
+// la tarjeta no cabe o si falla, la tabla markdown se convierte en
+// lista de WhatsApp (• *Columna:* valor, un renglón por dato) en vez
+// de mandar los | crudos. De paso normaliza **negritas** y títulos #
+// a formato WhatsApp. Sin tabla ni markdown que corregir devuelve el
+// texto tal cual. Pura, para stubs.
+export function formatIaAnswerText(answer) {
+  const text = String(answer ?? '').trim();
+  if (!text) return text;
+  const parsed = parseIaAnswer(text);
+  const hasTable = parsed.segments.some((seg) => seg.type === 'table');
+  if (!hasTable && !parsed.title && !text.includes('**')) return text;
+  const whatsApp = (chunk) => String(chunk)
+    .replace(/\*\*([^*]+)\*\*/g, '*$1*')
+    .replace(/^#{1,3}\s+(.+)$/gm, '*$1*');
+  const tableList = (rows) => {
+    const [header, ...body] = rows;
+    const blocks = body.map((row) => {
+      const lines = row
+        .map((cell, i) => {
+          const value = whatsApp(cell).trim();
+          const label = whatsApp(header[i] || '').replace(/\*/g, '').trim();
+          if (!value) return '';
+          return label ? `*${label}:* ${value}` : value;
+        })
+        .filter(Boolean);
+      if (!lines.length) return '';
+      return lines.map((line, i) => (i === 0 ? `• ${line}` : `  ${line}`)).join('\n');
+    }).filter(Boolean);
+    return blocks.join('\n\n');
+  };
+  const parts = [];
+  if (parsed.title) parts.push(`*${whatsApp(parsed.title).replace(/\*/g, '')}*`);
+  for (const seg of parsed.segments) {
+    if (seg.type === 'text') parts.push(whatsApp(seg.text));
+    else if (seg.type === 'code') parts.push('```' + seg.lang + '\n' + seg.code + '\n```');
+    else if (seg.type === 'table') parts.push(tableList(seg.rows));
+  }
+  return parts.filter(Boolean).join('\n\n');
+}
+
 // Manda la respuesta de la IA: AIRich (solo Android) si trae código o
-// tabla y cabe sin recortar contenido; si no, el texto de siempre
-// citado. Devuelve 'rich' | 'text' para stubs/diagnóstico.
+// tabla y cabe sin recortar contenido; si no, el texto citado con las
+// tablas como lista bonita sin | (formatIaAnswerText).
+// Devuelve 'rich' | 'text' para stubs/diagnóstico.
 export async function sendIaAnswer(conn, m, answer, { title = '🤖 The Mystic - Bot' } = {}) {
   const text = String(answer ?? '').trim();
   const parsed = parseIaAnswer(text);
@@ -337,10 +393,10 @@ export async function sendIaAnswer(conn, m, answer, { title = '🤖 The Mystic -
         richSent = !!sent;
         return sent;
       },
-      text
+      text: formatIaAnswerText(text)
     });
     return richSent ? 'rich' : 'text';
   }
-  await conn.sendMessage(m.chat, { text }, { quoted: m });
+  await conn.sendMessage(m.chat, { text: formatIaAnswerText(text) }, { quoted: m });
   return 'text';
 }

@@ -10,6 +10,7 @@ import {
     sanitizeDocumentNotice
 } from '../src/libraries/ia-docs.js';
 import { sendIaAnswer } from '../src/libraries/rich-style.js';
+import { buildIa2Prompt } from '../src/libraries/ia2-prompt.js';
 
 let handler = async (m, { conn, args, usedPrefix, command, text }) => {
 
@@ -76,11 +77,22 @@ let handler = async (m, { conn, args, usedPrefix, command, text }) => {
             // en ~2 s, con memoria de conversación en el propio servicio.
             // La descripción de imágenes vía luminai se eliminó: ese
             // servicio no conecta, así que ya no se puede describir imágenes.
-            const result = await askAI(text);
+            // Fase 0 .ia2: preámbulo fijo en cada petición del chat
+            // normal (identidad The Mystic - Bot, formato WhatsApp,
+            // tablas markdown cuando toca y explicación de memoria:
+            // sin memoria larga, .ia para eso). Dola no tiene system
+            // prompt, así que va dentro del prompt; documentos no lo
+            // llevan (arriba, sus prompts quedan como estaban).
+            const result = await askAI(buildIa2Prompt({
+                persona: tradutor.texto2,
+                rules: tradutor.texto16,
+                userText: text
+            }));
             // Fase 6 estilos: texto normal con personalidad; tarjeta
             // AIRich solo si la respuesta trae código o tabla markdown
-            // (Android; Web/iOS texto completo). La presencia
-            // "escribiendo..." ya va arriba (Fase 2), no se duplica.
+            // (Android; Web/iOS lista bonita sin |, ver rich-style).
+            // La presencia "escribiendo..." ya va arriba (Fase 2), no
+            // se duplica.
             await sendIaAnswer(conn, m, result);
         } finally {
             setPresence('paused');
