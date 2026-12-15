@@ -10,9 +10,10 @@ import {
     sanitizeDocumentNotice
 } from '../src/libraries/ia-docs.js';
 import { sendIaAnswer } from '../src/libraries/rich-style.js';
-import { buildIa2Prompt } from '../src/libraries/ia2-prompt.js';
+import { buildIa2Prompt, IA2_CATALOG_HEADER_FALLBACK } from '../src/libraries/ia2-prompt.js';
+import { buildIa2Catalog, formatIa2Catalog, selectIa2Catalog } from '../src/libraries/ia2-catalog.js';
 
-let handler = async (m, { conn, args, usedPrefix, command, text }) => {
+let handler = async (m, { conn, args, usedPrefix, command, text, isROwner, isOwner, isMods, isPrems, isAdmin, isBotAdmin }) => {
 
         const datas = global;
         const idioma = datas.db.data.users[m.sender]?.language || global.defaultLenguaje;
@@ -83,9 +84,42 @@ let handler = async (m, { conn, args, usedPrefix, command, text }) => {
             // sin memoria larga, .ia para eso). Dola no tiene system
             // prompt, así que va dentro del prompt; documentos no lo
             // llevan (arriba, sus prompts quedan como estaban).
+            // Fase 1 .ia2: catálogo real de comandos generado desde
+            // global.plugins, filtrado a los que este usuario sí puede
+            // usar en este chat (permisos que el handler ya resolvió,
+            // con m.sender canónico/LID resuelto) y reducido a los
+            // relevantes al pedido. Los denegados absolutos (exec/=>/$/
+            // restart/update/code/serbot/deletebot/panel y todo lo
+            // sensible) ni entran al prompt; el resto va marcado
+            // [solo manual]/[confirmación] según su clase de seguridad
+            // (ia2-catalog.js). Todavía NO se ejecuta ningún comando
+            // (eso es la Fase 2): la IA solo conoce y recomienda.
+            // Si el catálogo falla, .ia2 responde igual sin él.
+            let catalog = '';
+            try {
+                const dbUser = datas.db.data.users[m.sender] || {};
+                const { selected, totalUsable } = selectIa2Catalog(
+                    buildIa2Catalog(global.plugins || {}),
+                    {
+                        query: text,
+                        ctx: {
+                            isROwner, isOwner, isMods, isPrems, isAdmin,
+                            isBotAdmin, isGroup: Boolean(m.isGroup),
+                            registered: dbUser.registered,
+                            level: dbUser.level || 0,
+                            restrict: global.opts?.restrict
+                        }
+                    }
+                );
+                catalog = formatIa2Catalog(selected, {
+                    header: tradutor.texto17 || IA2_CATALOG_HEADER_FALLBACK,
+                    totalUsable
+                });
+            } catch {}
             const result = await askAI(buildIa2Prompt({
                 persona: tradutor.texto2,
                 rules: tradutor.texto16,
+                catalog,
                 userText: text
             }));
             // Fase 6 estilos: texto normal con personalidad; tarjeta

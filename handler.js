@@ -460,6 +460,7 @@ export async function handler(chatUpdate) {
           bot,
           isROwner,
           isOwner,
+          isMods,
           isRAdmin,
           isAdmin,
           isBotAdmin,
