@@ -4974,7 +4974,8 @@
    "texto8": "Sessão cancelada.",
    "texto9": "Não consegui colocar o som, vou mandar a figurinha normal.",
    "texto10": "Áudio salvo. Agora mande a foto com *.audiosticker* (você tem 60 segundos). Para cancelar, digite *.audiosticker cancelar*.",
-   "texto11": "O tempo acabou (60 s). Mande o áudio de novo com *.audiosticker*."
+   "texto11": "O tempo acabou (60 s). Mande o áudio de novo com *.audiosticker*.",
+   "texto12": "Responda a um vídeo com *.safull* para transformá-lo em figurinha animada com som e com a proporção completa do vídeo, sem corte quadrado (máx. 10 s). Você também pode mandar uma foto com o comando e depois enviar o áudio ou mensagem de voz, ou ao contrário: um áudio com o comando e depois a foto. Com *.sa* a figurinha sai quadrada."
   },
   "mipilot_deletebot": {
    "texto1": "*[❗] Use este comando diretamente no número do Bot principal*",

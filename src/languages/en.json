@@ -4974,7 +4974,8 @@
    "texto8": "Session cancelled.",
    "texto9": "I couldn't add the sound, I will send you the normal sticker.",
    "texto10": "Audio saved. Now send the photo with *.audiosticker* (you have 60 seconds). To cancel, type *.audiosticker cancelar*.",
-   "texto11": "Time's up (60 s). Send the audio again with *.audiosticker*."
+   "texto11": "Time's up (60 s). Send the audio again with *.audiosticker*.",
+   "texto12": "Reply to a video with *.safull* to turn it into an animated sticker with its sound and the video's full aspect ratio, without square cropping (max 10 s). You can also send a photo with the command and then send the audio or voice note, or the other way around: an audio with the command and then the photo. With *.sa* the sticker comes out square."
   },
   "mipilot_deletebot": {
    "texto1": "*[❗] Use this command directly on the main Bot number*",
