@@ -5,6 +5,8 @@
 /* 
 /*************************************************/
 
+import { sanitizeWhatsAppText } from '../src/libraries/rich-style.js';
+
 const handler = async (m, { args, usedPrefix, command, isAdmin }) => {
 try {
  const data = global
@@ -15,7 +17,7 @@ try {
  // Responde en el idioma NUEVO: se lee su JSON en vez de usar texto fijo
  const replyNewLang = (sigla, key) => {
    const _t = JSON.parse(fs.readFileSync(`./src/languages/${sigla}.json`));
-   return m.reply(_t.plugins._language[key]);
+   return m.reply(sanitizeWhatsAppText(_t.plugins._language[key]));
  };
 
  data.db.data.users[m.sender].language
@@ -87,7 +89,6 @@ try {
  // Fim 
  } catch (error) {
    import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
- console.log(error);
  global.db.data.users[m.sender].language = 'es'
  global.db.data.chats[m.chat].language = 'es'
  m.reply(`*[ERROR]* -  _Por defecto el idioma estaba configurado en español._\n\`\`\`contacta a los creadores del bot\`\`\``)
