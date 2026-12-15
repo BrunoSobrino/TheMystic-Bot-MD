@@ -8,9 +8,21 @@ const handler = async (m, { conn, isROwner, text }) => {
 
   if (!process.send) throw tradutor.texto1;
   const aviso = await conn.sendMessage(m.chat, { text: tradutor.texto2 }, { quoted: m });
-  // Guardar la clave del aviso: al volver a conectar, main.js
-  // edita este mismo mensaje a "reinicio terminado" (texto3).
-  saveRestartNotice({ chat: m.chat, id: aviso?.key?.id, language: idioma });
+  // Guardar la clave COMPLETA del aviso: al volver a conectar se
+  // edita este mismo mensaje a "reinicio terminado" (texto3). En
+  // grupo la edición necesita el participant (Baileys lo devuelve
+  // fuera de aviso.key, en aviso.participant) y saber qué bot lo
+  // mandó (principal o sub-bot); sin eso WhatsApp ignora la
+  // edición en grupo y solo funcionaba en privado.
+  saveRestartNotice({
+    chat: m.chat,
+    id: aviso?.key?.id,
+    language: idioma,
+    key: aviso?.key,
+    participant: aviso?.participant,
+    bot: [conn.user?.id, conn.user?.lid],
+    quoted: { key: m.key, text: typeof m.text === 'string' ? m.text : '' },
+  });
   process.send('reset');
 };
 handler.help = ['restart'];
