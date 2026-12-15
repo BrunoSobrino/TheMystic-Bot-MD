@@ -13,6 +13,11 @@
  *   4. De una vez: foto + audio en el mismo mensaje (uno citado y el otro
  *      adjunto) con .audiosticker → se combinan sin sesión.
  *   5. `.audiosticker cancelar` cancela la sesión.
+ *   6. `.safull` (alias audiostickerfull/stickerconsonidofull/saudfull):
+ *      igual que .sa pero SIN recorte cuadrado: el WebP conserva la
+ *      proporción completa del video/foto (p. ej. 16:9 -> 512x288,
+ *      9:16 -> 288x512), sin pad transparente a 512x512. .sa sigue
+ *      cuadrado 512x512 como siempre. Citado igual que .sa.
  *
  * Límite oficial del formato: 10 segundos de audio. El receptor necesita un
  * WhatsApp actualizado para oír el sonido; en clientes viejos el sticker se
@@ -42,7 +47,7 @@ const MAX_INPUT_BYTES = 16 * 1024 * 1024;
 const SESSION_SECONDS = 60;
 const SILENCE_DB = -50;
 
-const sessions = new Map(); // sender canónico -> { stickerBuffer, isAnimated, audioBuffer, audioMs, kind, expiresAt, processing, timer }
+const sessions = new Map(); // sender canónico -> { stickerBuffer, isAnimated, audioBuffer, audioMs, kind, full, expiresAt, processing, timer }
 // B19: la clave de sesión es el JID canónico (canonicalUserJid resuelve
 // LID->PN con la caché de Baileys). Si el mapeo se aprende entre la foto
 // y el audio, el remitente cambia de forma; al buscar se canonizan
@@ -109,7 +114,7 @@ function parseMaxVolume(stderrText) {
   return raw === '-inf' ? -Infinity : Number(raw);
 }
 
-async function encodeAnimatedWebp(inPath, dir) {
+async function encodeAnimatedWebp(inPath, dir, full = false) {
   const outPath = path.join(dir, 'sticker.webp');
   const profiles = [
     [15, 30, 512],
@@ -124,7 +129,7 @@ async function encodeAnimatedWebp(inPath, dir) {
   let colorFixed = false;
   for (const [fps, qv, size] of profiles) {
     try {
-      await runAnimatedEncode(src, outPath, fps, qv, size);
+      await runAnimatedEncode(src, outPath, fps, qv, size, full);
     } catch (err) {
       // Algunos videos traen el espacio de color como "reserved" (metadatos
       // inválidos) y ffmpeg 7 rechaza el frame antes de codificar
@@ -135,7 +140,7 @@ async function encodeAnimatedWebp(inPath, dir) {
       if (!fixed) throw err;
       colorFixed = true;
       src = fixed;
-      await runAnimatedEncode(src, outPath, fps, qv, size);
+      await runAnimatedEncode(src, outPath, fps, qv, size, full);
     }
     const webp = await fs.promises.readFile(outPath);
     if (webp.length <= MAX_ANIMATED_BYTES - 2000) return webp;
@@ -143,12 +148,22 @@ async function encodeAnimatedWebp(inPath, dir) {
   throw new Error('WEBP-500KB');
 }
 
-async function runAnimatedEncode(inPath, outPath, fps, qv, size) {
+// Filtro de escala: .sa encaja en un cuadrado size x size con pad
+// transparente (sticker cuadrado de siempre); .safull escala a que el
+// lado mayor sea `size` conservando la proporción completa, sin pad ni
+// recorte (16:9 -> 512x288). force_divisible_by=2 deja dimensiones pares.
+export function stickerScaleFilter(size, full = false) {
+  return full
+    ? `scale=${size}:${size}:force_original_aspect_ratio=decrease:force_divisible_by=2`
+    : `scale=${size}:${size}:force_original_aspect_ratio=decrease,format=yuva420p,pad=${size}:${size}:(ow-iw)/2:(oh-ih)/2:color=#00000000`;
+}
+
+async function runAnimatedEncode(inPath, outPath, fps, qv, size, full = false) {
   const args = [
     '-y', '-loglevel', 'error',
     '-i', inPath,
     '-t', String(MAX_SECONDS),
-    '-vf', `format=yuv420p,fps=${fps},scale=${size}:${size}:force_original_aspect_ratio=decrease,format=yuva420p,pad=${size}:${size}:(ow-iw)/2:(oh-ih)/2:color=#00000000,setsar=1`,
+    '-vf', `format=yuv420p,fps=${fps},${stickerScaleFilter(size, full)},format=yuva420p,setsar=1`,
     '-c:v', 'libwebp',
     '-lossless', '0',
     '-compression_level', '6',
@@ -201,13 +216,13 @@ async function fixColorMetadata(inPath, dir) {
   return outPath;
 }
 
-async function encodeStaticWebp(inPath, dir) {
+async function encodeStaticWebp(inPath, dir, full = false) {
   const outPath = path.join(dir, 'sticker.webp');
   for (const qv of [80, 65, 50, 35, 20]) {
     await execFileAsync('ffmpeg', [
       '-y', '-loglevel', 'error',
       '-i', inPath,
-      '-vf', 'format=yuv420p,scale=512:512:force_original_aspect_ratio=decrease,format=yuva420p,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=#00000000,setsar=1',
+      '-vf', `format=yuv420p,${stickerScaleFilter(512, full)},format=yuva420p,setsar=1`,
       '-c:v', 'libwebp',
       '-lossless', '0',
       '-q:v', String(qv),
@@ -320,6 +335,7 @@ function startSession(m, conn, data, tradutor) {
     audioBuffer: data.audioBuffer || null,
     audioMs: data.audioMs || 0,
     kind,
+    full: !!data.full,
     expiresAt: Date.now() + SESSION_SECONDS * 1000,
     processing: false,
     timer,
@@ -370,12 +386,12 @@ async function consumeSession(m, conn, audioNode, tradutor) {
 
 // AUDIO con el comando y sin sesión (o para reemplazar el audio guardado):
 // se guarda el audio y se espera la foto. Devuelve true si se guardó.
-async function saveAudioSession(m, conn, audioNode, tradutor) {
+async function saveAudioSession(m, conn, audioNode, tradutor, full = false) {
   const key = m.sender;
   try {
     const { audio, seconds } = await extractAudioBuffer(audioNode);
     const audioMs = Math.max(1, Math.min(MAX_SECONDS, Math.round(seconds))) * 1000;
-    return startSession(m, conn, { audioBuffer: audio, audioMs, kind: 'audio' }, tradutor);
+    return startSession(m, conn, { audioBuffer: audio, audioMs, kind: 'audio', full }, tradutor);
   } catch (err) {
     import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, err)).catch(() => {});
     console.error('[AUDIOSTICKER AUDIO ERROR]', err);
@@ -385,7 +401,7 @@ async function saveAudioSession(m, conn, audioNode, tradutor) {
 }
 
 // Sesión con AUDIO guardado + llega la FOTO: se combina y se manda.
-async function consumeAudioSession(m, conn, visualNode, tradutor) {
+async function consumeAudioSession(m, conn, visualNode, tradutor, full = false) {
   const key = resolveSessionKey(conn, m.sender);
   const session = sessions.get(key);
   if (!session || !session.audioBuffer) return false;
@@ -400,7 +416,7 @@ async function consumeAudioSession(m, conn, visualNode, tradutor) {
     const webp = await withTempDir(async (dir) => {
       const inPath = path.join(dir, `image.${ext}`);
       await fs.promises.writeFile(inPath, buf);
-      return encodeStaticWebp(inPath, dir);
+      return encodeStaticWebp(inPath, dir, full || session.full);
     });
     const stickerBuffer = await withExif(webp);
     clearSession(key);
@@ -419,7 +435,7 @@ async function consumeAudioSession(m, conn, visualNode, tradutor) {
 }
 
 // FOTO + AUDIO en el mismo mensaje con el comando: se combinan de una vez.
-async function sendPhotoAudioOneShot(m, conn, visualNode, audioNode, tradutor) {
+async function sendPhotoAudioOneShot(m, conn, visualNode, audioNode, tradutor, full = false) {
   try {
     const [webp, audioRes] = await Promise.all([
       (async () => {
@@ -431,7 +447,7 @@ async function sendPhotoAudioOneShot(m, conn, visualNode, audioNode, tradutor) {
         const webp = await withTempDir(async (dir) => {
           const inPath = path.join(dir, `image.${ext}`);
           await fs.promises.writeFile(inPath, buf);
-          return encodeStaticWebp(inPath, dir);
+          return encodeStaticWebp(inPath, dir, full);
         });
         return withExif(webp);
       })(),
@@ -452,6 +468,8 @@ async function sendPhotoAudioOneShot(m, conn, visualNode, audioNode, tradutor) {
 
 const handler = async (m, { conn, text, usedPrefix, command }) => {
   const tradutor = getTradutor(m);
+  // .safull y alias: proporción completa sin recorte cuadrado.
+  const full = /full$/i.test(String(command || ''));
   const rawText = String(text || '').trim();
   const key = resolveSessionKey(conn, m.sender);
 
@@ -470,12 +488,12 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
 
   // Foto + audio en el mismo mensaje: de una vez, sin sesión.
   if (photo && audioInfo) {
-    return sendPhotoAudioOneShot(m, conn, photo.node, audioInfo.node, tradutor);
+    return sendPhotoAudioOneShot(m, conn, photo.node, audioInfo.node, tradutor, full);
   }
 
   // Sesión con AUDIO guardado + llega la FOTO: se combina.
   if (session && !session.processing && session.audioBuffer && photo && !audioInfo) {
-    return consumeAudioSession(m, conn, photo.node, tradutor);
+    return consumeAudioSession(m, conn, photo.node, tradutor, full);
   }
 
   // Sesión con FOTO guardada + llega el AUDIO (sin foto): se combina.
@@ -500,7 +518,7 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
           const inPath = path.join(dir, `video.${ext}`);
           await fs.promises.writeFile(inPath, buf);
           const [webpResult, audioResult] = await Promise.allSettled([
-            encodeAnimatedWebp(inPath, dir),
+            encodeAnimatedWebp(inPath, dir, full),
             extractAudio(inPath, dir, { fromVideo: true }),
           ]);
           if (webpResult.status !== 'fulfilled') throw webpResult.reason;
@@ -528,10 +546,10 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
       const webp = await withTempDir(async (dir) => {
         const inPath = path.join(dir, `image.${ext}`);
         await fs.promises.writeFile(inPath, buf);
-        return encodeStaticWebp(inPath, dir);
+        return encodeStaticWebp(inPath, dir, full);
       });
       const stickerBuffer = await withExif(webp);
-      return startSession(m, conn, { stickerBuffer, isAnimated: false, kind: 'image' }, tradutor);
+      return startSession(m, conn, { stickerBuffer, isAnimated: false, kind: 'image', full }, tradutor);
     } catch (err) {
       import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, err)).catch(() => {});
       console.error('[AUDIOSTICKER IMAGE ERROR]', err);
@@ -541,12 +559,12 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
 
   // Audio con el comando y sin sesión: se guarda y se espera la foto
   // (también reemplaza el audio de una sesión de audio existente).
-  if (audioInfo) return saveAudioSession(m, conn, audioInfo.node, tradutor);
+  if (audioInfo) return saveAudioSession(m, conn, audioInfo.node, tradutor, full);
 
   if (session) {
     return conn.reply(m.chat, session.audioBuffer ? tradutor.texto10 : tradutor.texto2, m);
   }
-  return conn.reply(m.chat, tradutor.texto1, m);
+  return conn.reply(m.chat, full ? (tradutor.texto12 || tradutor.texto1) : tradutor.texto1, m);
 };
 
 handler.before = async (m, { conn }) => {
@@ -565,7 +583,7 @@ handler.before = async (m, { conn }) => {
   return true;
 };
 
-handler.help = ['audiosticker'];
+handler.help = ['audiosticker', 'safull'];
 handler.tags = ['sticker'];
-handler.command = ['audiosticker', 'stickerconsonido', 'sa', 'saud'];
+handler.command = ['audiosticker', 'stickerconsonido', 'sa', 'saud', 'safull', 'audiostickerfull', 'stickerconsonidofull', 'saudfull'];
 export default handler;

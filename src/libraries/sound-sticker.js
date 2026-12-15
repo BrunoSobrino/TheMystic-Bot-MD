@@ -118,6 +118,46 @@ export async function createStreamingSidecar(audio, mediaKey, fileEncSha256) {
 const uploadOptions = (socket) => ({ upload: socket.waUploadToServer, mediaUploadTimeoutMs: 60000 });
 
 /**
+ * Dimensiones reales de un WebP (VP8X/VP8L/VP8), o null si no se puede
+ * leer. Hace falta para .safull: el sticker NO es cuadrado (p. ej.
+ * 512x288 en un video 16:9) y declarar 512x512 en el stickerMessage
+ * haria que WhatsApp lo mostrara recortado/estirado a cuadrado. Con
+ * .sa el WebP ya es 512x512 y esto devuelve lo mismo de siempre.
+ */
+export function webpDimensions(buffer) {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 30) return null;
+  if (buffer.toString('ascii', 0, 4) !== 'RIFF' || buffer.toString('ascii', 8, 12) !== 'WEBP') return null;
+  const chunk = buffer.toString('ascii', 12, 16);
+  let width = 0;
+  let height = 0;
+  if (chunk === 'VP8X') {
+    width = 1 + buffer.readUIntLE(24, 3);
+    height = 1 + buffer.readUIntLE(27, 3);
+  } else if (chunk === 'VP8L') {
+    if (buffer[20] !== 0x2f) return null;
+    const bits = buffer.readUInt32LE(21);
+    width = 1 + (bits & 0x3fff);
+    height = 1 + ((bits >> 14) & 0x3fff);
+  } else if (chunk === 'VP8 ') {
+    if (buffer[23] !== 0x9d || buffer[24] !== 0x01 || buffer[25] !== 0x2a) return null;
+    width = buffer.readUInt16LE(26) & 0x3fff;
+    height = buffer.readUInt16LE(28) & 0x3fff;
+  } else {
+    return null;
+  }
+  return width > 0 && height > 0 ? { width, height } : null;
+}
+
+function stickerDimensions(input) {
+  const width = Number(input?.width);
+  const height = Number(input?.height);
+  if (Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0) {
+    return { width: Math.round(width), height: Math.round(height) };
+  }
+  return webpDimensions(input?.sticker) || { width: 512, height: 512 };
+}
+
+/**
  * Sube el audio de la figurinha (con el streamingSidecar).
  */
 export async function uploadStickerAudio(socket, audio) {
@@ -143,9 +183,10 @@ export async function uploadStickerAudio(socket, audio) {
  */
 export async function sendSoundSticker(socket, jid, input) {
   if (!socket.user?.id) throw new Error('Socket aún no autenticado.');
+  const dimensions = stickerDimensions(input);
   const [visual, audioMessage] = await Promise.all([
     prepareWAMessageMedia(
-      { sticker: input.sticker, isAnimated: input.isAnimated !== false, width: 512, height: 512 },
+      { sticker: input.sticker, isAnimated: input.isAnimated !== false, width: dimensions.width, height: dimensions.height },
       uploadOptions(socket),
     ),
     (input.uploadedAudio ?? Promise.reject(new Error('sin upload previo'))).catch(() =>
@@ -162,6 +203,8 @@ export async function sendSoundSticker(socket, jid, input) {
   const content = message.message;
   if (!content?.stickerMessage || !message.key.id) throw new Error('Falló armar el mensaje.');
   content.stickerMessage.isAnimated = input.isAnimated !== false;
+  content.stickerMessage.width = dimensions.width;
+  content.stickerMessage.height = dimensions.height;
   content[SOUND_STICKER_BYTES] = buildSoundStickerWrapper(content.stickerMessage, audioMessage);
 
   installSoundStickerEncoder();
@@ -243,13 +286,14 @@ export async function sendSoundSticker150(socket, jid, input, deps = null) {
     || typeof socket?.waUploadToServer !== 'function') {
     return false;
   }
+  const dimensions = stickerDimensions(input);
   let payload;
   try {
     payload = await baileys.prepareAudioStickerMessage(
       {
         sticker: input.sticker,
         audio: input.audio,
-        stickerOptions: { isAnimated: input.isAnimated !== false },
+        stickerOptions: { isAnimated: input.isAnimated !== false, width: dimensions.width, height: dimensions.height },
         audioOptions: { seconds: Math.max(1, Math.ceil((input.durationMs || 1000) / 1000)) },
       },
       uploadOptions(socket),
@@ -272,6 +316,13 @@ export async function sendSoundSticker150(socket, jid, input, deps = null) {
   // La cita va dentro del sticker interno: sobre el wrapper
   // audioStickerMessage el proto la descarta (ver applyAudioStickerQuote).
   applyAudioStickerQuote(message, payload, input.quoted, socket.user?.id, jid);
+  // Ancho/alto reales (.safull no es cuadrado): si la libreria dejo
+  // 512x512 por defecto, se corrige en el sticker interno antes del relay.
+  const innerSticker = message.message?.audioStickerMessage?.message?.stickerMessage;
+  if (innerSticker) {
+    innerSticker.width = dimensions.width;
+    innerSticker.height = dimensions.height;
+  }
   await socket.relayMessage(jid, message.message, { messageId: message.key.id });
   return true;
 }

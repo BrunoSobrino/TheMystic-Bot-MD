@@ -4974,7 +4974,8 @@
    "texto8": "Session annulée.",
    "texto9": "Impossible d'ajouter le son, je vous envoie le sticker normal.",
    "texto10": "Audio enregistré. Envoyez maintenant la photo avec *.audiosticker* (vous avez 60 secondes). Pour annuler, tapez *.audiosticker cancelar*.",
-   "texto11": "Temps écoulé (60 s). Renvoyez l'audio avec *.audiosticker*."
+   "texto11": "Temps écoulé (60 s). Renvoyez l'audio avec *.audiosticker*.",
+   "texto12": "Répondez à une vidéo avec *.safull* pour la transformer en sticker animé avec son et avec les proportions complètes de la vidéo, sans recadrage carré (max 10 s). Vous pouvez aussi envoyer une photo avec la commande puis envoyer l'audio ou le message vocal, ou l'inverse : un audio avec la commande puis la photo. Avec *.sa*, le sticker sort en carré."
   },
   "mipilot_deletebot": {
    "texto1": "*[❗] Utilise cette commande directement sur le numéro du Bot principal*",
