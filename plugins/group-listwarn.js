@@ -1,22 +1,18 @@
 import { cleanRichLabel, sendAIRichCard, sendRichOrText } from '../src/libraries/rich-style.js';
+import { canonicalUserJid, resolveDisplayUsers } from '../src/libraries/lid.js';
 const handler = async (m, {conn, isOwner}) => {
   const datas = global
-  const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
+  const idioma = datas.db.data.users[canonicalUserJid(conn, m.sender)]?.language || global.defaultLenguaje
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.plugins.gc_listwarn
 
   const adv = Object.entries(global.db.data.users).filter((user) => user[1].warn);
-  const warns = global.db.data.users.warn;
-  const user = global.db.data.users;
   const imagewarn = './src/assets/images/menu/main/warn.png';
-  const caption = `${tradutor.texto1}\n 
-*╔═══════════════════·•*
-║ ${tradutor.texto2[0]} ${adv.length} ${tradutor.texto2[1]} ${adv ? '\n' + adv.map(([jid, user], i) => {
-i++
-return `
-║
-║ ${i}.- ${isOwner ? '@' + jid.split`@`[0].split(':')[0] : jid} *(${user.warn}/3)*\n║\n║ - - - - - - - - -`.trim()}).join('\n') : ''}
-*╚══════════════════·•*`;
+  // LID: la clave de DB puede ser el LID opaco; etiqueta legible y
+  // nunca el LID/JID crudo. Sin ser owner no se muestra el teléfono
+  // (username/nombre/genérico), como antes se ocultaba tras el JID.
+  const rows = await resolveDisplayUsers(conn, adv.map(([jid]) => jid), { generic: tradutor.texto3, allowPhone: !!isOwner });
+  const caption = `${tradutor.texto1}\n \n*╔═══════════════════·•*\n║ ${tradutor.texto2[0]} ${adv.length} ${tradutor.texto2[1]}${adv.length ? '\n' + adv.map(([, user], i) => `\n║\n║ ${i + 1}.- ${rows[i].label} *(${user.warn}/3)*\n║\n║ - - - - - - - - -`).join('\n') : ''}\n*╚══════════════════·•*`;
   // Fase 5 estilos: Android tabla AIRich (mismo dato que el texto);
   // Web/iOS (y lista vacía) el texto plano de siempre, con menciones.
   await sendRichOrText(conn, m, {
@@ -24,10 +20,10 @@ return `
       rich.setTitle(cleanRichLabel(tradutor.texto1));
       rich.addText(`${cleanRichLabel(tradutor.texto2[0])} ${adv.length} ${cleanRichLabel(tradutor.texto2[1])}`);
       rich.addTable([['#', '👤', '⚠️'],
-        ...adv.map(([jid, user], i) => [String(i + 1), isOwner ? '@' + jid.split('@')[0].split(':')[0] : jid, `${user.warn}/3`])]);
+        ...adv.map(([, user], i) => [String(i + 1), rows[i].label, `${user.warn}/3`])]);
     }) : false,
     text: caption,
-    mentions: await conn.parseMention(caption)
+    mentions: rows.map((r) => r.mentionJid).filter(Boolean)
   });
 };
 

@@ -2325,7 +2325,8 @@
     "*ADMINS:*",
     "*[ ⚠ ️] USE ESTE COMANDO SOMENTE QUANDO FOR UMA EMERGÊNCIA!!*",
     "*MENSAGEM:*"
-   ]
+   ],
+   "texto2": "Usuário sem nome"
   },
   "gc_config_time": {
    "texto1": [
@@ -2365,7 +2366,8 @@
     "*MEMBROS DO GRUPO:*",
     "*[ 👻 LISTA DE FANTASMAS 👻 ]*",
     "*NOTA: ISSO PODE NÃO SER 100% PRECISO, O BOT COMEÇA A CONTAGEM DE MENSAGENS A PARTIR DE QUANDO FOI ATIVADO NESTE NÚMERO*"
-   ]
+   ],
+   "texto3": "Usuário sem nome"
   },
   "gc_infogroup": {
    "texto1": [
@@ -2392,7 +2394,8 @@
     "—◉ ANTITRABA:",
     "—◉ MODOADMIN:",
     "SEM DESCRIÇÃO"
-   ]
+   ],
+   "texto2": "Usuário sem nome"
   },
   "gc_kick2": {
    "texto1": [
@@ -2426,14 +2429,16 @@
     "A CADA 10 SEGUNDOS UM USUÁRIO SERÁ REMOVIDO*"
    ],
    "texto8": "já foi removido ou saiu do grupo*",
-   "texto9": "*[❗] ERRO*"
+   "texto9": "*[❗] ERRO*",
+   "texto10": "Usuário sem nome"
   },
   "gc_listwarn": {
    "texto1": "⚠️ USUÁRIOS ADVERTIDOS",
    "texto2": [
     "*Total:",
     "Usuários*"
-   ]
+   ],
+   "texto3": "Usuário sem nome"
   },
   "gc_promote": {
    "texto1": [
@@ -2476,7 +2481,8 @@
     "*MENSAGEM:*",
     "*⺀C O N V O C A N D O - G R U P O⺀*\n\n❏",
     "❏ *MARCAÇÕES:*"
-   ]
+   ],
+   "texto2": "Usuário sem nome"
   },
   "gc_unwarn": {
    "texto1": "*[❗] MARQUE UMA PESSOA OU RESPONDA A UMA MENSAGEM DO GRUPO*\n\n*—◉ EXEMPLO:*",
