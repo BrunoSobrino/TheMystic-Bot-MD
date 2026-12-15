@@ -13,7 +13,12 @@
 // SEGURIDAD (refuerzo de Bruno 2026-12-14: que no haya forma de eludir
 // la ejecución por IA en fases siguientes). Cada comando queda marcado
 // desde ya en una de cuatro clases, por defecto denegar:
-//   - 'never':   NUNCA por IA. Todo owner/rowner/mods, plugins con
+//   - 'owner':   Fase 6 opcional: lista blanca owner pequeña
+//                (IA2_OWNER_SAFE, nombre+archivo exactos, solo
+//                informativos/reversibles) con confirmación
+//                reforzada del owner real (ia2-owner.js). En las
+//                vías allow/confirm/botones esta clase se rechaza.
+//   - 'never':   NUNCA por IA. Todo lo demás owner/rowner/mods, plugins con
 //                customPrefix (exec `=>`, `$` y cualquier otro) y la
 //                lista de nombres sensibles (sesión/sub-bots/panel...).
 //   - 'confirm': solo con confirmación del mismo usuario (Fase 5):
@@ -46,8 +51,23 @@ export const IA2_ABSOLUTE_DENY_NAMES = new Set([
   'unblock', 'autoadmin', 'setprefix', 'resetprefix', 'broadcast',
   'broadcastall', 'bc', 'bcgc', 'bcgc2', 'bcbot', 'comunicar',
   'comunicado', 'leavegc', 'out', 'join', 'nuevogrupo', 'setppbot',
-  'saveimage', 'sp', 'viewimage', 'vi', 'msg', 'botones', 'limit'
+  'saveimage', 'sp', 'viewimage', 'vi', 'msg'
 ]);
+
+// Fase 6: lista blanca owner segura (nombre -> archivo exacto).
+// Solo informativos o reversibles, con args cerrados en
+// ia2-owner.js y confirmación reforzada del owner real. Todo lo
+// demás owner (exec/sesión/claves/servidor, economía, ban,
+// broadcast, listas con teléfonos o enlaces) sigue never o
+// denegado absoluto. 'botones' y 'limit' salieron de los absolutos
+// solo para esta vía; en allow/confirm/botones se rechazan igual.
+export const IA2_OWNER_SAFE = {
+  actualizacion: 'owner-actualizacion.js',
+  actualizaciones: 'owner-actualizacion.js',
+  cajafuerte: 'menu-caja_fuerte.js',
+  botones: 'owner-botones.js',
+  limit: 'owner-limit.js'
+};
 export const IA2_ABSOLUTE_DENY_FILES = new Set([
   'owner-exec.js', 'owner-exec2.js'
 ]);
@@ -182,6 +202,11 @@ export function classifyIa2Command(entry) {
   if (IA2_ABSOLUTE_DENY_FILES.has(entry.file)) return 'never';
   if (names.some((n) => IA2_ABSOLUTE_DENY_NAMES.has(n))) return 'never';
   if (entry.customPrefix) return 'never';
+  // Fase 6: solo si TODOS los nombres del plugin están en la lista
+  // blanca y el archivo es el exacto; un alias extra lo deja never.
+  if (names.length && names.every((n) => IA2_OWNER_SAFE[n] === entry.file)) {
+    return 'owner';
+  }
   if (entry.rowner || entry.owner || entry.mods) return 'never';
   if ((entry.tags || []).includes('owner')) return 'never';
   if ((entry.tags || []).includes('jadibot')) return 'never';
@@ -376,7 +401,21 @@ const SYNONYMS = {
   kick: ['kick', 'group'],
   promote: ['promote', 'group'],
   demote: ['demote', 'group'],
-  warn: ['warn', 'group']
+  warn: ['warn', 'group'],
+  // Fase 6: owner seguro. Solo eligen relevancia entre comandos ya
+  // usables por quien pide (un normal ni ve estos en su catálogo).
+  botones: ['botones'],
+  limite: ['limit'],
+  limites: ['limit'],
+  actualizacion: ['actualizacion'],
+  actualizaciones: ['actualizaciones', 'actualizacion'],
+  cajafuerte: ['cajafuerte'],
+  enciende: ['botones', 'limit'],
+  encender: ['botones', 'limit'],
+  apaga: ['botones', 'limit'],
+  apagar: ['botones', 'limit'],
+  activa: ['botones', 'limit'],
+  desactiva: ['botones', 'limit']
 };
 
 const CORE_NAMES = [
@@ -461,6 +500,7 @@ export function selectIa2Catalog(entries, { query = '', ctx = {}, limit = 36 } =
 const CLASS_MARK = {
   allow: ' [ejecutable por IA]',
   confirm: ' [confirmación]',
+  owner: ' [owner reforzada]',
   manual: ' [solo manual]',
   never: ' [solo manual, nunca por IA]'
 };
