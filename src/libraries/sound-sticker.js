@@ -170,6 +170,57 @@ export async function sendSoundSticker(socket, jid, input) {
 }
 
 /**
+ * Contexto de cita para el sticker interno del payload 1.5.0.
+ *
+ * `generateWAMessageFromContent` pone el `contextInfo` de la cita sobre
+ * la clave superior del mensaje, que aquí es `audioStickerMessage`: un
+ * FutureProofMessage sin campo `contextInfo` en el proto, así que al
+ * serializar la cita se descarta y el sticker salía sin citar (el
+ * plugin ya pasaba `quoted: m`). El sitio válido es el
+ * `stickerMessage` interno, que ya lleva su `contextInfo` con
+ * `mediaDomainInfo`: ahí se fusiona la cita sin pisarlo. Si la
+ * librería instalada no dejó el contexto en el payload, se arma igual
+ * que lo arma Baileys (participante, stanzaId y mensaje citado sin su
+ * propio contextInfo; `remoteJid` solo si la cita es de otro chat).
+ * Sin cita válida no toca nada. Exportado para pruebas con stubs.
+ */
+export function applyAudioStickerQuote(message, payload, quoted, userJid, jid) {
+  const innerSticker = message?.message?.audioStickerMessage?.message?.stickerMessage;
+  if (!innerSticker || !quoted?.key?.id) return false;
+  if (innerSticker.contextInfo?.stanzaId) return true; // ya viene citado
+  let quoteContext = payload?.audioStickerMessage?.contextInfo;
+  if (!quoteContext?.stanzaId) {
+    const quotedMessage = quoted.message || {};
+    const msgType = Object.keys(quotedMessage).find(
+      (k) => (k === 'conversation' || k.includes('Message')) && k !== 'senderKeyDistributionMessage',
+    );
+    if (!msgType) return false;
+    const quotedContent = quotedMessage[msgType];
+    const cleanContent = quotedContent && typeof quotedContent === 'object'
+      ? { ...quotedContent }
+      : quotedContent;
+    if (cleanContent && typeof cleanContent === 'object') delete cleanContent.contextInfo;
+    const participant = quoted.key.fromMe
+      ? userJid
+      : quoted.participant || quoted.key.participant || quoted.key.remoteJid;
+    if (!participant) return false;
+    quoteContext = {
+      participant: String(participant).replace(/:\d+(?=@)/, ''),
+      stanzaId: quoted.key.id,
+      quotedMessage: { [msgType]: cleanContent },
+    };
+    const quotedChat = quoted.key.remoteJid;
+    const normalize = (value) => String(value || '').split(':')[0].split('@')[0];
+    const sameChat = [quotedChat, quoted.key.remoteJidAlt].some(
+      (chat) => chat && normalize(chat) === normalize(jid) && String(chat).split('@')[1] === String(jid || '').split('@')[1],
+    );
+    if (quotedChat && !sameChat) quoteContext.remoteJid = quotedChat;
+  }
+  innerSticker.contextInfo = { ...(innerSticker.contextInfo || {}), ...quoteContext };
+  return true;
+}
+
+/**
  * Envío con el payload completo nuevo (Elaina 1.5.0 fase 2,
  * Baileys2027 PR #20): prepareAudioStickerMessage arma wrapper,
  * emoji, mediaDomainInfo E2EE y messageSecret, y reutiliza media ya
@@ -218,6 +269,9 @@ export async function sendSoundSticker150(socket, jid, input, deps = null) {
     // todavía no salió nada, el llamador puede usar el camino viejo.
     return false;
   }
+  // La cita va dentro del sticker interno: sobre el wrapper
+  // audioStickerMessage el proto la descarta (ver applyAudioStickerQuote).
+  applyAudioStickerQuote(message, payload, input.quoted, socket.user?.id, jid);
   await socket.relayMessage(jid, message.message, { messageId: message.key.id });
   return true;
 }
