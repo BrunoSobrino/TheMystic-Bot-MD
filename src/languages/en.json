@@ -2587,7 +2587,18 @@
       "texto46": "Sure, downloading *{busqueda}* as {formato} now...",
       "texto47": "audio",
       "texto48": "video",
-      "texto49": "I could not quite understand what you want. I understood you are looking for something like *{pedido}*; tap an option and I will do it:"
+      "texto49": "I could not quite understand what you want. I understood you are looking for something like *{pedido}*; tap an option and I will do it:",
+      "texto50": "Sure, making the sticker from that message for you...",
+      "texto51": "Sure, making the sticker with audio from that message for you...",
+      "texto52": "Sure, making the full sticker with audio, no crop, from that message for you...",
+      "texto53": "Sure, extracting the audio from that message for you...",
+      "texto54": "Sure, turning that into a voice note for you...",
+      "texto55": "Sure, converting that sticker into an image for you...",
+      "texto56": "Sure, converting that sticker into a video for you...",
+      "texto57": "Sure, turning that into a gif with audio for you...",
+      "texto58": "Sure, changing the wm of that sticker for you...",
+      "texto59": "Sure, I can do that, but I need you to quote the message (video, image, sticker or audio) in the same request. For example:\n• *.ia2 turn that into a sticker*\n• *.ia2 turn that into a sticker with audio*\n• *.ia2 extract the audio from that*",
+      "texto60": "That quoted message does not work for that. Quote a valid message and ask me again, for example:\n• *.ia2 turn that into a sticker* (quoting a video or an image)\n• *.ia2 turn that into a sticker with audio* (quoting a video)\n• *.ia2 extract the audio from that* (quoting a video)"
   },
   "herramientas_clima": {
    "texto1": "*[❗] Enter the name of your country or city*",

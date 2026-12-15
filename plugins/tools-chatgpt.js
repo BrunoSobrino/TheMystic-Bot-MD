@@ -1,5 +1,6 @@
 import fs from 'fs';
-import { askDola } from '../src/libraries/dola.js';
+import { askDola, isDolaServiceErrorText } from '../src/libraries/dola.js';
+import { detectIa2QuotedRequest, extractIa2QuotedMedia } from '../src/libraries/ia2-quoted.js';
 import {
     assertIaDocsConfigured,
     buildDocumentNoticePrompt,
@@ -103,6 +104,23 @@ function ia2DownloadText(tradutor, busqueda, formato) {
 function ia2DownloadQuestion(tradutor, busqueda) {
     return (tradutor.texto28 || 'Claro, te descargo *{busqueda}*. ¿Lo quieres en audio o en video?')
         .replace('{busqueda}', busqueda || '');
+}
+// Anuncio en primera persona del pedido sobre el citado, en el
+// idioma del usuario (texto50-58): "Claro, te hago el sticker con
+// audio de ese mensaje...". Sin comando crudo ni texto de Dola.
+function ia2QuotedDoingText(tradutor, kind) {
+    const byKind = {
+        'sticker': tradutor.texto50 || 'Claro, te hago el sticker de ese mensaje...',
+        'sticker-audio': tradutor.texto51 || 'Claro, te hago el sticker con audio de ese mensaje...',
+        'sticker-audio-full': tradutor.texto52 || 'Claro, te hago el sticker con audio completo, sin recorte, de ese mensaje...',
+        'audio': tradutor.texto53 || 'Claro, te extraigo el audio de ese mensaje...',
+        'voice': tradutor.texto54 || 'Claro, te lo paso a nota de voz...',
+        'image': tradutor.texto55 || 'Claro, te convierto ese sticker en imagen...',
+        'video': tradutor.texto56 || 'Claro, te convierto ese sticker en video...',
+        'gif': tradutor.texto57 || 'Claro, te lo paso a gif con audio...',
+        'wm': tradutor.texto58 || 'Claro, te cambio el wm de ese sticker...'
+    };
+    return byKind[kind] || ia2DoingText(tradutor, '');
 }
 
 // Sugerencias cuando la IA no entendió o su intención no validó:
@@ -523,6 +541,15 @@ let handler = async (m, { conn, args, usedPrefix, command, text, isROwner, isOwn
                     try {
                         const res = await askDola(prompt, opts);
                         const result = res?.text?.trim();
+                        // Error de servicio guest/límite de Dola
+                        // como texto (a veces en otro idioma): no es
+                        // respuesta y jamás se reenvía crudo; cuenta
+                        // como fallo y se reintenta con conversación
+                        // nueva, igual que un error de red.
+                        if (result && isDolaServiceErrorText(result)) {
+                            lastError = new Error('Dola: respuesta de servicio (guest/limite)');
+                            continue;
+                        }
                         if (result) return result;
                         lastError = new Error('Dola: respuesta vacía');
                     } catch (err) { lastError = err; }
@@ -632,6 +659,53 @@ let handler = async (m, { conn, args, usedPrefix, command, text, isROwner, isOwn
                     totalUsable
                 });
             } catch {}
+            // Pedido natural sobre el mensaje citado ("convierte eso
+            // en sticker con audio" citando un video, "extrae el
+            // audio de eso"...): se resuelve SIN Dola, igual que la
+            // descarga natural de abajo, porque a Dola nunca se le
+            // decía que había un citado y su error guest en otro
+            // idioma se reenviaba tal cual. El detector
+            // (ia2-quoted.js) solo mapea a comandos cerrados de la
+            // lista blanca con args vacíos; executeIa2Command
+            // revalida clase allow/permisos de quien pide y reinyecta
+            // por el handler completo conservando el citado real
+            // saneado (sin menciones: una mención/JID en el texto no
+            // secuestra el objetivo). Sin citado o con citado que no
+            // sirve, se pide citar en el idioma del usuario. Va antes
+            // de la descarga natural: "descarga el audio de eso"
+            // citando un video es .tomp3 del citado, no YouTube.
+            const quotedMedia = extractIa2QuotedMedia(m);
+            const quotedRequest = detectIa2QuotedRequest(text, quotedMedia, catalogEntries);
+            if (quotedRequest) {
+                const audit = makeIa2Audit(conn, m);
+                if (quotedRequest.error) {
+                    audit({ event: 'rejected', command: null, reason: quotedRequest.error, argsLength: 0 });
+                    await m.reply(quotedRequest.error === 'wrong-type'
+                        ? (tradutor.texto60 || 'Ese mensaje citado no sirve para eso. Cita un mensaje válido y pídemelo otra vez.')
+                        : (tradutor.texto59 || 'Claro, te lo hago, pero necesito que cites el mensaje (video, imagen, sticker o audio) en el mismo pedido.'));
+                    return;
+                }
+                const outcome = await executeIa2Command({
+                    conn, m,
+                    intent: { command: quotedRequest.command, args: '' },
+                    entries: catalogEntries,
+                    ctx: catalogCtx || {},
+                    userText: text,
+                    audit,
+                    beforeEmit: async () => {
+                        await m.reply(ia2QuotedDoingText(tradutor, quotedRequest.kind));
+                    }
+                });
+                if (!outcome.ok) {
+                    if (outcome.reason === 'cooldown' || outcome.reason === 'hourly-limit') {
+                        await m.reply((tradutor.texto21 || '⏳ Espera {segundos} s antes de pedirme ejecutar otro comando.')
+                            .replace('{segundos}', String(outcome.waitSeconds || 20)));
+                    } else {
+                        await m.reply(tradutor.texto20 || '⚠️ No ejecuté eso: ese comando no está en mi lista ejecutable o no se puede pedir por la IA. Escríbelo a mano si lo necesitas, o revisa *.menu*.');
+                    }
+                }
+                return;
+            }
             // Descarga natural de YouTube ("descargarme X en yt"):
             // se resuelve sin Dola (botones Audio/Video o directo si
             // dijeron formato), validando igual clase allow/permisos
@@ -673,10 +747,24 @@ let handler = async (m, { conn, args, usedPrefix, command, text, isROwner, isOwn
                 rules: tradutor.texto16,
                 catalog,
                 execution: tradutor.texto18,
-                userText: text
+                userText: text,
+                // Solo el tipo del citado real (video/imagen/...),
+                // nunca su contenido ni quién lo mandó: sin esto,
+                // "eso" no tiene referente para Dola.
+                quotedKind: quotedMedia?.kind
             }));
             let intent = parseIa2Intent(result);
             const audit = makeIa2Audit(conn, m);
+            // Ningún texto que salga de Dola (respuesta, pregunta,
+            // anuncio u opciones) puede ser su error de servicio
+            // guest/límite en otro idioma: se sustituye por el error
+            // corto en el idioma del usuario y no se ejecuta nada.
+            const intentText = intent.reply || intent.question || intent.text || '';
+            if (isDolaServiceErrorText(result) || isDolaServiceErrorText(intentText)) {
+                audit({ event: 'rejected', command: intent.command || null, reason: 'dola-service-error', argsLength: 0 });
+                await m.reply(tradutor.texto45 || '⚠️ La IA no respondió ahorita. Inténtalo otra vez en un momento, o escribe el comando a mano.');
+                return;
+            }
             // Fase 3: descarga ambigua sin formato (audio o video) no
             // se adivina: botones Audio/Video con los mismos args,
             // aunque la IA propusiera ejecutar play/ytmp* directo o

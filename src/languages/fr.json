@@ -2591,7 +2591,18 @@
       "texto46": "Bien sûr, je te télécharge *{busqueda}* en {formato}...",
       "texto47": "audio",
       "texto48": "vidéo",
-      "texto49": "Je n'ai pas bien compris ce que tu veux. J'ai compris que tu cherches quelque chose comme *{pedido}* ; touche une option et je le fais :"
+      "texto49": "Je n'ai pas bien compris ce que tu veux. J'ai compris que tu cherches quelque chose comme *{pedido}* ; touche une option et je le fais :",
+      "texto50": "Bien sûr, je te fais le sticker de ce message...",
+      "texto51": "Bien sûr, je te fais le sticker avec audio de ce message...",
+      "texto52": "Bien sûr, je te fais le sticker avec audio complet, sans recadrage, de ce message...",
+      "texto53": "Bien sûr, je t'extrais l'audio de ce message...",
+      "texto54": "Bien sûr, je te passe ça en note vocale...",
+      "texto55": "Bien sûr, je te convertis ce sticker en image...",
+      "texto56": "Bien sûr, je te convertis ce sticker en vidéo...",
+      "texto57": "Bien sûr, je te passe ça en gif avec audio...",
+      "texto58": "Bien sûr, je te change le wm de ce sticker...",
+      "texto59": "Bien sûr, je te le fais, mais il faut citer le message (vidéo, image, sticker ou audio) dans la même demande. Par exemple :\n• *.ia2 convertis ça en sticker*\n• *.ia2 convertis ça en sticker avec audio*\n• *.ia2 extrais l'audio de ça*",
+      "texto60": "Ce message cité ne convient pas pour ça. Cite un message valide et redemande-moi, par exemple :\n• *.ia2 convertis ça en sticker* (en citant une vidéo ou une image)\n• *.ia2 convertis ça en sticker avec audio* (en citant une vidéo)\n• *.ia2 extrais l'audio de ça* (en citant une vidéo)"
   },
   "herramientas_clima": {
    "texto1": "*[❗𝐈𝐍𝐅𝐎❗] É𝙲𝚁𝙸𝚂 𝙻𝙴 𝙽𝙾𝙼 𝙳𝙴 𝚃𝙾𝙽 𝙿𝙰𝚈𝚂 𝙾𝚄 𝙳𝙴 𝚃𝙰 𝚅𝙸𝙻𝙻𝙴*",
