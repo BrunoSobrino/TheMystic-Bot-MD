@@ -52,6 +52,40 @@ export function resetDolaConversation() {
   session.conversation = null;
 }
 
+// Respuesta de SERVICIO de Dola disfrazada de texto normal: límite
+// de invitado/guest, pide login o "inténtalo luego", a veces en
+// indonesio u otro idioma que no es el del usuario (caso real
+// 2026-12-14: ".ia2 convierte eso en sticker con audio" citando un
+// video respondió eso tal cual). Eso jamás se reenvía al usuario:
+// quien llama lo trata como fallo, reintenta con conversación nueva
+// y, si sigue, responde el error corto en el idioma del usuario.
+// Solo caza textos cortos de servicio (guest/tamu/login/límite y
+// frases de error del backend); una respuesta normal larga que
+// mencione un límite o un login no se filtra.
+export function isDolaServiceErrorText(rawText) {
+  const text = String(rawText || '').trim();
+  if (!text || text.length > 400) return false;
+  const t = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  // Identidad filtrada del backend ("saya Dola", "I am Dola"...).
+  if (/\b(saya|aku|i am|i'm|soy|je suis|eu sou)\s+dola\b/.test(t)) return true;
+  // Frases de servicio pegadas, no palabras sueltas: una respuesta
+  // normal que mencione un límite y un login no se filtra.
+  const guestLimit = /\b(guest|tamu|pengguna tamu|mode tamu|invitado|convidado)\b[^.]{0,40}\b(limit|batas|limite|habis|tercapai|reached|alcanz)/.test(t) ||
+    /\b(limit|batas|limite)\b[^.]{0,40}\b(guest|tamu|invitado|convidado)\b/.test(t);
+  const reachedLimit = /\b(reached|alcanzaste|alcanzado|tercapai|habis|exceeded|superaste)\b[^.]{0,40}\b(limit|batas|limite|quota|kuota)\b/.test(t) ||
+    /\b(limit|batas|limite)\b[^.]{0,40}\b(reached|tercapai|habis|exceeded)\b/.test(t);
+  const loginToContinue = /\b(silakan|please|por favor|veuillez)\s+(login|log in|sign in|masuk|daftar|inicia sesion|iniciar sesion|se connecter)\b/.test(t) ||
+    /\b(login|log in|sign in|masuk|daftar|inicia sesion|iniciar sesion)\b[^.]{0,30}\b(to continue|para continuar|untuk melanjutkan|melanjutkan|pour continuer|para seguir)\b/.test(t);
+  if (guestLimit || reachedLimit || loginToContinue) return true;
+  if (/^(too many requests|rate limit(ed)?|service unavailable|layanan tidak tersedia)\b/.test(t)) return true;
+  // Frases de error del backend en indonesio (idioma del servicio,
+  // no del usuario) y equivalentes cortos en inglés.
+  if (/\b(batas penggunaan|telah mencapai batas|silakan (login|masuk|daftar|coba lagi)|layanan (sedang )?tidak tersedia|terjadi kesalahan|maaf,? (saya|aku) tidak (bisa|dapat))\b/.test(t)) return true;
+  if (/^(sorry|maaf|lo siento|desculpe|desole)[,.!]?\s/.test(t) &&
+      /\b(service (is )?unavailable|something went wrong|unable to process|cannot process|tidak tersedia|tidak dapat memproses)\b/.test(t)) return true;
+  return false;
+}
+
 function isDeviceValid(dev) {
   return Boolean(
     dev &&
@@ -482,7 +516,17 @@ export async function askDola(prompt, opts = {}) {
   let retried = false;
   while (true) {
     try {
-      return await sendOnce(question, opts);
+      const res = await sendOnce(question, opts);
+      // Error de servicio guest/límite como texto: no es respuesta.
+      // Se corta la conversación (quedó en estado de límite) y se
+      // lanza como fallo para que quien llama reintente con una
+      // nueva o responda en el idioma del usuario; jamás se
+      // devuelve crudo para reenviarlo tal cual.
+      if (isDolaServiceErrorText(res?.text)) {
+        resetDolaConversation();
+        throw makeErr('Dola: respuesta de servicio (guest/limite)');
+      }
+      return res;
     } catch (err) {
       if (!retried && opts.autoReset !== false && !err.partial && LIMIT_CODES.has(Number(err.code))) {
         await ensureDevice({ force: true });

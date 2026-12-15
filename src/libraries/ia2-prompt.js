@@ -47,9 +47,22 @@ export const IA2_EXECUTION_FALLBACK = [
   'Si solo preguntan qué comandos hay, cómo se usa algo o piden una explicación o recomendación, responde en texto normal sin bloque. Nunca propongas ejecutar comandos marcados [solo manual] o [nunca por IA], ni .ia/.ia2, ni reiniciar, actualizar, conectar sub-bots, panel, tokens u otros comandos owner fuera de [owner reforzada]: explica que eso se escribe a mano o no está en tu lista. No digas que ya ejecutaste algo: el bot confirma la ejecución.'
 ].join('\n');
 
+// Nota interna de mensaje citado: Dola no ve el citado, así que sin
+// esto "convierte eso..." no tiene referente y la IA improvisa o
+// devuelve su error de servicio. Solo va el TIPO del citado (video,
+// imagen, sticker, audio...), nunca su contenido ni quién lo mandó.
+// Los pedidos cerrados sobre el citado (sticker, sticker con audio,
+// extraer audio...) ya se resuelven sin Dola en ia2-quoted.js; esta
+// nota cubre el resto de pedidos que mencionan el citado.
+export function ia2QuotedPromptNote(quotedKind) {
+  const kind = String(quotedKind || '').trim().toLowerCase();
+  if (!kind || kind === 'other-chat') return '';
+  return `Contexto: el usuario cita un mensaje de tipo ${kind} en este chat y su petición puede referirse a ese mensaje citado ("eso", "este video"...). Tú no puedes ver ni oír el citado: no inventes su contenido. Si pide convertirlo (sticker, sticker con audio, audio, imagen, video, gif) y hay un comando [ejecutable por IA] de la lista para eso, propón ese comando sin args: el bot conserva el mensaje citado al ejecutarlo. Si te pide describir o transcribir el citado, di en su idioma que no puedes verlo y sugiere el comando de la lista que sirva, si lo hay.`;
+}
+
 // Arma la petición completa a Dola: persona + reglas + catálogo +
 // petición.
-export function buildIa2Prompt({ persona, rules, catalog, execution, userText } = {}) {
+export function buildIa2Prompt({ persona, rules, catalog, execution, userText, quotedKind } = {}) {
   const parts = [
     String(persona || '').trim(),
     String(rules || '').trim() || IA2_RULES_FALLBACK,
@@ -57,6 +70,7 @@ export function buildIa2Prompt({ persona, rules, catalog, execution, userText } 
     // Las reglas de ejecución solo van si hay catálogo: sin lista no
     // hay nada ejecutable que proponer.
     catalog ? (String(execution || '').trim() || IA2_EXECUTION_FALLBACK) : '',
+    ia2QuotedPromptNote(quotedKind),
     `Petición del usuario:\n${String(userText || '').trim()}`
   ].filter(Boolean);
   return parts.join('\n\n');

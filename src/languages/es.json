@@ -2591,7 +2591,18 @@
       "texto46": "Claro, ahora te descargo *{busqueda}* en {formato}...",
       "texto47": "audio",
       "texto48": "video",
-      "texto49": "No pude entender bien qué quieres. Entendí que buscas algo como *{pedido}*; toca una opción y lo hago:"
+      "texto49": "No pude entender bien qué quieres. Entendí que buscas algo como *{pedido}*; toca una opción y lo hago:",
+      "texto50": "Claro, te hago el sticker de ese mensaje...",
+      "texto51": "Claro, te hago el sticker con audio de ese mensaje...",
+      "texto52": "Claro, te hago el sticker con audio completo, sin recorte, de ese mensaje...",
+      "texto53": "Claro, te extraigo el audio de ese mensaje...",
+      "texto54": "Claro, te lo paso a nota de voz...",
+      "texto55": "Claro, te convierto ese sticker en imagen...",
+      "texto56": "Claro, te convierto ese sticker en video...",
+      "texto57": "Claro, te lo paso a gif con audio...",
+      "texto58": "Claro, te cambio el wm de ese sticker...",
+      "texto59": "Claro, te lo hago, pero necesito que cites el mensaje (video, imagen, sticker o audio) en el mismo pedido. Por ejemplo:\n• *.ia2 convierte eso en sticker*\n• *.ia2 convierte eso en sticker con audio*\n• *.ia2 extrae el audio de eso*",
+      "texto60": "Ese mensaje citado no sirve para eso. Cita un mensaje válido y pídemelo otra vez, por ejemplo:\n• *.ia2 convierte eso en sticker* (citando un video o una imagen)\n• *.ia2 convierte eso en sticker con audio* (citando un video)\n• *.ia2 extrae el audio de eso* (citando un video)"
   },
   "herramientas_clima": {
    "texto1": "*[❗𝐈𝐍𝐅𝐎❗] 𝙴𝚂𝙲𝚁𝙸𝙱𝙰 𝙴𝙻 𝙽𝙾𝙼𝙱𝚁𝙴 𝙳𝙴 𝚂𝚄 𝙿𝙰𝙸𝚂 𝙾 𝙲𝙸𝚄𝙳𝙰𝙳*",

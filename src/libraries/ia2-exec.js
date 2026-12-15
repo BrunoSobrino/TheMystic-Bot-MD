@@ -237,8 +237,8 @@ const normalize = (s) => String(s || '').toLowerCase()
 // pedidos de explicación nunca ejecutan, aunque Dola proponga un
 // bloque (su memoria es compartida y puede alucinar la intención).
 const INFO_ASK_RE = /\b(que comandos|cuales comandos|como se usa|como uso|como funciona|para que sirve|que es|explica|explicame|recomienda|recomiendame|what commands|how do i use|how does|explain|recommend|quais comandos|como uso|comment utiliser|explique)\b/;
-const ACTION_RE = /\b(descarga|descargame|descargarme|descargar|descargalo|descargarlo|baja|bajame|bajarme|bajar|bajalo|bajarlo|pon|ponme|poner|busca|buscame|buscar|quiero|quisiera|dame|dime|muestra|muestrame|haz|hazme|hacer|crea|creame|manda|mandame|envia|enviame|juega|jugar|reclama|reclamar|cobra|cobrar|abre|abrir|download|get me|give me|show me|play|search|find|make|send me|baixar|baixa|coloca|procura|quero|telecharger|cherche|mets|donne)\b/;
-const ACTION_NOUN_RE = /\b(balance|saldo|nivel|perfil|profile|menu|clima|daily|diario|misiones|sticker|musica|cancion|video|audio|letra|chiste|meme|frase|hora|fecha|inventa|inventario)\b/;
+const ACTION_RE = /\b(descarga|descargame|descargarme|descargar|descargalo|descargarlo|baja|bajame|bajarme|bajar|bajalo|bajarlo|pon|ponme|poner|busca|buscame|buscar|quiero|quisiera|dame|dime|muestra|muestrame|haz|hazme|hazlo|hacer|crea|creame|manda|mandame|envia|enviame|juega|jugar|reclama|reclamar|cobra|cobrar|abre|abrir|convierte|convertir|convierteme|conviertelo|pasalo|pasala|saca|sacame|extrae|extraeme|extraer|roba|robame|download|get me|give me|show me|play|search|find|make|convert|extract|send me|baixar|baixa|coloca|procura|quero|converte|transforma|telecharger|cherche|mets|donne|convertis|transforme)\b/;
+const ACTION_NOUN_RE = /\b(balance|saldo|nivel|perfil|profile|menu|clima|daily|diario|misiones|sticker|musica|cancion|video|audio|mp3|gif|letra|chiste|meme|frase|hora|fecha|inventa|inventario)\b/;
 
 export function userAsksIa2Action(userText, command) {
   const text = normalize(userText);
