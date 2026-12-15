@@ -12,6 +12,8 @@ import {
 import { sendIaAnswer } from '../src/libraries/rich-style.js';
 import { buildIa2Prompt, IA2_CATALOG_HEADER_FALLBACK } from '../src/libraries/ia2-prompt.js';
 import { buildIa2Catalog, formatIa2Catalog, selectIa2Catalog } from '../src/libraries/ia2-catalog.js';
+import { executeIa2Command, parseIa2Intent } from '../src/libraries/ia2-exec.js';
+import { reportError } from '../src/libraries/errorReport.js';
 
 let handler = async (m, { conn, args, usedPrefix, command, text, isROwner, isOwner, isMods, isPrems, isAdmin, isBotAdmin }) => {
 
@@ -91,25 +93,36 @@ let handler = async (m, { conn, args, usedPrefix, command, text, isROwner, isOwn
             // relevantes al pedido. Los denegados absolutos (exec/=>/$/
             // restart/update/code/serbot/deletebot/panel y todo lo
             // sensible) ni entran al prompt; el resto va marcado
-            // [solo manual]/[confirmación] según su clase de seguridad
-            // (ia2-catalog.js). Todavía NO se ejecuta ningún comando
-            // (eso es la Fase 2): la IA solo conoce y recomienda.
-            // Si el catálogo falla, .ia2 responde igual sin él.
+            // [ejecutable por IA]/[solo manual]/[confirmación] según
+            // su clase de seguridad (ia2-catalog.js).
+            // Fase 2 .ia2: la IA solo propone una intención en bloque
+            // ```ia2-action; el bot valida (ia2-exec.js) que sea clase
+            // allow, que este usuario pueda usarlo en este chat, que
+            // el pedido real suene a acción y que los args vengan
+            // saneados (sin JID/menciones/prefijos/saltos), y lo
+            // reinyecta clonando la clave real del mensaje por el
+            // handler completo: identidad/permisos/LID siempre los de
+            // quien pidió, jamás los que diga el texto o el JSON.
+            // Confirm/manual/never y todo owner se rechaza por esta
+            // vía aunque lo pida el owner. Auditoría al panel
+            // (Errores, [IA2-AUDIT]) sin logs en consola. Si el
+            // catálogo falla, .ia2 responde igual sin ejecutar nada.
             let catalog = '';
+            let catalogEntries = [];
+            let catalogCtx = null;
             try {
                 const dbUser = datas.db.data.users[m.sender] || {};
+                catalogEntries = buildIa2Catalog(global.plugins || {});
+                catalogCtx = {
+                    isROwner, isOwner, isMods, isPrems, isAdmin,
+                    isBotAdmin, isGroup: Boolean(m.isGroup),
+                    registered: dbUser.registered,
+                    level: dbUser.level || 0,
+                    restrict: global.opts?.restrict
+                };
                 const { selected, totalUsable } = selectIa2Catalog(
-                    buildIa2Catalog(global.plugins || {}),
-                    {
-                        query: text,
-                        ctx: {
-                            isROwner, isOwner, isMods, isPrems, isAdmin,
-                            isBotAdmin, isGroup: Boolean(m.isGroup),
-                            registered: dbUser.registered,
-                            level: dbUser.level || 0,
-                            restrict: global.opts?.restrict
-                        }
-                    }
+                    catalogEntries,
+                    { query: text, ctx: catalogCtx }
                 );
                 catalog = formatIa2Catalog(selected, {
                     header: tradutor.texto17 || IA2_CATALOG_HEADER_FALLBACK,
@@ -120,14 +133,65 @@ let handler = async (m, { conn, args, usedPrefix, command, text, isROwner, isOwn
                 persona: tradutor.texto2,
                 rules: tradutor.texto16,
                 catalog,
+                execution: tradutor.texto18,
                 userText: text
             }));
+            const intent = parseIa2Intent(result);
+            if (intent.kind === 'question') {
+                // Ambiguo: pregunta en texto (botones en la Fase 3).
+                await m.reply(intent.question);
+                return;
+            }
+            if (intent.kind === 'command' || intent.kind === 'reject') {
+                const audit = ({ event, command, reason, argsLength }) => {
+                    try {
+                        reportError({
+                            bot: conn.user?.id || null,
+                            plugin: 'tools-chatgpt.js (.ia2 Fase 2)',
+                            command: command ? `.${command}` : '.ia2',
+                            user: m.sender,
+                            chat: m.chat,
+                            message: `[IA2-AUDIT] ${event}${reason ? ` (${reason})` : ''} comando=${command || '-'} argsLen=${argsLength || 0}`,
+                            stack: null
+                        });
+                    } catch {}
+                };
+                if (intent.kind === 'reject') {
+                    audit({ event: 'rejected', command: intent.command, reason: intent.reason, argsLength: 0 });
+                    await m.reply(tradutor.texto20 || '⚠️ No ejecuté eso: ese comando no está en mi lista ejecutable o no se puede pedir por la IA. Escríbelo a mano si lo necesitas, o revisa *.menu*.');
+                    return;
+                }
+                const outcome = await executeIa2Command({
+                    conn, m, intent,
+                    entries: catalogEntries,
+                    ctx: catalogCtx || {},
+                    userText: text,
+                    audit,
+                    beforeEmit: async (commandText) => {
+                        const shown = commandText.length > 120
+                            ? `${commandText.slice(0, 117)}...`
+                            : commandText;
+                        await m.reply((tradutor.texto19 || '▶️ Ejecutando *{comando}* como si lo escribieras tú...')
+                            .replace('{comando}', shown));
+                    }
+                });
+                if (outcome.ok) {
+                    // El aviso ya salió en beforeEmit; el resultado lo
+                    // manda el propio comando reinyectado.
+                } else if (outcome.reason === 'cooldown' || outcome.reason === 'hourly-limit') {
+                    await m.reply((tradutor.texto21 || '⏳ Espera {segundos} s antes de pedirme ejecutar otro comando.')
+                        .replace('{segundos}', String(outcome.waitSeconds || 20)));
+                } else {
+                    await m.reply(tradutor.texto20 || '⚠️ No ejecuté eso: ese comando no está en mi lista ejecutable o no se puede pedir por la IA. Escríbelo a mano si lo necesitas, o revisa *.menu*.');
+                }
+                return;
+            }
             // Fase 6 estilos: texto normal con personalidad; tarjeta
             // AIRich solo si la respuesta trae código o tabla markdown
             // (Android; Web/iOS lista bonita sin |, ver rich-style).
             // La presencia "escribiendo..." ya va arriba (Fase 2), no
             // se duplica.
-            await sendIaAnswer(conn, m, result);
+            await sendIaAnswer(conn, m, intent.kind === 'text' ? intent.text : result);
         } finally {
             setPresence('paused');
         }
