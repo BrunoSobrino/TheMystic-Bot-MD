@@ -42,6 +42,7 @@ import { makeWASocket } from './simple.js';
 import { fetchLatestWaVersion } from './wa-version.js';
 import store from './store.js';
 import { reportError } from './errorReport.js';
+import { editRestartNotice } from './restart-notice.js';
 import { ensureSubBotPanelPassword } from './subbotPanelAuth.js';
 import { elaina150ViewOnceOptions, elaina150ShouldFlipToAndroid } from './elaina150.js';
 
@@ -1088,6 +1089,11 @@ export async function connectSubBot({ number, useCode = false, token = null, web
         }
         global.conns.push(conn);
         finishPending();
+        // Si el .restart se pidió desde este sub-bot, el aviso lo
+        // mandó él y solo él puede editarlo al volver (el principal
+        // lo deja pasar). requireBotMatch: un sub-bot nunca consume
+        // el aviso del principal ni uno viejo sin identidad.
+        editRestartNotice(conn, { requireBotMatch: true }).catch(() => {});
         await emit({ type: 'connected', viaToken: !!currentToken, webOnly: handle.webOnly });
         // Conectado (activado): ya NO se avisa por WhatsApp al dueño
         // (antes: '✅ Conectado', solo WhatsApp, sin registro en
