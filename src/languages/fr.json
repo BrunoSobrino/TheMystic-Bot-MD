@@ -2969,7 +2969,7 @@
    "texto1": "*𝚃𝚄 𝙴𝚂 𝙷𝙾𝚁𝙽𝚈 🥵🔥*"
   },
   "maker_logos": {
-   "texto1": "*[❗𝐈𝐍𝐅𝐎❗] 𝙲𝙾𝙼𝙼𝙴𝙽𝚃 𝚄𝚃𝙸𝙻𝙸𝚂𝙴𝚁 𝙲𝙴𝚃𝚃𝙴 𝙲𝙾𝙼𝙼𝙰𝙽𝙳𝙴 ?*\n—◉ _#logo (effet) (texte)_\n*𝙴𝚇𝙴𝙼𝙿𝙻𝙴 :*\n—◉ _#logo 3d-deep-sea-metal Mystic_\n\n*[❗] 𝚀𝚄𝙰𝙽𝙳 𝙾𝙽 𝚃𝙴 𝙳𝙸𝚃 𝚀𝚄'𝙸𝙻 𝙼𝙰𝙽𝚀𝚄𝙴 𝚄𝙽 𝚃𝙴𝚇𝚃𝙴, 𝙻'𝚄𝚃𝙸𝙻𝙸𝚂𝙰𝚃𝙸𝙾𝙽 𝚂𝙴𝚁𝙰𝙸𝚃 :*\n—◉ _#logo (effet) (texte1|texte2)_\n*𝙴𝚇𝙴𝙼𝙿𝙻𝙴 :*\n—◉ _#logo Wolf-Logo-Galaxy Mystic|Bot_\n\n*<𝑳𝑰𝑺𝑻𝑬 𝑫𝑬𝑺 𝑬𝑭𝑭𝑬𝑻𝑺/>*\n\n° ඬ⃟📝 #logo ",
+   "texto1": "*[❗] Comment utiliser cette commande ?*\n• #logo (effet) (texte)\n• #logo space Shadow\n• #logo Wolf-Logo-Galaxy Mystic|Bot\n\n*Liste des effets :*",
    "texto2": [
     "*[❗𝐈𝐍𝐅𝐎❗] 𝙻'𝙴𝙵𝙵𝙴𝚃",
     "𝙽'𝙴𝚂𝚃 𝙿𝙰𝚂 𝙳𝙰𝙽𝚂 𝙻𝙰 𝙻𝙸𝚂𝚃𝙴 𝙳𝙴𝚂 𝙴𝙵𝙵𝙴𝚃𝚂*"
@@ -2980,7 +2980,8 @@
     "𝙽'𝙴𝚂𝚃 𝙿𝙰𝚂 𝙳𝙰𝙽𝚂 𝙻𝙰 𝙻𝙸𝚂𝚃𝙴 𝙳𝙴𝚂 𝙴𝙵𝙵𝙴𝚃𝚂*",
     "*[❗𝐈𝐍𝐅𝐎❗] 𝙻'𝚄𝚃𝙸𝙻𝙸𝚂𝙰𝚃𝙸𝙾𝙽 𝙲𝙾𝚁𝚁𝙴𝙲𝚃𝙴 𝙳𝙴 𝙻𝙰 𝙲𝙾𝙼𝙼𝙰𝙽𝙳𝙴 𝙴𝚂𝚃"
    ],
-   "texto5": "*𝚅𝙾𝙸𝙲𝙸 𝚃𝙾𝙽 𝙸𝙼𝙰𝙶𝙴 𝙿𝙴𝚁𝚂𝙾𝙽𝙽𝙰𝙻𝙸𝚂É𝙴 !!*\n*𝙴𝙵𝙵𝙴𝚃 :"
+   "texto5": "*𝚅𝙾𝙸𝙲𝙸 𝚃𝙾𝙽 𝙸𝙼𝙰𝙶𝙴 𝙿𝙴𝚁𝚂𝙾𝙽𝙽𝙰𝙻𝙸𝚂É𝙴 !!*\n*𝙴𝙵𝙵𝙴𝚃 :",
+   "texto6": "*[❗] Je n'ai pas pu générer le logo, réessaie dans un moment*"
   },
   "maker_pixel": {
    "texto1": "*𝙸𝙼𝙰𝙶𝙴 𝙿𝙸𝚇É𝙻𝙸𝚂É𝙴 𝙰𝚅𝙴𝙲 𝚂𝚄𝙲𝙲È𝚂 !!*"

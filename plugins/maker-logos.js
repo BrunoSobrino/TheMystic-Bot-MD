@@ -1,41 +1,43 @@
 import axios from "axios";
 import * as cheerio from "cheerio";
 import FormData from "form-data";
-
+import {reportError} from "../src/libraries/errorReport.js";
 
 const split = '|';
-const handler = async (m, {conn, args: [effect], text: txt, usedPrefix, command, name}) => {
-  const datas = global
-  const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
+// textpro.me ahora exige reCAPTCHA invisible: el POST directo devuelve
+// error de procesamiento. Se intenta directo primero y, si el sitio
+// pide captcha o falla, se genera con el Chromium de mystic-cf-test
+// (Vercel), que sí pasa el reCAPTCHA invisible. LOGOS_CF_URL permite
+// apuntar a otro despliegue propio del mismo endpoint.
+const CF_LOGOS_URL = process.env.LOGOS_CF_URL || 'https://mystic-cf-test.vercel.app/api/logos';
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+const handler = async (m, {conn, args, usedPrefix, command}) => {
+  const idioma = global.db.data.users[m.sender].language || global.defaultLenguaje
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.plugins.maker_logos
 
-  if (!effect) throw tradutor.texto1 + effects.map((v) => v.title).join('\n° ඬ⃟📝 #logo ');
-  if (!effects.find((v) => (new RegExp(v.title, 'gi')).test(effect))) throw `${tradutor.texto2[0]} ${effect} ${tradutor.texto2[1]}`;  
-  let text = txt.replace(new RegExp(effect, 'gi'), '').trimStart();
-  if (text.includes(split)) {
-    text = text.split(split).map((t) => t.trim());
-  } else {
-    text = [text.trim()];
+  const effect = (args[0] || '').trim();
+  if (!effect) throw tradutor.texto1 + '\n' + effects.map((v) => `• ${usedPrefix}logo ${v.title}`).join('\n');
+  // Coincidencia exacta primero (space no debe caer en space-3D ni al
+  // revés); si no, prefijo único.
+  const lower = effect.toLowerCase();
+  const effectoSelect = effects.find((v) => v.title.toLowerCase() === lower)
+    || effects.filter((v) => v.title.toLowerCase().startsWith(lower))[0];
+  if (!effectoSelect) throw `${tradutor.texto2[0]} ${effect} ${tradutor.texto2[1]}`;
+  // El texto es todo lo que sigue al efecto, tal cual (sin borrar
+  // apariciones del nombre del efecto dentro del texto).
+  const rawText = args.slice(1).join(' ').trim();
+  const text = rawText.split(split).map((t) => t.trim()).filter(Boolean);
+  if (!text.length) throw `${tradutor.texto3}\n• ${usedPrefix + command} ${effectoSelect.title} Mystic\n• ${usedPrefix + command} ${effectoSelect.title} Mystic|Bot`;
+  let img;
+  try {
+    img = await maker(effectoSelect.url, text);
+  } catch (e) {
+    reportError({plugin: 'maker-logos.js', command, user: m.sender, chat: m.chat, message: `[logos] ${effectoSelect.title}: ${e.message}`});
+    throw tradutor.texto6 || tradutor.texto3;
   }
-  const effectoSelect = effects.find((effectz) => new RegExp(effectz?.title, 'i').test(effect));
-  const res = await maker(effectoSelect?.url, [...text]).catch(_ => { throw tradutor.texto3 })
-   if (typeof res == 'number') throw res == -1 ? `${tradutor.texto4[0]} ${effect} ${tradutor.texto4[1]}` : `${tradutor.texto4[2]} ${usedPrefix + command} ${effect} ${new Array(res).fill('texto').map((v, i) => v + (i ? i + 1 : '')).join('|')}*`;
-  // textpro.me devuelve 403 a peticiones sin User-Agent de navegador
-  // (así pide Baileys la URL con {image: {url}} y revienta con
-  // "Failed to fetch stream"). La imagen sí existe: se baja aquí con
-  // axios y UA de navegador y se manda el buffer, sin que Baileys
-  // tenga que pedir la URL.
-  const img = await axios.get(res.image, {
-    responseType: 'arraybuffer',
-    headers: {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36',
-      'Referer': effectoSelect?.url || 'https://textpro.me/',
-      'Accept': 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
-    },
-  }).catch(() => null);
-  if (!img?.data?.byteLength) throw tradutor.texto3;
-  await conn.sendMessage(m.chat, {image: Buffer.from(img.data), caption: `${tradutor.texto5} ${effect}*`}, {quoted: m});
+  await conn.sendMessage(m.chat, {image: img, caption: `${tradutor.texto5} ${effectoSelect.title}*`}, {quoted: m});
 };
 handler.help = ['logos'];
 handler.tags = ['maker'];
@@ -833,110 +835,73 @@ var effects = [
   },
 ];
 
-async function maker(url, text, tries = 3) {
-   if (/https?:\/\/(ephoto360|photooxy|textpro)\/\.(com|me)/i.test(url)) throw new Error("URL Invalid")
-   // textpro.me a veces falla un intento (límite por IP, error
-   // transitorio o página de verificación sin el formulario): reintentar
-   // la generación completa antes de rendirse. Cada fallo deja su
-   // motivo real en consola (antes el error se tragaba y solo salía
-   // el texto3 genérico).
-   let lastErr;
-   for (let i = 0; i < tries; i++) {
-   try {
-      let a = await axios.get(url, {
-         headers: {
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
-            "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
-            "Cache-Control": "max-age=0",
-            "Referer": url,
-            "Sec-Fetch-Dest": "document",
-            "Sec-Fetch-Mode": "navigate",
-            "Sec-Fetch-Site": "none",
-            "Sec-Fetch-User": "?1",
-            "Upgrade-Insecure-Requests": "1",
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-            "sec-ch-ua": "\"Google Chrome\";v=\"131\", \"Chromium\";v=\"131\", \"Not-A.Brand\";v=\"24\"",
-            "sec-ch-ua-mobile": "?0",
-            "sec-ch-ua-platform": "\"Windows\""
-         }
-      })
-      let $ = cheerio.load(a.data)
-      let server = $('#build_server').val()
-      let serverId = $('#build_server_id').val()
-      let token = $('#token').val()
-      let submit = $('#submit').val()
-      let types = [];
-      $('input[name="radio0[radio]"]').each((i, elem) => {
-         types.push($(elem).attr("value"));
-      })
-      let post;
-      if (types.length != 0) {
-         post = {
-            'radio0[radio]': types[Math.floor(Math.random() * types.length)],
-            'submit': submit,
-            'token': token,
-            'build_server': server,
-            'build_server_id': Number(serverId)
-         };
-      }
-      else {
-         post = {
-            'submit': submit,
-            'token': token,
-            'build_server': server,
-            'build_server_id': Number(serverId)
-         }
-      }
-      let form = new FormData()
-      for (let i in post) {
-         form.append(i, post[i])
-      }
-      if (typeof text == "string") text = [text]
-      for (let i of text) form.append("text[]", i)
-      let b = await axios.post(url, form, {
-         headers: {
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
-            "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
-            "Origin": (new URL(url)).origin,
-            "Referer": url,
-            "Sec-Fetch-Dest": "document",
-            "Sec-Fetch-Mode": "navigate",
-            "Sec-Fetch-Site": "same-origin",
-            "Sec-Fetch-User": "?1",
-            "Upgrade-Insecure-Requests": "1",
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-            "sec-ch-ua": "\"Google Chrome\";v=\"131\", \"Chromium\";v=\"131\", \"Not-A.Brand\";v=\"24\"",
-            "sec-ch-ua-mobile": "?0",
-            "sec-ch-ua-platform": "\"Windows\"",
-            "Cookie": (a.headers.get("set-cookie") || []).join("; "),
-            ...form.getHeaders()
-         }
-      })
-      $ = cheerio.load(b.data)
-      let out = ($('#form_value').first().text() || $('#form_value_input').first().text() || $('#form_value').first().val() || $('#form_value_input').first().val())
-      let c = await axios.post((new URL(url)).origin + "/effect/create-image", JSON.parse(out), {
-         headers: {
-            "Accept": "*/*",
-            "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
-            "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-            "Origin": (new URL(url)).origin,
-            "Referer": url,
-            "Sec-Fetch-Dest": "empty",
-            "Sec-Fetch-Mode": "cors",
-            "Sec-Fetch-Site": "same-origin",
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-            "Cookie": (a.headers.get("set-cookie") || []).join("; "),
-            "sec-ch-ua": "\"Google Chrome\";v=\"131\", \"Chromium\";v=\"131\", \"Not-A.Brand\";v=\"24\"",
-            "sec-ch-ua-mobile": "?0",
-            "sec-ch-ua-platform": "\"Windows\""
-         }
-      })
-      return {status: c.data?.success, image: server + (c.data?.fullsize_image || c.data?.image || ""), session: c.data?.session_id}
-   } catch (e) {
-      lastErr = e;
-      console.error(`[logos] intento ${i + 1}/${tries} falló:`, e.message);
-      if (i < tries - 1) await new Promise((r) => setTimeout(r, 2000));
-   }
-   }
-   throw lastErr;
+async function maker(url, text) {
+  try {
+    return await makerDirecto(url, text);
+  } catch (e) {
+    // Directo bloqueado (captcha/IP): respaldo con Chromium en Vercel.
+    return await makerChromium(url, text, e);
+  }
+}
+
+async function makerChromium(url, text, causaDirecta) {
+  const res = await axios.get(CF_LOGOS_URL, {
+    params: {url, text: text.join(split)},
+    timeout: 150000,
+    headers: {'User-Agent': UA},
+  });
+  if (!res.data?.ok || !res.data?.base64) {
+    throw new Error(`directo: ${causaDirecta.message}; chromium: ${res.data?.error || 'sin imagen'}`);
+  }
+  const img = Buffer.from(res.data.base64, 'base64');
+  if (!img.byteLength) throw new Error('chromium devolvio imagen vacia');
+  return img;
+}
+
+async function makerDirecto(url, text) {
+  const headers = {
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8",
+    "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
+    "User-Agent": UA,
+  };
+  const a = await axios.get(url, {headers: {...headers, "Referer": url}, timeout: 30000});
+  if (/g-recaptcha|grecaptcharesponse/i.test(a.data)) throw new Error('textpro pide reCAPTCHA');
+  let $ = cheerio.load(a.data)
+  const server = $('#build_server').val()
+  const serverId = $('#build_server_id').val()
+  const token = $('#token').val()
+  if (!server || !token) throw new Error('formulario de textpro sin token');
+  const types = [];
+  $('input[name="radio0[radio]"]').each((i, elem) => types.push($(elem).attr("value")));
+  const form = new FormData()
+  if (types.length) form.append('radio0[radio]', types[0])
+  form.append('submit', 'Go')
+  form.append('token', token)
+  form.append('build_server', server)
+  form.append('build_server_id', Number(serverId))
+  for (const i of text) form.append("text[]", i)
+  const cookie = (a.headers.get("set-cookie") || []).join("; ");
+  const b = await axios.post(url, form, {
+    headers: {...headers, "Origin": (new URL(url)).origin, "Referer": url, "Cookie": cookie, ...form.getHeaders()},
+    timeout: 60000,
+  })
+  $ = cheerio.load(b.data)
+  const out = ($('#form_value').first().text() || $('#form_value_input').first().text() || $('#form_value').first().val() || $('#form_value_input').first().val())
+  if (!out) throw new Error('textpro no devolvio form_value');
+  const c = await axios.post((new URL(url)).origin + "/effect/create-image", JSON.parse(out), {
+    headers: {...headers, "Accept": "*/*", "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8", "Origin": (new URL(url)).origin, "Referer": url, "Cookie": cookie, "X-Requested-With": "XMLHttpRequest"},
+    timeout: 60000,
+  })
+  if (!c.data?.success || !(c.data?.fullsize_image || c.data?.image)) {
+    throw new Error(`create-image: ${c.data?.info || 'sin exito'}`);
+  }
+  // La imagen se baja aqui con UA de navegador: la URL pelada da 403
+  // cuando Baileys la pide con {image: {url}}.
+  const img = await axios.get(server + (c.data.fullsize_image || c.data.image), {
+    responseType: 'arraybuffer',
+    headers: {'User-Agent': UA, 'Referer': url, 'Accept': 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
+    timeout: 60000,
+  });
+  if (!img.data?.byteLength) throw new Error('imagen vacia');
+  return Buffer.from(img.data);
 }

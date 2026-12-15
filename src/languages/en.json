@@ -2962,7 +2962,7 @@
    "texto1": "*YOU'RE HOT 🥵🔥*"
   },
   "maker_logos": {
-   "texto1": "*[❗ℹ️] DO YOU WANT TO MAKE A LOGO?*\n—◉ _#logo (effect) (text)_\n*EXAMPLE:*\n—◉ _#logo 3d-deep-sea-metal Mystic_\n\n*[❗] PLEASE LIST THE TEXT WHERE THE LOGO WILL BE APPLIED:*\n—◉ _#logo (effect) (text1|text2)_\n*EXAMPLE:*\n—◉ _#logo Wolf-Logo-Galaxy Mystic|Bot_\n\n*<LIST OF EFFECTS/>*\n\n° 📝 #logo ",
+   "texto1": "*[❗] How to use this command?*\n• #logo (effect) (text)\n• #logo space Shadow\n• #logo Wolf-Logo-Galaxy Mystic|Bot\n\n*List of effects:*",
    "texto2": [
     "*[❗ℹ️] THE EFFECT",
     "IS NOT IN THE LIST OF EFFECTS*"
@@ -2973,7 +2973,8 @@
     "IS NOT IN THE LIST OF EFFECTS*",
     "*[❗ℹ️] THE CORRECT USE OF THE COMMAND IS"
    ],
-   "texto5": "*TODAY IS THE DAY OF CUSTOMIZATION!!*\n*EXAMPLE:"
+   "texto5": "*TODAY IS THE DAY OF CUSTOMIZATION!!*\n*EXAMPLE:",
+   "texto6": "*[❗] I could not generate the logo, try again in a moment*"
   },
   "maker_pixel": {
    "texto1": "*PIXELIZE YOUR IMAGE!!*"
