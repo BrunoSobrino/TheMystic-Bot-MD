@@ -82,6 +82,72 @@ function ia2Tradutor(m) {
     }
 }
 
+// Anuncio en primera persona antes de ejecutar: la IA responde
+// como el bot ("Claro, ahora descargo..."), jamás "como si lo
+// escribieras tú". Si la IA no trae anuncio, texto19 de respaldo,
+// también en primera persona.
+function ia2DoingText(tradutor, commandText, reply = '') {
+    const clean = String(reply || '').trim();
+    if (clean) return clean;
+    return (tradutor.texto19 || 'Claro, ahora lo hago: *{comando}*...')
+        .replace('{comando}', commandText);
+}
+function ia2DownloadText(tradutor, busqueda, formato) {
+    const formatoTexto = formato === 'video'
+        ? (tradutor.texto48 || 'video')
+        : (tradutor.texto47 || 'audio');
+    return (tradutor.texto46 || 'Claro, ahora te descargo *{busqueda}* en {formato}...')
+        .replace('{busqueda}', busqueda)
+        .replace('{formato}', formatoTexto);
+}
+function ia2DownloadQuestion(tradutor, busqueda) {
+    return (tradutor.texto28 || 'Claro, te descargo *{busqueda}*. ¿Lo quieres en audio o en video?')
+        .replace('{busqueda}', busqueda || '');
+}
+
+// Sugerencias cuando la IA no entendió o su intención no validó:
+// 1-3 comandos de la lista blanca relevantes al pedido, filtrados
+// por permisos de quien pidió. Nada se ejecuta sin toque del mismo
+// usuario (secuencia de dos mensajes, expira igual que botones).
+function ia2SuggestedOptions(entries, ctx, userText) {
+    try {
+        const { selected } = selectIa2Catalog(entries || [], { query: userText, ctx: ctx || {}, limit: 12 });
+        const cleanArgs = String(userText || '')
+            .replace(/^\s*(mystic|mysitc|opti)[,\s]+/i, '')
+            .replace(/\s+/g, ' ').trim().slice(0, 120);
+        const seen = new Set();
+        const options = [];
+        for (const entry of selected || []) {
+            if (entry.aiClass !== 'allow' || entry.absoluteDeny) continue;
+            const command = (entry.names || [])[0];
+            if (!command || seen.has(command)) continue;
+            seen.add(command);
+            const needsArgs = (entry.help || []).join(' ').includes('<');
+            options.push({
+                label: `▶️ .${command}`.slice(0, 25),
+                command,
+                args: needsArgs ? cleanArgs : '',
+                suggested: true
+            });
+            if (options.length >= 3) break;
+        }
+        return options;
+    } catch { return []; }
+}
+async function sendIa2Suggestions(conn, m, { entries, ctx, userText, tradutor, audit }) {
+    const options = ia2SuggestedOptions(entries, ctx, userText);
+    if (!options.length) return false;
+    const pedido = String(userText || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    audit({ event: 'suggested', command: options.map((o) => o.command).join('+'), reason: 'ambiguous', argsLength: 0 });
+    await sendIa2Options(conn, m, {
+        text: (tradutor.texto49 || 'No pude entender bien qué quieres. Entendí que buscas algo como *{pedido}*; toca una opción y lo hago:')
+            .replace('{pedido}', pedido),
+        options: [...options, { label: tradutor.texto40 || '❌ Cancelar', cancel: true }],
+        entries, ctx, userText, tradutor, audit, noSuggestionFallback: true
+    });
+    return true;
+}
+
 // Contexto de permisos para validar catálogo/opciones: SOLO lo que
 // handler.js ya resolvió del mensaje real (identidad LID incluida).
 function ia2Ctx(m, { isROwner, isOwner, isMods, isPrems, isAdmin, isBotAdmin }) {
@@ -172,8 +238,7 @@ async function runIa2ChosenOption(conn, m, option, perms, tradutor, participants
             ctx: ia2Ctx(m, perms),
             audit,
             beforeEmit: async () => {
-                await m.reply((tradutor.texto19 || '▶️ Ejecutando *{comando}* como si lo escribieras tú...')
-                    .replace('{comando}', `.${option.command}${option.args ? ` ${option.args}` : ''}`));
+                await m.reply(ia2DoingText(tradutor, `.${option.command}${option.args ? ` ${option.args}` : ''}`));
             }
         });
         if (outcome.ok) return;
@@ -212,8 +277,7 @@ async function runIa2ChosenOption(conn, m, option, perms, tradutor, participants
             lidMapping,
             participants,
             beforeEmit: async () => {
-                await m.reply((tradutor.texto19 || '▶️ Ejecutando *{comando}* como si lo escribieras tú...')
-                    .replace('{comando}', `.${option.command}`));
+                await m.reply(ia2DoingText(tradutor, `.${option.command}`));
             }
         });
         if (outcome.ok) return;
@@ -237,8 +301,7 @@ async function runIa2ChosenOption(conn, m, option, perms, tradutor, participants
         audit,
         beforeEmit: async (commandText) => {
             const shown = commandText.length > 120 ? `${commandText.slice(0, 117)}...` : commandText;
-            await m.reply((tradutor.texto19 || '▶️ Ejecutando *{comando}* como si lo escribieras tú...')
-                .replace('{comando}', shown));
+            await m.reply(ia2DoingText(tradutor, shown));
         }
     });
     if (outcome.ok) return;
@@ -257,10 +320,14 @@ async function runIa2ChosenOption(conn, m, option, perms, tradutor, participants
 // (política vigente buttons-policy). El registro efímero (~5 min,
 // una secuencia por usuario+chat) vive en ia2-buttons.js; los IDs
 // los genera el bot, jamás la IA.
-async function sendIa2Options(conn, m, { text, options, entries, ctx, userText, tradutor, audit }) {
-    const validated = validateIa2Options({ options, entries, ctx, userText });
+async function sendIa2Options(conn, m, { text, options, entries, ctx, userText, tradutor, audit, noSuggestionFallback = false }) {
+    const withCancel = (options || []).length === 1 && !options[0]?.cancel
+        ? [...options, { label: tradutor.texto40 || '❌ Cancelar', cancel: true }]
+        : options;
+    const validated = validateIa2Options({ options: withCancel, entries, ctx, userText });
     if (!validated) {
         audit({ event: 'rejected', command: null, reason: 'options-invalid', argsLength: 0 });
+        if (!noSuggestionFallback && await sendIa2Suggestions(conn, m, { entries, ctx, userText, tradutor, audit })) return;
         await m.reply(tradutor.texto20 || '⚠️ No ejecuté eso: ese comando no está en mi lista ejecutable o no se puede pedir por la IA. Escríbelo a mano si lo necesitas, o revisa *.menu*.');
         return;
     }
@@ -316,7 +383,7 @@ async function sendIa2Options(conn, m, { text, options, entries, ctx, userText, 
 // quick sin cita, iOS/texto numerado) con IDs del bot y registro
 // efímero ~5 min: solo el mismo usuario confirma; otro usuario,
 // vencido, cancelar o texto libre no ejecuta nada.
-async function sendIa2Confirmation(conn, m, { validation, tradutor, audit, owner = false }) {
+async function sendIa2Confirmation(conn, m, { validation, tradutor, audit, owner = false, reply = '' }) {
     const { command, args, kind, target, source, quoted } = validation;
     const objetivo = target
         ? `@${String(target).split('@')[0].split(':')[0]}`
@@ -328,13 +395,14 @@ async function sendIa2Confirmation(conn, m, { validation, tradutor, audit, owner
     // Fase 6: resumen reforzado owner (texto43), sin objetivo: la
     // lista blanca no lleva target y solo el owner real confirma.
     const summary = owner
-        ? (tradutor.texto43 || '🔒 *Confirmación reforzada (solo owner)*\nAcción: *.{comando}*{args}\nEs un comando owner informativo o reversible de la lista segura. Solo tú, el owner real, puedes confirmar. Si no confirmas en 5 minutos, no pasa nada.')
+        ? (tradutor.texto43 || '🔒 Voy a hacer esto: *.{comando}*{args}\nEs de mi lista owner segura y reversible. ¿Me confirmas? Solo tú, el owner real, puedes hacerlo; si no confirmas en 5 minutos, no hago nada.')
             .replace('{comando}', command)
             .replace('{args}', args ? ` ${args}` : '')
-        : (tradutor.texto35 || '⚠️ *Confirmación necesaria*\nAcción: *.{comando}*{args}\nObjetivo: {objetivo}\nSolo tú puedes confirmar. Si no confirmas en 5 minutos, no pasa nada.')
+        : (tradutor.texto35 || '⚠️ Voy a hacer esto: *.{comando}*{args}\nObjetivo: {objetivo}\n¿Me confirmas? Solo tú puedes hacerlo; si no confirmas en 5 minutos, no hago nada.')
             .replace('{comando}', command)
             .replace('{args}', args ? ` ${args}` : '')
             .replace('{objetivo}', objetivo);
+    const summaryWithReply = reply ? `${String(reply).trim()}\n\n${summary}` : summary;
     const options = [
         {
             label: tradutor.texto39 || '✅ Confirmar',
@@ -370,7 +438,7 @@ async function sendIa2Confirmation(conn, m, { validation, tradutor, audit, owner
     };
     try {
         await conn.sendMessage(m.chat, {
-            text: summary,
+            text: summaryWithReply,
             ...(target ? { mentions: [target] } : {})
         }, { quoted: m });
         if (mode === 'text') {
@@ -433,7 +501,7 @@ let handler = async (m, { conn, args, usedPrefix, command, text, isROwner, isOwn
             try { if (typeof global.db.write === 'function') global.db.write(); } catch {}
             audit({ event: settings.ia2WakeEnabled ? 'wake-on' : 'wake-off', command: 'ia2', reason: null, argsLength: 0 });
             return m.reply(settings.ia2WakeEnabled
-                ? (tradutor.texto30 || '✅ Palabra de activación *activada*: llámame *Mystic*, *Mysitc* u *opti* (temporal) con una petición y respondo como *.ia2*, con tus permisos.')
+                ? (tradutor.texto30 || '✅ Palabra de activación *activada*: llámame *Mystic*, *Mysitc* u *opti* (temporal) con una petición y respondo como *.ia2*.')
                 : (tradutor.texto31 || '⏸️ Palabra de activación *desactivada*: solo respondo con *.ia2*.'));
         }
 
@@ -580,9 +648,8 @@ let handler = async (m, { conn, args, usedPrefix, command, text, isROwner, isOwn
                         ctx: catalogCtx || {},
                         userText: text,
                         audit,
-                        beforeEmit: async (commandText) => {
-                            await m.reply((tradutor.texto19 || '▶️ Ejecutando *{comando}* como si lo escribieras tú...')
-                                .replace('{comando}', commandText));
+                        beforeEmit: async () => {
+                            await m.reply(ia2DownloadText(tradutor, naturalDownload.args, naturalDownload.format));
                         }
                     });
                     if (!outcome.ok) {
@@ -591,7 +658,7 @@ let handler = async (m, { conn, args, usedPrefix, command, text, isROwner, isOwn
                     return;
                 }
                 await sendIa2Options(conn, m, {
-                    text: tradutor.texto28 || '¿Lo descargo en audio o en video?',
+                    text: ia2DownloadQuestion(tradutor, naturalDownload.args),
                     options: naturalDownload.options,
                     entries: catalogEntries,
                     ctx: catalogCtx || {},
@@ -623,7 +690,7 @@ let handler = async (m, { conn, args, usedPrefix, command, text, isROwner, isOwn
                         kind: 'options',
                         text: intent.kind === 'question'
                             ? intent.question
-                            : (tradutor.texto28 || '¿Lo descargo en audio o en video?'),
+                            : ia2DownloadQuestion(tradutor, intent.args || ''),
                         options: ambiguous
                     };
                 }
@@ -647,6 +714,7 @@ let handler = async (m, { conn, args, usedPrefix, command, text, isROwner, isOwn
             if (intent.kind === 'command' || intent.kind === 'reject') {
                 if (intent.kind === 'reject') {
                     audit({ event: 'rejected', command: intent.command, reason: intent.reason, argsLength: 0 });
+                    if (await sendIa2Suggestions(conn, m, { entries: catalogEntries, ctx: catalogCtx || {}, userText: text, tradutor, audit })) return;
                     await m.reply(tradutor.texto20 || '⚠️ No ejecuté eso: ese comando no está en mi lista ejecutable o no se puede pedir por la IA. Escríbelo a mano si lo necesitas, o revisa *.menu*.');
                     return;
                 }
@@ -683,7 +751,7 @@ let handler = async (m, { conn, args, usedPrefix, command, text, isROwner, isOwn
                             .replace('{segundos}', String(ownerCooldown.waitSeconds || 120)));
                         return;
                     }
-                    await sendIa2Confirmation(conn, m, { validation, tradutor, audit, owner: true });
+                    await sendIa2Confirmation(conn, m, { validation, tradutor, audit, owner: true, reply: intent.reply });
                     return;
                 }
                 const isConfirmIntent = ia2ConfirmKind(intent.command) ||
@@ -716,7 +784,7 @@ let handler = async (m, { conn, args, usedPrefix, command, text, isROwner, isOwn
                             .replace('{segundos}', String(confirmCooldown.waitSeconds || 60)));
                         return;
                     }
-                    await sendIa2Confirmation(conn, m, { validation, tradutor, audit });
+                    await sendIa2Confirmation(conn, m, { validation, tradutor, audit, reply: intent.reply });
                     return;
                 }
                 const outcome = await executeIa2Command({
@@ -729,8 +797,7 @@ let handler = async (m, { conn, args, usedPrefix, command, text, isROwner, isOwn
                         const shown = commandText.length > 120
                             ? `${commandText.slice(0, 117)}...`
                             : commandText;
-                        await m.reply((tradutor.texto19 || '▶️ Ejecutando *{comando}* como si lo escribieras tú...')
-                            .replace('{comando}', shown));
+                        await m.reply(ia2DoingText(tradutor, shown, intent.reply));
                     }
                 });
                 if (outcome.ok) {
@@ -739,7 +806,7 @@ let handler = async (m, { conn, args, usedPrefix, command, text, isROwner, isOwn
                 } else if (outcome.reason === 'cooldown' || outcome.reason === 'hourly-limit') {
                     await m.reply((tradutor.texto21 || '⏳ Espera {segundos} s antes de pedirme ejecutar otro comando.')
                         .replace('{segundos}', String(outcome.waitSeconds || 20)));
-                } else {
+                } else if (!await sendIa2Suggestions(conn, m, { entries: catalogEntries, ctx: catalogCtx || {}, userText: text, tradutor, audit })) {
                     await m.reply(tradutor.texto20 || '⚠️ No ejecuté eso: ese comando no está en mi lista ejecutable o no se puede pedir por la IA. Escríbelo a mano si lo necesitas, o revisa *.menu*.');
                 }
                 return;

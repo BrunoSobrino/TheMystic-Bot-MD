@@ -114,7 +114,12 @@ export function validateIa2Options({ options, entries, ctx, userText } = {}) {
       continue;
     }
     const check = validateIa2Command({
-      command: option?.command, args: option?.args, entries, ctx, userText
+      command: option?.command, args: option?.args, entries, ctx, userText,
+      // Sugerencia generada por el bot (jamás por la IA: el parser
+      // no acepta este campo): el toque del mismo usuario es la
+      // intención explícita; clase allow/permisos/args se validan
+      // igual antes de mostrar y al tocar.
+      fromButton: option?.suggested === true
     });
     if (check.ok) valid.push({ label: option.label, command: check.command, args: check.args });
   }
