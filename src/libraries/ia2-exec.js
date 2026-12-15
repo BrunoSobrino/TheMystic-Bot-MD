@@ -59,7 +59,9 @@ const BLOCK_RE = /```ia2-action\s*\n?([\s\S]*?)```/g;
 // Parsea la respuesta de la IA. Devuelve:
 //   { kind: 'text', text }                    -> respuesta normal
 //   { kind: 'question', question }            -> pedir aclaración
-//   { kind: 'command', command, args }        -> intención a validar
+//   { kind: 'command', command, args, reply } -> intención a validar;
+//     reply es el anuncio en primera persona de la IA ("Claro,
+//     ahora descargo...") que el bot muestra antes de ejecutar.
 //   { kind: 'options', text, options }        -> Fase 3: mensaje 1 +
 //     botones (máx. 3) de elección cerrada; cada opción es
 //     {label, command, args} o {label, cancel:true}. La IA NO pone
@@ -106,7 +108,7 @@ export function parseIa2Intent(aiText) {
     }
     const text = sanitizeIa2AnswerText(data.texto);
     if (!text) return { kind: 'reject', reason: 'bad-question' };
-    if (!Array.isArray(data.opciones) || data.opciones.length < 2 || data.opciones.length > 3) {
+    if (!Array.isArray(data.opciones) || data.opciones.length < 1 || data.opciones.length > 3) {
       return { kind: 'reject', reason: 'bad-options' };
     }
     const options = [];
@@ -150,8 +152,11 @@ export function parseIa2Intent(aiText) {
   }
   if (data.accion !== 'comando') return { kind: 'reject', reason: 'bad-action' };
   // Claves estrictas: cualquier sender/jid/chat/owner/admin/mentions
-  // (o lo que sea) fuera de accion/comando/args rechaza todo.
-  if (keys.some((k) => !['accion', 'comando', 'args'].includes(k))) {
+  // (o lo que sea) fuera de accion/comando/args/respuesta rechaza
+  // todo. respuesta es solo texto de anuncio en primera persona:
+  // se sanea igual que el mensaje 1 de botones y jamás fija
+  // identidad, destino ni permisos.
+  if (keys.some((k) => !['accion', 'comando', 'args', 'respuesta'].includes(k))) {
     return { kind: 'reject', reason: 'extra-keys' };
   }
   const command = typeof data.comando === 'string'
@@ -164,7 +169,12 @@ export function parseIa2Intent(aiText) {
   }
   const argsCheck = sanitizeIa2Args(data.args || '');
   if (!argsCheck.ok) return { kind: 'reject', reason: argsCheck.reason, command };
-  return { kind: 'command', command, args: argsCheck.args };
+  let reply = '';
+  if (data.respuesta !== undefined) {
+    reply = sanitizeIa2AnswerText(data.respuesta);
+    if (!reply || reply.length > 300) return { kind: 'reject', reason: 'bad-reply', command };
+  }
+  return { kind: 'command', command, args: argsCheck.args, reply };
 }
 
 // Argumentos saneados o rechazo. Sin saltos de línea ni controles,
