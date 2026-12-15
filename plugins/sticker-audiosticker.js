@@ -16,8 +16,8 @@
  *   6. `.safull` (alias audiostickerfull/stickerconsonidofull/saudfull):
  *      igual que .sa pero SIN recorte cuadrado: el WebP conserva la
  *      proporción completa del video/foto (p. ej. 16:9 -> 512x288,
- *      9:16 -> 288x512), sin pad transparente a 512x512. .sa sigue
- *      cuadrado 512x512 como siempre. Citado igual que .sa.
+ *      9:16 -> 288x512). .sa recorta al cuadrado centrado 512x512
+ *      (crop al lado menor, sin pad transparente). Citado igual que .sa.
  *
  * Límite oficial del formato: 10 segundos de audio. El receptor necesita un
  * WhatsApp actualizado para oír el sonido; en clientes viejos el sticker se
@@ -148,14 +148,16 @@ async function encodeAnimatedWebp(inPath, dir, full = false) {
   throw new Error('WEBP-500KB');
 }
 
-// Filtro de escala: .sa encaja en un cuadrado size x size con pad
-// transparente (sticker cuadrado de siempre); .safull escala a que el
-// lado mayor sea `size` conservando la proporción completa, sin pad ni
-// recorte (16:9 -> 512x288). force_divisible_by=2 deja dimensiones pares.
+// Filtro de escala: .sa recorta al cuadrado centrado (crop al lado menor)
+// y escala a size x size, sin pad: con pad transparente WhatsApp mostraba
+// el contenido con su proporción original (vertical u horizontal), no el
+// cuadrado. .safull escala a que el lado mayor sea `size` conservando la
+// proporción completa, sin pad ni recorte (16:9 -> 512x288).
+// force_divisible_by=2 deja dimensiones pares en .safull.
 export function stickerScaleFilter(size, full = false) {
   return full
     ? `scale=${size}:${size}:force_original_aspect_ratio=decrease:force_divisible_by=2`
-    : `scale=${size}:${size}:force_original_aspect_ratio=decrease,format=yuva420p,pad=${size}:${size}:(ow-iw)/2:(oh-ih)/2:color=#00000000`;
+    : `crop='min(iw,ih)':'min(iw,ih)',scale=${size}:${size}`;
 }
 
 async function runAnimatedEncode(inPath, outPath, fps, qv, size, full = false) {
