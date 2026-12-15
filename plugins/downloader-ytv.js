@@ -8,7 +8,9 @@ import { canonicalUserJid } from '../src/libraries/lid.js'
 // si el mapeo LID se aprende entre la búsqueda y el `.ytv N`.
 const findMyList = (conn, sender) => (global.videoList || []).find((item) => canonicalUserJid(conn, item.from) === canonicalUserJid(conn, sender))
 
-let limit = 15
+// Umbral de video del helper central (media-document.js): 60 MiB,
+// bajo los 64 MB de video en conexión lenta.
+let limit = 60
 
 const extractVideoId = (link) => {
   const m = String(link || '').match(/(?:[?&]v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/)

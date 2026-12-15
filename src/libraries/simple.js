@@ -22,7 +22,7 @@ import { createFakeQuoted } from "./fake-messages.js";
 import { buttonsEnabled } from "./buttons-config.js";
 import { applyButtonPolicy, buildClassicQuickContent, classicQuickPairs, getButtonMode, quotedContextInfo } from "./buttons-policy.js";
 import { enrichElaina150Media } from "./elaina150.js";
-import { sendWithDocumentFallback } from "./media-document.js";
+import { sendWithDocumentFallback, createHostCapResolver } from "./media-document.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -141,6 +141,9 @@ export function makeWASocket(connectionOptions, options = {}) {
     const _sendMessage = conn.sendMessage.bind(conn);
     const _pttCache = new Map();
     const _docNoticeCache = new Map();
+    // Techo de subida que anuncia el host (media_conn), cacheado y sin
+    // bloquear ni romper el envío si la librería no lo expone o falla.
+    const _hostCapFor = createHostCapResolver(() => conn.refreshMediaConn?.());
     const _toPTTAudio = async (audio) => {
         let buffer = null;
         let cacheKey = null;
@@ -200,10 +203,12 @@ export function makeWASocket(connectionOptions, options = {}) {
         // Sin helper (librería vieja) o ante cualquier fallo, el
         // contenido sale tal cual, como antes.
         content = await enrichElaina150Media(content, { getVideoMetadata, getAudioDuration });
-        // Audio/video que supera el límite de media de WhatsApp (~16 MB)
-        // va como documento, con aviso corto de peso en el idioma del
-        // usuario. Central: cubre play, spotify, tiktok, facebook y
-        // cualquier plugin que mande audio/video por sendMessage.
+        // Audio/video que supera su umbral (audio 45 MiB, video 60 MiB;
+        // el de 16 MB es de la Cloud API, no de la app) o el techo del
+        // host de subida va como documento, con aviso corto de peso en
+        // el idioma del usuario. Central: cubre play, spotify, tiktok,
+        // facebook y cualquier plugin que mande audio/video por
+        // sendMessage.
         const sender = options?.quoted?.key?.participant || options?.quoted?.key?.remoteJid || jid;
         const noticeFor = (size) => {
             const mb = size ? (size / 1024 / 1024).toFixed(2) : '?';
@@ -218,7 +223,7 @@ export function makeWASocket(connectionOptions, options = {}) {
                 return `📄 Enviado como documento por peso: ${mb} MB`;
             }
         };
-        return sendWithDocumentFallback(_sendMessage, jid, content, options, noticeFor);
+        return sendWithDocumentFallback(_sendMessage, jid, content, options, noticeFor, _hostCapFor);
     };
 
     const sock = Object.defineProperties(conn, {
