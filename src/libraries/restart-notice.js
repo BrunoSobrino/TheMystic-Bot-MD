@@ -27,9 +27,15 @@
 //    creyendo que había editado. Ahora se escucha ese evento: el
 //    registro solo se limpia con la edición confirmada (status
 //    >= SERVER_ACK) o con el mensaje nuevo de respaldo ya enviado;
-//    si la edición da ERROR o no se confirma en una ventana corta,
+//    si la edición da ERROR o no se confirma en la ventana de ack,
 //    se manda "reinicio terminado" como mensaje nuevo citado y el
 //    fallo queda en el panel (Errores), sin logs extra en consola.
+//    Ojo: en grupo la confirmación de una edición exitosa llega
+//    asociada al id del mensaje ORIGINAL editado, no al del stanza
+//    de edición (verificado en panel 2026-12-14: la edición salió
+//    y aun así se mandó el respaldo duplicado). Por eso se acepta
+//    confirmación por ambos ids y también la llegada del mensaje
+//    editado por `messages.upsert`.
 import fs from 'fs';
 import path from 'path';
 import { reportError } from './errorReport.js';
@@ -52,8 +58,14 @@ const NOTICE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const EDIT_RETRY_DELAYS_MS = [0, 2500, 6000];
 // Ventana para que el servidor confirme la edición (ack). Sin
 // confirmación en este plazo se asume que no se aplicó y se manda
-// el respaldo; el registro no se limpia antes.
-const EDIT_ACK_TIMEOUT_MS = 8000;
+// el respaldo; el registro no se limpia antes. Amplia a propósito:
+// justo al reconectar el ack puede tardar, y un respaldo de más
+// (mensaje duplicado) es peor que esperar unos segundos.
+const EDIT_ACK_TIMEOUT_MS = 20000;
+// Si llega un ERROR pero la edición en realidad sí salió, la
+// confirmación puede venir justo detrás: se espera esta gracia
+// antes de declarar el rechazo y mandar el respaldo.
+const EDIT_ERROR_GRACE_MS = 1500;
 // Tope de espera del flush de sesión antes del reset: persistir
 // es rápido (un JSON atómico), pero un disco colgado no debe
 // atrapar el .restart para siempre.
@@ -238,13 +250,28 @@ const buildQuoted = (notice) => {
   return { key: quotedKey, message: { conversation: notice.quoted.text } };
 };
 
-// Manda la edición y espera la confirmación del servidor por
-// `messages.update`: sendMessage resuelve al relay, no al ack, y
-// una edición rechazada (p. ej. sender-key reutilizada) solo se
-// ve como status ERROR en ese evento. Devuelve 'confirmed',
-// 'error' (rechazo del servidor) o 'unconfirmed' (sin ack en la
-// ventana). Sin `conn.ev` no hay forma de escuchar: se acepta el
-// envío como antes. Lanza solo si el propio envío lanza.
+// Manda la edición y espera la confirmación del servidor:
+// sendMessage resuelve al relay, no al ack, y una edición
+// rechazada (p. ej. sender-key reutilizada) solo se ve como
+// status ERROR en `messages.update`. La confirmación puede llegar
+// por tres vías y se acepta cualquiera:
+// 1. `messages.update` con el id del stanza de edición.
+// 2. `messages.update` con el id del mensaje ORIGINAL editado
+//    (así llega en grupo; aceptar solo el id de edición hacía
+//    vencer la ventana y mandar el respaldo duplicado aunque la
+//    edición sí había salido). Solo cuentan entradas recibidas
+//    desde que se mandó la edición, para que un ack viejo del
+//    aviso original no confirme nada.
+// 3. La llegada del mensaje ya editado por `messages.upsert`
+//    (protocolMessage de edición o editedMessage sobre el id
+//    original).
+// Devuelve 'confirmed', 'error' (rechazo del servidor, tras una
+// gracia corta por si la confirmación viene detrás) o
+// 'unconfirmed' (silencio total en la ventana). El respaldo solo
+// sale con 'error'/'unconfirmed', así que una confirmación
+// tardía dentro de la ventana lo cancela. Sin `conn.ev` no hay
+// forma de escuchar: se acepta el envío como antes. Lanza solo
+// si el propio envío lanza.
 const sendEditAndWaitAck = async (conn, chat, content, options, noticeId, ackTimeoutMs) => {
   if (typeof conn.ev?.on !== 'function' || typeof conn.ev?.off !== 'function') {
     await conn.sendMessage(chat, content, options);
@@ -252,31 +279,52 @@ const sendEditAndWaitAck = async (conn, chat, content, options, noticeId, ackTim
   }
   const seen = [];
   let notify = null;
+  const wake = () => { if (notify) notify(); };
   const onUpdate = (updates) => {
     for (const entry of Array.isArray(updates) ? updates : [updates]) {
-      if (entry?.key?.id) seen.push(entry);
+      if (entry?.key?.id) seen.push({ at: Date.now(), entry });
     }
-    if (notify) notify();
+    wake();
+  };
+  const onUpsert = (payload) => {
+    for (const msg of Array.isArray(payload?.messages) ? payload.messages : []) {
+      const protocol = msg?.message?.protocolMessage;
+      const editedId = protocol?.key?.id || (msg?.message?.editedMessage ? msg?.key?.id : null);
+      if (editedId) seen.push({ at: Date.now(), editedId, remoteJid: msg?.key?.remoteJid });
+    }
+    wake();
   };
   conn.ev.on('messages.update', onUpdate);
+  conn.ev.on('messages.upsert', onUpsert);
   try {
+    const sentAt = Date.now();
     const sent = await conn.sendMessage(chat, content, options);
-    // El ack viene con el id del stanza de edición; solo si el
-    // envío no devolvió id se acepta el del mensaje original (un
-    // ack tardío del aviso original no debe contar como edición
-    // confirmada).
-    const ids = new Set([sent?.key?.id || noticeId].filter(Boolean));
+    const ids = new Set([sent?.key?.id, noticeId].filter(Boolean));
     const deadline = Date.now() + ackTimeoutMs;
+    let errorAt = null;
     for (;;) {
-      const match = seen.find((entry) => ids.has(entry.key.id)
-        && (!entry.key.remoteJid || entry.key.remoteJid === chat)
-        && typeof entry.update?.status === 'number');
-      if (match) {
-        if (match.update.status === STATUS_ERROR) return 'error';
-        if (match.update.status >= STATUS_SERVER_ACK) return 'confirmed';
+      let confirmed = false;
+      for (const item of seen) {
+        if (item.at < sentAt) continue;
+        if (item.editedId) {
+          if (item.editedId === noticeId && (!item.remoteJid || item.remoteJid === chat)) confirmed = true;
+          continue;
+        }
+        const { entry } = item;
+        if (!ids.has(entry.key.id)) continue;
+        if (entry.key.remoteJid && entry.key.remoteJid !== chat) continue;
+        // Update con el contenido ya editado: confirmación directa.
+        if (entry.update?.message) confirmed = true;
+        if (typeof entry.update?.status !== 'number') continue;
+        if (entry.update.status >= STATUS_SERVER_ACK) confirmed = true;
+        else if (entry.update.status === STATUS_ERROR && errorAt === null) errorAt = item.at;
       }
-      const remaining = deadline - Date.now();
-      if (remaining <= 0) return 'unconfirmed';
+      if (confirmed) return 'confirmed';
+      const now = Date.now();
+      if (errorAt !== null && now >= errorAt + EDIT_ERROR_GRACE_MS) return 'error';
+      const limit = errorAt !== null ? Math.min(deadline, errorAt + EDIT_ERROR_GRACE_MS) : deadline;
+      const remaining = limit - now;
+      if (remaining <= 0) return errorAt !== null ? 'error' : 'unconfirmed';
       await Promise.race([
         new Promise((resolve) => { notify = resolve; }),
         sleep(remaining),
@@ -285,6 +333,7 @@ const sendEditAndWaitAck = async (conn, chat, content, options, noticeId, ackTim
     }
   } finally {
     conn.ev.off('messages.update', onUpdate);
+    conn.ev.off('messages.upsert', onUpsert);
   }
 };
 
