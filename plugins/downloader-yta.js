@@ -8,7 +8,7 @@ import { canonicalUserJid } from '../src/libraries/lid.js'
 // de forma (LID -> PN). Comparar por JID canónico en ambos lados.
 const findMyList = (conn, sender) => (global.videoList || []).find((item) => canonicalUserJid(conn, item.from) === canonicalUserJid(conn, sender))
 
-let limit = 50
+let limit = 15
 
 const extractVideoId = (link) => {
   const m = String(link || '').match(/(?:[?&]v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/)

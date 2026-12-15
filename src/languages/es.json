@@ -4,6 +4,9 @@
   "___Criador": "https://github.com/BrunoSobrino"
  },
  "plugins": {
+  "media_documento": {
+   "texto1": "📄 Enviado como documento por peso: {size} MB"
+  },
   "owner_limit": {
    "texto1": "💎 *Cobro de límites:* ✅ ACTIVADO",
    "texto2": "💎 *Cobro de límites:* ❌ DESACTIVADO",
