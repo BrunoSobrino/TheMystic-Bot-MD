@@ -5,18 +5,31 @@
 // terminado" y limpia el registro.
 //
 // En grupo la clave de edición necesita `participant` (el JID del
-// bot que mandó el aviso): sin él WhatsApp ignora la edición en
-// silencio (sendMessage resuelve igual, pero el mensaje no cambia).
-// En privado no hay participant y por eso ahí sí editaba. Ojo:
-// Baileys devuelve el participant FUERA de `key`
-// (aviso.participant, no aviso.key.participant), así que hay que
-// guardarlo aparte junto con las formas PN/LID del bot y la cita
-// original, para reconstruir la edición tal como salió el aviso.
+// bot que mandó el aviso) en la forma canónica del grupo según su
+// `addressing_mode` (LID en grupos `lid`, PN en grupos `pn`): con
+// la forma contraria WhatsApp descarta la edición. Baileys2027
+// (PR #26) ya devuelve esa clave canónica dentro de `key`
+// (`key.participant` + `key.participantAlt` + `key.addressingMode`)
+// y reescribe el `protocolMessage.key.participant` al relay; aquí
+// se guarda tal cual y, para avisos viejos guardados con la forma
+// PN (PR #667), se corrige a LID si el grupo es `lid` (y al revés).
 //
-// Si la edición falla de verdad (error al enviar, o el aviso ya
-// pasó la ventana de edición de WhatsApp), se manda el texto como
-// mensaje nuevo citado y el fallo queda en el panel (Errores), sin
-// logs extra en consola.
+// Dos causas más de que la edición no saliera en grupo:
+// 1. La sesión single-file persiste con flush diferido (3 s): el
+//    aviso de grupo crea/rota la sender-key y, si el proceso muere
+//    con el SIGTERM del reset antes del flush, al volver la
+//    iteración reutilizada hace que WhatsApp descarte la edición
+//    como duplicada. Por eso .restart espera el flush real de la
+//    sesión (principal y sub-bots) antes de pedir el reset.
+// 2. `sendMessage` no espera el ack del servidor: una edición
+//    rechazada llega después como `messages.update` con status
+//    ERROR y nadie la escuchaba, así que el registro se limpiaba
+//    creyendo que había editado. Ahora se escucha ese evento: el
+//    registro solo se limpia con la edición confirmada (status
+//    >= SERVER_ACK) o con el mensaje nuevo de respaldo ya enviado;
+//    si la edición da ERROR o no se confirma en una ventana corta,
+//    se manda "reinicio terminado" como mensaje nuevo citado y el
+//    fallo queda en el panel (Errores), sin logs extra en consola.
 import fs from 'fs';
 import path from 'path';
 import { reportError } from './errorReport.js';
@@ -33,8 +46,21 @@ const NOTICE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 // Reintentos de edición al reconectar: justo al abrir la conexión
 // el envío a grupo puede fallar de forma transitoria (metadata /
 // claves del grupo aún sin cargar). En privado el primer intento
-// ya sale y no hay espera.
+// ya sale y no hay espera. Solo se reintenta si el envío lanza;
+// un ack ERROR del servidor es rechazo definitivo y va directo al
+// respaldo.
 const EDIT_RETRY_DELAYS_MS = [0, 2500, 6000];
+// Ventana para que el servidor confirme la edición (ack). Sin
+// confirmación en este plazo se asume que no se aplicó y se manda
+// el respaldo; el registro no se limpia antes.
+const EDIT_ACK_TIMEOUT_MS = 8000;
+// Tope de espera del flush de sesión antes del reset: persistir
+// es rápido (un JSON atómico), pero un disco colgado no debe
+// atrapar el .restart para siempre.
+const FLUSH_TIMEOUT_MS = 5000;
+// WAMessageStatus: ERROR = 0, PENDING = 1, SERVER_ACK = 2.
+const STATUS_ERROR = 0;
+const STATUS_SERVER_ACK = 2;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -48,7 +74,9 @@ const normalizeJid = (jid) => {
   return `${user.split(':')[0]}@${domain}`;
 };
 
-const cleanKey = (key, { chat, id, participant } = {}) => {
+const normalizeMode = (mode) => (mode === 'lid' || mode === 'pn' ? mode : null);
+
+const cleanKey = (key, { chat, id, participant, participantAlt, addressingMode } = {}) => {
   const clean = {
     remoteJid: normalizeJid(key?.remoteJid) || chat || null,
     fromMe: key?.fromMe !== false,
@@ -56,10 +84,12 @@ const cleanKey = (key, { chat, id, participant } = {}) => {
   };
   const part = normalizeJid(key?.participant) || normalizeJid(participant);
   if (part) clean.participant = part;
-  const partAlt = normalizeJid(key?.participantAlt);
+  const partAlt = normalizeJid(key?.participantAlt) || normalizeJid(participantAlt);
   if (partAlt && partAlt !== clean.participant) clean.participantAlt = partAlt;
   const remoteAlt = normalizeJid(key?.remoteJidAlt);
   if (remoteAlt && remoteAlt !== clean.remoteJid) clean.remoteJidAlt = remoteAlt;
+  const mode = normalizeMode(key?.addressingMode) || normalizeMode(addressingMode);
+  if (mode) clean.addressingMode = mode;
   return clean.remoteJid && clean.id ? clean : null;
 };
 
@@ -70,8 +100,8 @@ const identityForms = (forms) => [...new Set((Array.isArray(forms) ? forms : [fo
 
 const connForms = (conn) => identityForms([conn?.user?.id, conn?.user?.lid, conn?.user?.jid]);
 
-export function saveRestartNotice({ chat, id, language, key, participant, bot, quoted } = {}) {
-  const clean = cleanKey(key, { chat, id, participant });
+export function saveRestartNotice({ chat, id, language, key, participant, participantAlt, addressingMode, bot, quoted } = {}) {
+  const clean = cleanKey(key, { chat, id, participant, participantAlt, addressingMode });
   if (!clean) return false;
   try {
     const file = noticeFile();
@@ -84,6 +114,7 @@ export function saveRestartNotice({ chat, id, language, key, participant, bot, q
       language: language || null,
       at: Date.now(),
     };
+    if (clean.addressingMode) notice.addressingMode = clean.addressingMode;
     // Cita original (el `.restart` de quien lo pidió), solo lo
     // mínimo para reconstruirla al editar / al mandar el respaldo.
     const quotedKey = cleanKey(quoted?.key, {});
@@ -112,6 +143,38 @@ export function clearRestartNotice() {
   } catch {}
 }
 
+// Flush real de las sesiones antes del reset de .restart: la del
+// bot que recibió el comando, la del principal y las de los
+// sub-bots conectados (el proceso entero muere con el SIGTERM, así
+// que cualquier sender-key sin persistir se pierde). Cada conn
+// expone `flushSession` (el `flush` del auth single-file de
+// Baileys2027, cableado en main.js/subbot.js); si no está (Baileys
+// viejo o sesión multi-archivo heredada) se cae a `credsUpdate`,
+// cuyo saveCreds también hace flush en el single-file. Espera
+// acotada y nunca lanza: si el flush falla o tarda, el reinicio
+// sigue igual (peor sería no reiniciar).
+export async function flushRestartSessions(conn, { timeoutMs = FLUSH_TIMEOUT_MS } = {}) {
+  const conns = [...new Set([conn, global.conn, ...(Array.isArray(global.conns) ? global.conns : [])].filter(Boolean))];
+  const flushes = conns.map(async (c) => {
+    const flush = typeof c.flushSession === 'function' ? c.flushSession : c.credsUpdate;
+    if (typeof flush !== 'function') return false;
+    await flush.call(c);
+    return true;
+  });
+  let timer;
+  try {
+    const results = await Promise.race([
+      Promise.allSettled(flushes),
+      new Promise((resolve) => { timer = setTimeout(() => resolve(null), timeoutMs); }),
+    ]);
+    return Array.isArray(results) && results.some((r) => r.status === 'fulfilled' && r.value);
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const restartDoneText = (language) => {
   try {
     const translate = JSON.parse(fs.readFileSync(`./src/languages/${language || global.defaultLenguaje || 'es'}.json`, 'utf8'));
@@ -121,23 +184,51 @@ const restartDoneText = (language) => {
   }
 };
 
-// Clave de edición reconstruida: la guardada, completando el
-// participant en grupo si el aviso es de antes de este arreglo (o
-// Baileys no lo devolvió) con la identidad actual del bot, y la
-// forma alterna PN/LID si se conoce.
-const buildEditKey = (notice, conn) => {
+// Modo de direccionamiento real del grupo: el guardado con el
+// aviso si viene (Baileys nuevo), o el de la metadata del grupo
+// para avisos viejos sin modo. Si la metadata falla, null y se
+// conserva el participant guardado.
+const groupAddressingMode = async (notice, conn) => {
+  const saved = normalizeMode(notice.key?.addressingMode) || normalizeMode(notice.addressingMode);
+  if (saved) return saved;
+  try {
+    const metadata = await conn.groupMetadata(notice.chat);
+    return normalizeMode(metadata?.addressingMode);
+  } catch {
+    return null;
+  }
+};
+
+// Clave de edición reconstruida: la guardada (canónica si el aviso
+// salió con Baileys nuevo), completando el participant en grupo si
+// el aviso es de antes de estos arreglos, y corrigiendo su forma
+// PN/LID a la canónica del grupo: un aviso viejo guardado con
+// participant PN en un grupo `lid` se edita con el LID del bot
+// (participantAlt queda con la forma PN), y al revés en grupo `pn`.
+const buildEditKey = async (notice, conn) => {
   const key = cleanKey(notice.key, { chat: notice.chat, id: notice.id }) || {
     remoteJid: notice.chat,
     fromMe: true,
     id: notice.id,
   };
   const isGroup = typeof key.remoteJid === 'string' && key.remoteJid.endsWith('@g.us');
-  const forms = connForms(conn);
-  if (isGroup && !key.participant && forms.length) key.participant = forms[0];
+  if (!isGroup) return key;
+  const forms = identityForms([key.participant, key.participantAlt, ...identityForms(notice.bot), ...connForms(conn)]);
+  if (!key.participant && forms.length) key.participant = forms[0];
+  const mode = await groupAddressingMode(notice, conn);
+  if (mode) {
+    key.addressingMode = mode;
+    const canonical = forms.find((form) => form.endsWith(mode === 'lid' ? '@lid' : '@s.whatsapp.net'));
+    if (canonical && canonical !== key.participant) {
+      key.participantAlt = key.participant;
+      key.participant = canonical;
+    }
+  }
   if (key.participant && !key.participantAlt) {
     const alt = forms.find((form) => form !== key.participant);
     if (alt) key.participantAlt = alt;
   }
+  if (key.participantAlt === key.participant) delete key.participantAlt;
   return key;
 };
 
@@ -147,14 +238,65 @@ const buildQuoted = (notice) => {
   return { key: quotedKey, message: { conversation: notice.quoted.text } };
 };
 
+// Manda la edición y espera la confirmación del servidor por
+// `messages.update`: sendMessage resuelve al relay, no al ack, y
+// una edición rechazada (p. ej. sender-key reutilizada) solo se
+// ve como status ERROR en ese evento. Devuelve 'confirmed',
+// 'error' (rechazo del servidor) o 'unconfirmed' (sin ack en la
+// ventana). Sin `conn.ev` no hay forma de escuchar: se acepta el
+// envío como antes. Lanza solo si el propio envío lanza.
+const sendEditAndWaitAck = async (conn, chat, content, options, noticeId, ackTimeoutMs) => {
+  if (typeof conn.ev?.on !== 'function' || typeof conn.ev?.off !== 'function') {
+    await conn.sendMessage(chat, content, options);
+    return 'confirmed';
+  }
+  const seen = [];
+  let notify = null;
+  const onUpdate = (updates) => {
+    for (const entry of Array.isArray(updates) ? updates : [updates]) {
+      if (entry?.key?.id) seen.push(entry);
+    }
+    if (notify) notify();
+  };
+  conn.ev.on('messages.update', onUpdate);
+  try {
+    const sent = await conn.sendMessage(chat, content, options);
+    // El ack viene con el id del stanza de edición; solo si el
+    // envío no devolvió id se acepta el del mensaje original (un
+    // ack tardío del aviso original no debe contar como edición
+    // confirmada).
+    const ids = new Set([sent?.key?.id || noticeId].filter(Boolean));
+    const deadline = Date.now() + ackTimeoutMs;
+    for (;;) {
+      const match = seen.find((entry) => ids.has(entry.key.id)
+        && (!entry.key.remoteJid || entry.key.remoteJid === chat)
+        && typeof entry.update?.status === 'number');
+      if (match) {
+        if (match.update.status === STATUS_ERROR) return 'error';
+        if (match.update.status >= STATUS_SERVER_ACK) return 'confirmed';
+      }
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) return 'unconfirmed';
+      await Promise.race([
+        new Promise((resolve) => { notify = resolve; }),
+        sleep(remaining),
+      ]);
+      notify = null;
+    }
+  } finally {
+    conn.ev.off('messages.update', onUpdate);
+  }
+};
+
 let editing = false;
 
 // Edita el aviso guardado a "reinicio terminado". Devuelve
-// 'edited', 'fallback' (mensaje nuevo) o false (sin aviso, aviso
-// de otro bot que aún puede editarlo, o fallo total: en ese caso
-// el registro se conserva para reintentar en la próxima conexión,
-// hasta que caduca). Nunca lanza: el arranque no se rompe por esto.
-export async function editRestartNotice(conn, { requireBotMatch = false } = {}) {
+// 'edited' (confirmado por ack), 'fallback' (mensaje nuevo) o
+// false (sin aviso, aviso de otro bot que aún puede editarlo, o
+// fallo total: en ese caso el registro se conserva para reintentar
+// en la próxima conexión, hasta que caduca). Nunca lanza: el
+// arranque no se rompe por esto.
+export async function editRestartNotice(conn, { requireBotMatch = false, ackTimeoutMs = EDIT_ACK_TIMEOUT_MS, retryDelaysMs = EDIT_RETRY_DELAYS_MS } = {}) {
   const notice = readRestartNotice();
   if (!notice) return false;
   const age = Date.now() - (notice.at || 0);
@@ -181,13 +323,21 @@ export async function editRestartNotice(conn, { requireBotMatch = false } = {}) 
     const options = quoted ? { quoted } : undefined;
     let lastError = null;
     if (!notice.at || age <= EDIT_WINDOW_MS) {
-      const editKey = buildEditKey(notice, conn);
-      for (const delay of EDIT_RETRY_DELAYS_MS) {
+      const editKey = await buildEditKey(notice, conn);
+      for (const delay of retryDelaysMs) {
         if (delay) await sleep(delay);
         try {
-          await conn.sendMessage(notice.chat, { text, edit: editKey }, options);
-          clearRestartNotice();
-          return 'edited';
+          const result = await sendEditAndWaitAck(conn, notice.chat, { text, edit: editKey }, options, notice.id, ackTimeoutMs);
+          if (result === 'confirmed') {
+            clearRestartNotice();
+            return 'edited';
+          }
+          lastError = new Error(result === 'error'
+            ? 'WhatsApp rechazó la edición del aviso (messages.update ERROR)'
+            : 'la edición del aviso no se confirmó (sin ack)');
+          // Rechazo o silencio del servidor: reintentar la misma
+          // edición no la arregla, se va al mensaje nuevo.
+          break;
         } catch (e) {
           lastError = e;
         }
@@ -197,7 +347,8 @@ export async function editRestartNotice(conn, { requireBotMatch = false } = {}) 
     }
     // Respaldo: mensaje nuevo con el mismo texto (citado si se
     // guardó la cita), para que el grupo/privado sí vea que el
-    // reinicio terminó aunque la edición no haya salido.
+    // reinicio terminó aunque la edición no haya salido. El
+    // registro solo se limpia cuando este mensaje ya salió.
     try {
       await conn.sendMessage(notice.chat, { text }, options);
       clearRestartNotice();
@@ -230,4 +381,4 @@ export async function editRestartNotice(conn, { requireBotMatch = false } = {}) 
   }
 }
 
-export default { saveRestartNotice, readRestartNotice, clearRestartNotice, editRestartNotice };
+export default { saveRestartNotice, readRestartNotice, clearRestartNotice, editRestartNotice, flushRestartSessions };

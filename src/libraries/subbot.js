@@ -671,7 +671,7 @@ export async function connectSubBot({ number, useCode = false, token = null, web
     // principal (MysticSession.json): escribe atómico (tmp + rename,
     // modo 0600) y solo lo toca el token de auth.
     const legacy = isLegacySession(uniqid);
-    const { state, saveCreds } = legacy
+    const { state, saveCreds, flush: flushSession } = legacy
       ? await useMultiFileAuthState(sessionFolder(uniqid))
       : await useSingleFileAuthState(sessionFile(uniqid));
     // La sesión ya existía antes de este intento (tiene identidad
@@ -820,6 +820,10 @@ export async function connectSubBot({ number, useCode = false, token = null, web
       conn.onCall = handlerModule.callUpdate.bind(conn);
       conn.connectionUpdate = connectionUpdate.bind(conn);
       conn.credsUpdate = saveCreds.bind(conn, true);
+      // Flush inmediato para .restart (ver main.js). La sesión
+      // multi-archivo heredada no trae flush: sus claves se
+      // escriben al momento y saveCreds basta.
+      conn.flushSession = flushSession || saveCreds;
       conn.ev.on('messages.upsert', conn.handler);
       conn.ev.on('group-participants.update', conn.participantsUpdate);
       conn.ev.on('groups.update', conn.groupsUpdate);
