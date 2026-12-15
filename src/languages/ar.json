@@ -4,6 +4,9 @@
   "___Criador": "https://github.com/BrunoSobrino"
  },
  "plugins": {
+  "media_documento": {
+   "texto1": "📄 تم الإرسال كمستند بسبب الحجم: {size} MB"
+  },
   "owner_limit": {
    "texto1": "💎 *خصم الحدود:* ✅ مُفعَّل",
    "texto2": "💎 *خصم الحدود:* ❌ معطَّل",

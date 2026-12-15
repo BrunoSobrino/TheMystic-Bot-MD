@@ -8,7 +8,7 @@ import { canonicalUserJid } from '../src/libraries/lid.js'
 // si el mapeo LID se aprende entre la búsqueda y el `.ytv N`.
 const findMyList = (conn, sender) => (global.videoList || []).find((item) => canonicalUserJid(conn, item.from) === canonicalUserJid(conn, sender))
 
-let limit = 100
+let limit = 15
 
 const extractVideoId = (link) => {
   const m = String(link || '').match(/(?:[?&]v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/)

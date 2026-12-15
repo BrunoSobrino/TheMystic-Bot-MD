@@ -22,6 +22,7 @@ import { createFakeQuoted } from "./fake-messages.js";
 import { buttonsEnabled } from "./buttons-config.js";
 import { applyButtonPolicy, buildClassicQuickContent, classicQuickPairs, getButtonMode, quotedContextInfo } from "./buttons-policy.js";
 import { enrichElaina150Media } from "./elaina150.js";
+import { sendWithDocumentFallback } from "./media-document.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -139,6 +140,7 @@ export function makeWASocket(connectionOptions, options = {}) {
     // guardan en caché para no convertir el mismo audio cada vez.
     const _sendMessage = conn.sendMessage.bind(conn);
     const _pttCache = new Map();
+    const _docNoticeCache = new Map();
     const _toPTTAudio = async (audio) => {
         let buffer = null;
         let cacheKey = null;
@@ -198,7 +200,25 @@ export function makeWASocket(connectionOptions, options = {}) {
         // Sin helper (librería vieja) o ante cualquier fallo, el
         // contenido sale tal cual, como antes.
         content = await enrichElaina150Media(content, { getVideoMetadata, getAudioDuration });
-        return _sendMessage(jid, content, options);
+        // Audio/video que supera el límite de media de WhatsApp (~16 MB)
+        // va como documento, con aviso corto de peso en el idioma del
+        // usuario. Central: cubre play, spotify, tiktok, facebook y
+        // cualquier plugin que mande audio/video por sendMessage.
+        const sender = options?.quoted?.key?.participant || options?.quoted?.key?.remoteJid || jid;
+        const noticeFor = (size) => {
+            const mb = size ? (size / 1024 / 1024).toFixed(2) : '?';
+            try {
+                const idioma = global.db?.data?.users?.[sender]?.language || global.defaultLenguaje || 'es';
+                if (!_docNoticeCache.has(idioma)) {
+                    const json = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`, 'utf8'));
+                    _docNoticeCache.set(idioma, json.plugins?.media_documento?.texto1 || '📄 Enviado como documento por peso: {size} MB');
+                }
+                return _docNoticeCache.get(idioma).replace('{size}', mb);
+            } catch {
+                return `📄 Enviado como documento por peso: ${mb} MB`;
+            }
+        };
+        return sendWithDocumentFallback(_sendMessage, jid, content, options, noticeFor);
     };
 
     const sock = Object.defineProperties(conn, {

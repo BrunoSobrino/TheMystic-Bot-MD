@@ -4,6 +4,9 @@
   "___Criador": "https://github.com/BrunoSobrino"
  },
  "plugins": {
+  "media_documento": {
+   "texto1": "📄 Sent as document due to size: {size} MB"
+  },
   "owner_limit": {
    "texto1": "💎 *Limit charging:* ✅ ENABLED",
    "texto2": "💎 *Limit charging:* ❌ DISABLED",

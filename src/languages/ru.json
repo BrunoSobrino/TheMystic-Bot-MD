@@ -4,6 +4,9 @@
   "___Criador": "https://github.com/BrunoSobrino"
  },
  "plugins": {
+  "media_documento": {
+   "texto1": "📄 Отправлено как документ из-за веса: {size} МБ"
+  },
   "owner_limit": {
    "texto1": "💎 *Оплата лимитами:* ✅ ВКЛЮЧЕНА",
    "texto2": "💎 *Оплата лимитами:* ❌ ВЫКЛЮЧЕНА",
