@@ -2583,7 +2583,8 @@
       "texto41": "⚠️ Je n'ai plus pu confirmer cela : tes permissions ou la cible ont changé, ou cette action ne peut pas être demandée via l'IA. Je n'ai rien exécuté.",
       "texto42": "⚠️ Pour cela, *mentionne* la personne ou *cite son message* dans la même demande. Je n'ai rien exécuté.",
       "texto43": "🔒 *Confirmation renforcée (owner uniquement)*\nAction : *.{comando}*{args}\nC'est une commande owner informative ou réversible de la liste sûre. Seul toi, l'owner réel, peux confirmer. Si tu ne confirmes pas sous 5 minutes, il ne se passe rien.",
-      "texto44": "🔒 Je n'ai pas pu confirmer cela : seul l'owner réel peut le demander par l'IA avec confirmation renforcée. Je n'ai rien exécuté."
+      "texto44": "🔒 Je n'ai pas pu confirmer cela : seul l'owner réel peut le demander par l'IA avec confirmation renforcée. Je n'ai rien exécuté.",
+      "texto45": "⚠️ L'IA n'a pas répondu pour le moment. Réessaie dans un instant, ou écris la commande toi-même (ex. *.play nom de la chanson*)."
   },
   "herramientas_clima": {
    "texto1": "*[❗𝐈𝐍𝐅𝐎❗] É𝙲𝚁𝙸𝚂 𝙻𝙴 𝙽𝙾𝙼 𝙳𝙴 𝚃𝙾𝙽 𝙿𝙰𝚈𝚂 𝙾𝚄 𝙳𝙴 𝚃𝙰 𝚅𝙸𝙻𝙻𝙴*",

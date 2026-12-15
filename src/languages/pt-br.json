@@ -2583,7 +2583,8 @@
       "texto41": "⚠️ Não consegui mais confirmar isso: suas permissões ou o alvo mudaram, ou essa ação não pode ser pedida pela IA. Não executei nada.",
       "texto42": "⚠️ Para isso preciso que você *mencione* a pessoa ou *cite a mensagem dela* no mesmo pedido. Não executei nada.",
       "texto43": "🔒 *Confirmação reforçada (só owner)*\nAção: *.{comando}*{args}\nÉ um comando owner informativo ou reversível da lista segura. Só você, o owner real, pode confirmar. Se não confirmar em 5 minutos, nada acontece.",
-      "texto44": "🔒 Não pude confirmar isso: só o owner real pode pedir pela IA e com confirmação reforçada. Não executei nada."
+      "texto44": "🔒 Não pude confirmar isso: só o owner real pode pedir pela IA e com confirmação reforçada. Não executei nada.",
+      "texto45": "⚠️ A IA não respondeu agora. Tente de novo em um momento, ou escreva o comando você mesmo (ex. *.play nome da música*)."
   },
   "herramientas_clima": {
    "texto1": "*[❗𝐈𝐍𝐅𝐎❗] 𝙳𝙸𝙶𝙸𝚃𝙴 𝙾 𝙽𝙾𝙼𝙴 𝙳𝙾 𝚂𝙴𝚄 𝙿𝙰𝙸́𝚂 𝙾𝚄 𝙲𝙸𝙳𝙰𝙳𝙴*",

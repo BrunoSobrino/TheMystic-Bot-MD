@@ -2579,7 +2579,8 @@
       "texto41": "⚠️ I could no longer confirm that: your permissions or the target changed, or that action cannot be requested through the AI. I ran nothing.",
       "texto42": "⚠️ For that I need you to *mention* the person or *quote their message* in the same request. I ran nothing.",
       "texto43": "🔒 *Reinforced confirmation (owner only)*\nAction: *.{comando}*{args}\nThis is an informative or reversible owner command from the safe list. Only you, the real owner, can confirm. If you do not confirm within 5 minutes, nothing happens.",
-      "texto44": "🔒 I could not confirm that: only the real owner can ask for it through the AI with reinforced confirmation. I ran nothing."
+      "texto44": "🔒 I could not confirm that: only the real owner can ask for it through the AI with reinforced confirmation. I ran nothing.",
+      "texto45": "⚠️ The AI did not answer right now. Try again in a moment, or type the command yourself (e.g. *.play song name*)."
   },
   "herramientas_clima": {
    "texto1": "*[❗] Enter the name of your country or city*",

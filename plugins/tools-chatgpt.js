@@ -25,6 +25,7 @@ import {
 import {
     ambiguousDownloadOptions,
     cancelIa2SequenceByText,
+    detectNaturalDownloadRequest,
     dropIa2Sequence,
     extractIa2ButtonId,
     ia2NoticeAllowed,
@@ -264,7 +265,7 @@ async function sendIa2Options(conn, m, { text, options, entries, ctx, userText, 
         return;
     }
     const validOptions = validated.options;
-    await sendIaAnswer(conn, m, text);
+    try { await sendIaAnswer(conn, m, text); } catch { await m.reply(text); }
     let mode = 'text';
     try { mode = getButtonMode(m); } catch {}
     const { seq, buttonIds } = registerIa2Sequence({
@@ -444,10 +445,23 @@ let handler = async (m, { conn, args, usedPrefix, command, text, isROwner, isOwn
         setPresence('composing');
         try {
             const askAI = async (prompt) => {
-                const res = await askDola(prompt);
-                const result = res?.text?.trim();
-                if (!result) throw new Error('Dola: respuesta vacía');
-                return result;
+                // Un reintento con conversación nueva: la sesión
+                // compartida de Dola a veces muere en el panel
+                // (límite/IP) y sin esto todo .ia2 caía al error
+                // genérico. Si el reintento también falla, error
+                // marcado para responder útil, no genérico.
+                let lastError = null;
+                for (const opts of [{}, { isNew: true }]) {
+                    try {
+                        const res = await askDola(prompt, opts);
+                        const result = res?.text?.trim();
+                        if (result) return result;
+                        lastError = new Error('Dola: respuesta vacía');
+                    } catch (err) { lastError = err; }
+                }
+                const error = lastError || new Error('Dola: sin respuesta');
+                error.ia2DolaFailed = true;
+                throw error;
             };
 
             // Si el pedido es un documento ("hazme un PDF de..."), primero
@@ -550,6 +564,43 @@ let handler = async (m, { conn, args, usedPrefix, command, text, isROwner, isOwn
                     totalUsable
                 });
             } catch {}
+            // Descarga natural de YouTube ("descargarme X en yt"):
+            // se resuelve sin Dola (botones Audio/Video o directo si
+            // dijeron formato), validando igual clase allow/permisos
+            // de quien pide. Si Dola está caído en el panel, este
+            // pedido ya no muere con el error genérico.
+            const naturalDownload = detectNaturalDownloadRequest(text, catalogEntries);
+            if (naturalDownload) {
+                const audit = makeIa2Audit(conn, m);
+                if (naturalDownload.format) {
+                    const outcome = await executeIa2Command({
+                        conn, m,
+                        intent: { command: naturalDownload.command, args: naturalDownload.args },
+                        entries: catalogEntries,
+                        ctx: catalogCtx || {},
+                        userText: text,
+                        audit,
+                        beforeEmit: async (commandText) => {
+                            await m.reply((tradutor.texto19 || '▶️ Ejecutando *{comando}* como si lo escribieras tú...')
+                                .replace('{comando}', commandText));
+                        }
+                    });
+                    if (!outcome.ok) {
+                        await m.reply(tradutor.texto20 || '⚠️ No ejecuté eso: ese comando no está en mi lista ejecutable o no se puede pedir por la IA. Escríbelo a mano si lo necesitas, o revisa *.menu*.');
+                    }
+                    return;
+                }
+                await sendIa2Options(conn, m, {
+                    text: tradutor.texto28 || '¿Lo descargo en audio o en video?',
+                    options: naturalDownload.options,
+                    entries: catalogEntries,
+                    ctx: catalogCtx || {},
+                    userText: text,
+                    tradutor,
+                    audit
+                });
+                return;
+            }
             const result = await askAI(buildIa2Prompt({
                 persona: tradutor.texto2,
                 rules: tradutor.texto16,
@@ -706,7 +757,9 @@ let handler = async (m, { conn, args, usedPrefix, command, text, isROwner, isOwn
     } catch (error) {
       import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, error)).catch(() => {});
         console.error('Error completo:', error);
-        m.reply(tradutor?.texto4);
+        m.reply(error?.ia2DolaFailed
+            ? (tradutor?.texto45 || '⚠️ La IA no respondió ahorita. Inténtalo otra vez en un momento, o escribe el comando a mano (ej. *.play nombre de la canción*).')
+            : tradutor?.texto4);
     }
 };
 
