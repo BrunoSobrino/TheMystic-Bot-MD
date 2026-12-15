@@ -34,6 +34,9 @@
 //     métodos sin red; con argumento, newsletterMetadata resumido
 //   .probar catalogo [jid]   -> solo lectura: sin argumento lista métodos
 //     sin red; con argumento, getCatalog+getCollections resumidos
+//   .probar username [@usuario|lid] -> solo lectura: sin argumento lista
+//     métodos sin red; con @usuario resuelve su LID (store + USync) y con
+//     un LID resuelve su username. Solo owner; no vuelca el store.
 //   .probar estado           -> cita fabricada de estado (status@broadcast):
 //     tarjeta "WhatsApp · Estado / Contacto" sobre un texto de prueba
 //   .probar cupon|dashboard  -> interactivo crudo { interactive } con imagen
@@ -751,6 +754,29 @@ const handler = async (m, { conn, text }) => {
       } else lines.push('• getCollections: ❌ no disponible');
       lines.push(...summarizeCatalog(catalog, collections));
       return m.reply(lines.join('\n'));
+    }
+
+    if (sub === 'username' || sub === 'usuario') {
+      const methods = ['getLIDForUsername', 'getUsernameForLID', 'onWhatsAppUsername', 'getUsernames'];
+      const presence = methods.map((name) => `• ${name}: ${typeof conn[name] === 'function' ? '✅' : '❌'}`).join('\n');
+      const storeOk = typeof conn.signalRepository?.usernameMapping?.getLIDForUsername === 'function';
+      if (!args[0]) {
+        return m.reply(`👤 *Username ↔ LID (solo lectura)*\n${presence}\n• signalRepository.usernameMapping: ${storeOk ? '✅' : '❌'}\n\nSin argumento no se llama a la red. Uso: *.probar username @usuario* o *.probar username <lid@lid>*`);
+      }
+      const arg = args[0].trim();
+      try {
+        if (/@(hosted\.)?lid$/i.test(arg)) {
+          if (typeof conn.getUsernameForLID !== 'function') return notAvailable('getUsernameForLID');
+          const username = await conn.getUsernameForLID(arg);
+          return m.reply(username ? `👤 *Username ↔ LID*\n• LID: ${arg}\n• Username: @${username}` : `👤 Sin username conocido para ese LID (ni en el store ni por USync).`);
+        }
+        const username = arg.replace(/^@/, '');
+        if (typeof conn.getLIDForUsername !== 'function') return notAvailable('getLIDForUsername');
+        const lid = await conn.getLIDForUsername(username);
+        return m.reply(lid ? `👤 *Username ↔ LID*\n• Username: @${username}\n• LID: ${lid}` : `👤 Sin LID conocido para @${username} (ni en el store ni por USync; puede no existir o pedir PIN).`);
+      } catch (e) {
+        return m.reply(`❌ username: ${e?.message || e}`);
+      }
     }
 
     if (sub === 'viewonce') {
