@@ -10,8 +10,8 @@ import {
     parseDocumentStyle,
     sanitizeDocumentNotice
 } from '../src/libraries/ia-docs.js';
-import { sendIaAnswer } from '../src/libraries/rich-style.js';
-import { buildIa2Prompt, IA2_CATALOG_HEADER_FALLBACK } from '../src/libraries/ia2-prompt.js';
+import { sendIaAnswer, sanitizeWhatsAppText } from '../src/libraries/rich-style.js';
+import { buildIa2Prompt, IA2_CATALOG_HEADER_FALLBACK, resolveConfiguredLanguage } from '../src/libraries/ia2-prompt.js';
 import { buildIa2Catalog, formatIa2Catalog, selectIa2Catalog } from '../src/libraries/ia2-catalog.js';
 import { buildIa2ReinjectedMessage, executeIa2Command, parseIa2Intent } from '../src/libraries/ia2-exec.js';
 import {
@@ -76,7 +76,7 @@ function makeIa2Audit(conn, m) {
 
 function ia2Tradutor(m) {
     try {
-        const idioma = global.db.data.users[m.sender]?.language || global.defaultLenguaje;
+        const idioma = resolveConfiguredLanguage(m) || global.defaultLenguaje || 'es';
         return JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`)).plugins.herramientas_chatgpt;
     } catch {
         return {};
@@ -88,7 +88,7 @@ function ia2Tradutor(m) {
 // escribieras tú". Si la IA no trae anuncio, texto19 de respaldo,
 // también en primera persona.
 function ia2DoingText(tradutor, commandText, reply = '') {
-    const clean = String(reply || '').trim();
+    const clean = sanitizeWhatsAppText(String(reply || '')).trim();
     if (clean) return clean;
     return (tradutor.texto19 || 'Claro, ahora lo hago: *{comando}*...')
         .replace('{comando}', commandText);
@@ -350,7 +350,8 @@ async function sendIa2Options(conn, m, { text, options, entries, ctx, userText, 
         return;
     }
     const validOptions = validated.options;
-    try { await sendIaAnswer(conn, m, text); } catch { await m.reply(text); }
+    const cleanText = sanitizeWhatsAppText(text);
+    try { await sendIaAnswer(conn, m, cleanText); } catch { await m.reply(cleanText); }
     let mode = 'text';
     try { mode = getButtonMode(m); } catch {}
     const { seq, buttonIds } = registerIa2Sequence({
@@ -420,7 +421,7 @@ async function sendIa2Confirmation(conn, m, { validation, tradutor, audit, owner
             .replace('{comando}', command)
             .replace('{args}', args ? ` ${args}` : '')
             .replace('{objetivo}', objetivo);
-    const summaryWithReply = reply ? `${String(reply).trim()}\n\n${summary}` : summary;
+    const summaryWithReply = reply ? `${sanitizeWhatsAppText(String(reply)).trim()}\n\n${sanitizeWhatsAppText(summary)}` : sanitizeWhatsAppText(summary);
     const options = [
         {
             label: tradutor.texto39 || '✅ Confirmar',
@@ -485,7 +486,7 @@ async function sendIa2Confirmation(conn, m, { validation, tradutor, audit, owner
 let handler = async (m, { conn, args, usedPrefix, command, text, isROwner, isOwner, isMods, isPrems, isAdmin, isBotAdmin }) => {
 
         const datas = global;
-        const idioma = datas.db.data.users[m.sender]?.language || global.defaultLenguaje;
+        const idioma = resolveConfiguredLanguage(m) || global.defaultLenguaje || 'es';
         const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`));
         const tradutor = _translate.plugins.herramientas_chatgpt;
 
@@ -744,6 +745,7 @@ let handler = async (m, { conn, args, usedPrefix, command, text, isROwner, isOwn
             }
             const result = await askAI(buildIa2Prompt({
                 persona: tradutor.texto2,
+                language: idioma,
                 rules: tradutor.texto16,
                 catalog,
                 execution: tradutor.texto18,
@@ -796,7 +798,7 @@ let handler = async (m, { conn, args, usedPrefix, command, text, isROwner, isOwn
                 return;
             }
             if (intent.kind === 'question') {
-                await m.reply(intent.question);
+                await m.reply(sanitizeWhatsAppText(intent.question));
                 return;
             }
             if (intent.kind === 'command' || intent.kind === 'reject') {

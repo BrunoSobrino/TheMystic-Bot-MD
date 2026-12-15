@@ -112,7 +112,7 @@ export async function menuThumbnail(size = 640) {
 // manda `text` plano, que sí lleva la URL escrita.
 //   text: versión en texto plano (con la URL) para el fallback.
 
-export default { supportsRich, sendRichOrText, sendAIRichCard, menuThumbnail, sendSearchCarousel, sendCouponOrText, cleanRichLabel, parseIaAnswer, formatIaAnswerText, sendIaAnswer };
+export default { supportsRich, sendRichOrText, sendAIRichCard, menuThumbnail, sendSearchCarousel, sendCouponOrText, cleanRichLabel, parseIaAnswer, formatIaAnswerText, sendIaAnswer, sanitizeWhatsAppText };
 
 // Carrusel de búsqueda citado (Fase 3), patrón .tiktoksearch confirmado
 // en panel: interactiveMessage con carouselMessage, contextInfo de cita
@@ -239,6 +239,35 @@ export async function sendCouponOrText(conn, m, { title = 'TheMystic-Bot', body 
   return sendRichOrText(conn, m, { rich, text, fallback });
 }
 
+
+// Saneador de formato WhatsApp para textos de IA/anuncios/errores:
+// **negrita** -> *negrita*, \\n literal -> salto real, títulos # ->
+// *título*, enlaces [texto](url) -> texto (url), y saltos excesivos
+// a máximo un renglón en blanco. NO toca el interior de bloques de
+// código ``` ni las filas de tabla markdown (parseIaAnswer las
+// convierte aparte). Pura, para stubs.
+export function sanitizeWhatsAppText(value) {
+  const source = String(value ?? '');
+  if (!source) return source;
+  const cleanChunk = (chunk) => String(chunk)
+    .replace(/\\r\\n|\\n|\\r/g, '\n')
+    .replace(/\*\*([^*\n]+)\*\*/g, '*$1*')
+    .replace(/__(\S[^_\n]*?)__/g, '*$1*')
+    .replace(/^#{1,6}\s+(.+)$/gm, '*$1*')
+    .replace(/\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/g, '$1 ($2)')
+    .replace(/\n{3,}/g, '\n\n');
+  // Fuera de bloques de código se sanea; dentro, tal cual. Las filas
+  // de tabla (| ... |) solo pierden ** y \\n literal.
+  return source.split(/(```[\s\S]*?(?:```|$))/g).map((part) => {
+    if (part.startsWith('```')) return part;
+    return part.split('\n').map((line) =>
+      /^\s*\|.*\|\s*$/.test(line)
+        ? line.replace(/\\n/g, ' ').replace(/\*\*/g, '')
+        : cleanChunk(line)
+    ).join('\n').replace(/\n{3,}/g, '\n\n');
+  }).join('');
+}
+
 // Respuesta de IA (Fase 6): texto normal con personalidad por defecto;
 // tarjeta AIRich SOLO si la respuesta trae bloque de código (```) o
 // tabla markdown, que es donde la tarjeta aporta (código/tabla
@@ -334,7 +363,7 @@ export function parseIaAnswer(text) {
 // a formato WhatsApp. Sin tabla ni markdown que corregir devuelve el
 // texto tal cual. Pura, para stubs.
 export function formatIaAnswerText(answer) {
-  const text = String(answer ?? '').trim();
+  const text = sanitizeWhatsAppText(String(answer ?? '')).trim();
   if (!text) return text;
   const parsed = parseIaAnswer(text);
   const hasTable = parsed.segments.some((seg) => seg.type === 'table');
@@ -385,7 +414,7 @@ export async function sendIaAnswer(conn, m, answer, { title = '🤖 The Mystic -
         const sent = await sendAIRichCard(c, msg, (rich) => {
           rich.setTitle(parsed.title || title);
           for (const seg of parsed.segments) {
-            if (seg.type === 'text') rich.addText(seg.text);
+            if (seg.type === 'text') rich.addText(sanitizeWhatsAppText(seg.text));
             else if (seg.type === 'code') rich.addCode(seg.lang, seg.code);
             else if (seg.type === 'table') rich.addTable(seg.rows);
           }

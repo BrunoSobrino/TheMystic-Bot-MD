@@ -2,6 +2,7 @@ import fs from 'fs';
 import { askGemini, assertGeminiConfigured, clearHistory, GeminiConfigError, MAX_INLINE_BYTES } from '../src/libraries/gemini.js';
 import { canonicalUserJid } from '../src/libraries/lid.js';
 import { sendIaAnswer } from '../src/libraries/rich-style.js';
+import { iaLanguageInstruction, resolveConfiguredLanguage } from '../src/libraries/ia2-prompt.js';
 
 // .ia = Gemini (2026-12-14, orden de Bruno). La IA anterior (Dola +
 // documentos) vive ahora en .ia2 (tools-chatgpt.js). Base de Bruno
@@ -15,7 +16,7 @@ const INLINE_MIME = /^(image|video|audio)\//;
 const MAX_TEXT_DOC_CHARS = 200000;
 
 let handler = async (m, { conn, text, usedPrefix, command }) => {
-    const idioma = global.db.data.users[m.sender]?.language || global.defaultLenguaje;
+    const idioma = resolveConfiguredLanguage(m) || global.defaultLenguaje || 'es';
     const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`));
     const tradutor = _translate.plugins.herramientas_chatgpt;
 
@@ -76,8 +77,9 @@ let handler = async (m, { conn, text, usedPrefix, command }) => {
             parts.push({ text: query || (tradutor.texto15 || 'Describe y analiza este archivo.') });
 
             const systemInstruction = [
+                iaLanguageInstruction(resolveConfiguredLanguage(m)),
                 tradutor.texto2,
-                'Responde en el idioma en que te escriba el usuario, con tu personalidad. ' +
+                'Responde con tu personalidad en el idioma configurado indicado arriba, con formato de WhatsApp: *negritas* con un solo asterisco, _cursiva_, listas con • (un ejemplo por renglón), pocos emojis, nada de **markdown** ni títulos con #. ' +
                 'Si la respuesta incluye código o una tabla, usa bloques de código markdown y tablas markdown.'
             ].filter(Boolean).join('\n');
 
