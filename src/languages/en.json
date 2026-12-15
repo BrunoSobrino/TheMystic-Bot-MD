@@ -2563,7 +2563,13 @@
       "texto25": "❌ Cancelled. I did not run anything.",
       "texto26": "⌛ That option already expired or is not valid. Ask me again with *.ia2*.",
       "texto27": "⚠️ That button belongs to another user; ask with *.ia2* to get your own options.",
-      "texto28": "Should I download it as audio or video?"
+      "texto28": "Should I download it as audio or video?",
+      "texto29": "🔒 Only the owner can change or check the *.ia2* wake word.",
+      "texto30": "✅ Wake word *on*: call me *Mystic*, *Mysitc* or *opti* (temporary) with a request and I reply like *.ia2*, with your permissions.",
+      "texto31": "⏸️ Wake word *off*: I only reply with *.ia2*.",
+      "texto32": "🔔 The *.ia2* wake word is *on* (Mystic / Mysitc / temporary opti). Turn it off with *.ia2 wake off*.",
+      "texto33": "🔕 The *.ia2* wake word is *off*. Turn it on with *.ia2 wake on*.",
+      "texto34": "Use: *.ia2 wake on* to turn it on, *.ia2 wake off* to turn it off, *.ia2 wake* to see the status. Owner only."
   },
   "herramientas_clima": {
    "texto1": "*[❗] Enter the name of your country or city*",

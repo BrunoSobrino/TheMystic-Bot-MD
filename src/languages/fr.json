@@ -2567,7 +2567,13 @@
       "texto25": "❌ Annulé. Je n'ai rien exécuté.",
       "texto26": "⌛ Cette option a expiré ou n'est pas valide. Redemande-moi avec *.ia2*.",
       "texto27": "⚠️ Ce bouton appartient à un autre utilisateur ; demande avec *.ia2* pour avoir tes options.",
-      "texto28": "Je le télécharge en audio ou en vidéo ?"
+      "texto28": "Je le télécharge en audio ou en vidéo ?",
+      "texto29": "🔒 Seul l'owner peut changer ou consulter le mot d'activation de *.ia2*.",
+      "texto30": "✅ Mot d'activation *activé* : appelle-moi *Mystic*, *Mysitc* ou *opti* (temporaire) avec une demande et je réponds comme *.ia2*, avec tes permissions.",
+      "texto31": "⏸️ Mot d'activation *désactivé* : je réponds seulement avec *.ia2*.",
+      "texto32": "🔔 Le mot d'activation de *.ia2* est *activé* (Mystic / Mysitc / opti temporaire). Éteins-le avec *.ia2 wake off*.",
+      "texto33": "🔕 Le mot d'activation de *.ia2* est *désactivé*. Allume-le avec *.ia2 wake on*.",
+      "texto34": "Usage : *.ia2 wake on* pour activer, *.ia2 wake off* pour désactiver, *.ia2 wake* pour voir l'état. Owner seulement."
   },
   "herramientas_clima": {
    "texto1": "*[❗𝐈𝐍𝐅𝐎❗] É𝙲𝚁𝙸𝚂 𝙻𝙴 𝙽𝙾𝙼 𝙳𝙴 𝚃𝙾𝙽 𝙿𝙰𝚈𝚂 𝙾𝚄 𝙳𝙴 𝚃𝙰 𝚅𝙸𝙻𝙻𝙴*",

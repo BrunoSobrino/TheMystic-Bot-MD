@@ -12,13 +12,23 @@ import {
 import { sendIaAnswer } from '../src/libraries/rich-style.js';
 import { buildIa2Prompt, IA2_CATALOG_HEADER_FALLBACK } from '../src/libraries/ia2-prompt.js';
 import { buildIa2Catalog, formatIa2Catalog, selectIa2Catalog } from '../src/libraries/ia2-catalog.js';
-import { executeIa2Command, parseIa2Intent } from '../src/libraries/ia2-exec.js';
+import { buildIa2ReinjectedMessage, executeIa2Command, parseIa2Intent } from '../src/libraries/ia2-exec.js';
+import {
+    canToggleIa2Wake,
+    detectIa2Wake,
+    ia2WakeGuard,
+    ia2WakeSenderIsBot,
+    isIa2WakeEnabled,
+    parseIa2WakeToggle,
+    tryAcquireIa2WakeCooldown
+} from '../src/libraries/ia2-wake.js';
 import {
     ambiguousDownloadOptions,
     cancelIa2SequenceByText,
     dropIa2Sequence,
     extractIa2ButtonId,
     ia2NoticeAllowed,
+    ia2SameUser,
     ia2SenderForms,
     registerIa2Sequence,
     resolveIa2ButtonTap,
@@ -69,6 +79,42 @@ function ia2Ctx(m, { isROwner, isOwner, isMods, isPrems, isAdmin, isBotAdmin }) 
         level: dbUser.level || 0,
         restrict: global.opts?.restrict
     };
+}
+
+// Fase 4: ajustes de ESTE bot en settings[botId] (el handler los
+// rellena con los defaults de constants.js: ia2WakeEnabled false).
+// Cada sub-bot tiene el suyo apagado hasta que el owner lo encienda
+// en ese bot; el toggle persiste en la base de datos.
+function ia2WakeSettings(conn, create = false) {
+    const dbSettings = global.db?.data?.settings;
+    if (!dbSettings || !conn?.user?.id) return {};
+    if (create && (typeof dbSettings[conn.user.id] !== 'object' || dbSettings[conn.user.id] === null)) {
+        dbSettings[conn.user.id] = {};
+    }
+    return dbSettings[conn.user.id] || {};
+}
+
+// Identidades (id/lid/jid) de un bot conectado, tal cual las trae
+// la conexión. Sirven para no despertar al propio bot ni a un
+// sub-bot y para comparar el bot primario del chat, con LID.
+function ia2BotForms(bot) {
+    return [bot?.user?.id, bot?.user?.lid, bot?.user?.jid]
+        .filter((f) => typeof f === 'string' && f.includes('@'));
+}
+function ia2AllBotForms(conn) {
+    const bots = [conn, global.conn, ...(global.conns || [])].filter(Boolean);
+    return [...new Set(bots.flatMap((bot) => ia2BotForms(bot)))];
+}
+// Bot primario del chat frente a ESTE bot: sin primario, soy el
+// primario, el primario es otro y está activo, o es otro pero no
+// está activo (atiende este bot, igual que el handler).
+function ia2PrimaryState(conn, m, lidMapping) {
+    const primary = global.db?.data?.chats?.[m.chat]?.setPrimaryBot;
+    if (!primary) return 'none';
+    if (ia2SameUser(ia2BotForms(conn), [primary], lidMapping)) return 'self';
+    const bots = [global.conn, ...(global.conns || [])].filter(Boolean);
+    const active = bots.some((bot) => ia2SameUser(ia2BotForms(bot), [primary], lidMapping));
+    return active ? 'other-active' : 'other-inactive';
 }
 
 // Ejecuta la opción elegida (botón o número) reinyectando por el
@@ -174,6 +220,37 @@ let handler = async (m, { conn, args, usedPrefix, command, text, isROwner, isOwn
 
     try {
         if (!text) return m.reply(tradutor.texto10 || (Array.isArray(tradutor.texto1) ? tradutor.texto1.join('\n') : tradutor.texto1));
+
+        // Fase 4: toggle de la palabra de activación (.ia2 wake
+        // on|off, .ia2 wake = estado). Solo owner/rowner REALES del
+        // handler (identidad LID ya resuelta): un normal que lo pida
+        // a mano o vía wake ("Mystic, wake on" llega reinyectado con
+        // SU identidad) es rechazado y nada cambia. Persiste en
+        // settings[bot].ia2WakeEnabled (default off en constants.js).
+        const wakeToggle = parseIa2WakeToggle(text);
+        if (wakeToggle) {
+            const audit = makeIa2Audit(conn, m);
+            if (!canToggleIa2Wake({ isROwner, isOwner })) {
+                audit({ event: 'wake-toggle-rejected', command: 'ia2', reason: 'not-owner', argsLength: 0 });
+                return m.reply(tradutor.texto29 || '🔒 Solo el owner puede cambiar o consultar la palabra de activación de *.ia2*.');
+            }
+            const settings = ia2WakeSettings(conn, true);
+            if (wakeToggle.action === 'usage') {
+                return m.reply(tradutor.texto34 || 'Uso: *.ia2 wake on* para activar, *.ia2 wake off* para desactivar, *.ia2 wake* para ver el estado. Solo owner.');
+            }
+            if (wakeToggle.action === 'status') {
+                audit({ event: 'wake-status', command: 'ia2', reason: isIa2WakeEnabled(settings) ? 'on' : 'off', argsLength: 0 });
+                return m.reply(isIa2WakeEnabled(settings)
+                    ? (tradutor.texto32 || '🔔 La palabra de activación de *.ia2* está *activada* (Mystic / Mysitc / opti temporal). Apágala con *.ia2 wake off*.')
+                    : (tradutor.texto33 || '🔕 La palabra de activación de *.ia2* está *desactivada*. Enciéndela con *.ia2 wake on*.'));
+            }
+            settings.ia2WakeEnabled = wakeToggle.action === 'on';
+            try { if (typeof global.db.write === 'function') global.db.write(); } catch {}
+            audit({ event: settings.ia2WakeEnabled ? 'wake-on' : 'wake-off', command: 'ia2', reason: null, argsLength: 0 });
+            return m.reply(settings.ia2WakeEnabled
+                ? (tradutor.texto30 || '✅ Palabra de activación *activada*: llámame *Mystic*, *Mysitc* u *opti* (temporal) con una petición y respondo como *.ia2*, con tus permisos.')
+                : (tradutor.texto31 || '⏸️ Palabra de activación *desactivada*: solo respondo con *.ia2*.'));
+        }
 
         // Fase 2 estilos/IA: "escribiendo..." mientras la IA piensa, y se
         // quita al responder (también si hay error).
@@ -375,7 +452,9 @@ let handler = async (m, { conn, args, usedPrefix, command, text, isROwner, isOwn
 };
 
 // Fase 3: toque de botón .ia2, elección por número (iOS/texto) y
-// cancelación por texto libre. La identidad es SOLO la del mensaje
+// cancelación por texto libre. Fase 4: palabra de activación
+// Mystic/Mysitc/opti (toggle owner, default off) reinyectada como
+// .ia2 por el handler completo. La identidad es SOLO la del mensaje
 // real (m.sender canónico/LID resuelto por handler.js y formas del
 // JID tal cual llegaron); ningún ID/texto fija sender/jid/chat.
 // Botón de otro usuario, vencido o inventado: no ejecuta y avisa
@@ -441,7 +520,61 @@ handler.before = async function (m, { conn, isROwner, isOwner, isMods, isPrems, 
                 event: 'options-cancelled', command: null, reason: 'free-text', argsLength: 0
             });
         }
-        return false;
+        // Fase 4: palabra de activación. Solo con el toggle del
+        // owner encendido en ESTE bot y solo solicitud dirigida
+        // (detectIa2Wake: abre con vocativo opcional o cierra una
+        // petición clara; mención casual, prefijo de comando o duda
+        // = callar). El texto libre ya canceló la secuencia de
+        // botones viva arriba, también cuando es wake. Guardas con
+        // la identidad real del mensaje (nunca el texto): propio
+        // bot/sub-bots, baneados, modoadmin y bot primario; la
+        // reinyección como ".ia2 <petición>" por el handler completo
+        // las recalcula todas (LID, límite, registro) y hereda
+        // identidad/tablas/catálogo/ejecución allow/botones con los
+        // permisos de quien llamó, sin permiso extra por el nombre.
+        const wake = detectIa2Wake(text);
+        if (!wake) return false;
+        const dbUser = global.db?.data?.users?.[m.sender] || {};
+        const dbChat = global.db?.data?.chats?.[m.chat] || {};
+        const guard = ia2WakeGuard({
+            enabled: isIa2WakeEnabled(ia2WakeSettings(conn)),
+            fromMe: m.fromMe,
+            isBaileys: m.isBaileys,
+            senderIsBot: ia2WakeSenderIsBot(senderForms, ia2AllBotForms(conn), lidMapping),
+            chat: m.chat,
+            isGroup: Boolean(m.isGroup),
+            userBanned: dbUser.banned,
+            chatBanned: dbChat.isBanned,
+            modoadmin: dbChat.modoadmin,
+            isAdmin, isOwner, isROwner,
+            primary: ia2PrimaryState(conn, m, lidMapping)
+        });
+        // Apagada o con guarda en contra: silencio total, como una
+        // plática normal (sin auditoría que se pueda usar de spam).
+        if (!guard.ok) return false;
+        const audit = makeIa2Audit(conn, m);
+        const cooldown = tryAcquireIa2WakeCooldown({
+            botId, chat: m.chat, sender: m.sender, isGroup: Boolean(m.isGroup)
+        });
+        if (!cooldown.ok) {
+            // Un solo aviso por usuario+chat (ia2NoticeAllowed): el
+            // resto de la ráfaga calla y no llena el panel.
+            if (ia2NoticeAllowed(`wake|${botId}|${m.chat}|${m.sender}`)) {
+                audit({ event: 'wake-cooldown', command: 'ia2', reason: cooldown.reason, argsLength: wake.request.length });
+                const tradutor = ia2Tradutor(m);
+                await m.reply((tradutor.texto21 || '⏳ Espera {segundos} s antes de pedirme ejecutar otro comando.')
+                    .replace('{segundos}', String(cooldown.waitSeconds || 20)));
+            }
+            return true;
+        }
+        const reinjected = buildIa2ReinjectedMessage(m, `.ia2 ${wake.request}`);
+        if (!reinjected || !conn.ev?.emit) {
+            audit({ event: 'wake-rejected', command: 'ia2', reason: 'reinject-failed', argsLength: wake.request.length });
+            return true;
+        }
+        audit({ event: 'wake', command: 'ia2', reason: wake.word, argsLength: wake.request.length });
+        conn.ev.emit('messages.upsert', { messages: [reinjected], type: 'append' });
+        return true;
     } catch {
         return false;
     }
