@@ -5,8 +5,10 @@
 // valida esa intención contra el catálogo de la Fase 1
 // (src/libraries/ia2-catalog.js) y SOLO ejecuta comandos de la clase
 // 'allow' (lista blanca) que ese usuario ya podría ejecutar a mano en
-// ese chat. Todo lo demás —'confirm' (grupo/admin/destructivo/
-// economía, Fase 5), 'manual' y 'never' (todo owner/rowner/mods,
+// ese chat. La clase 'confirm' (grupo/admin/destructivo/economía)
+// va por ia2-confirm.js (Fase 5: confirmación con botones del mismo
+// usuario antes de reinyectar). Todo lo demás —'manual' y 'never'
+// (todo owner/rowner/mods,
 // customPrefix exec/=>/$, recursión .ia/.ia2/.gemini y los denegados
 // absolutos restart/update/code/serbot/deletebot/panel/stop/token...)—
 // se rechaza por esta vía, aunque lo pida el owner y aunque la IA lo
@@ -326,7 +328,7 @@ let idCounter = 0;
 // participante y formas Alt LID/PN tal cual llegaron), solo cambian
 // el ID (nuevo, sin prefijos que el handler descarta) y el texto.
 // Nada de la intención de la IA toca la identidad.
-export function buildIa2ReinjectedMessage(m, commandText, now = Date.now()) {
+export function buildIa2ReinjectedMessage(m, commandText, now = Date.now(), explicitContextInfo = undefined) {
   const key = m?.key || {};
   if (!key.remoteJid || typeof key.remoteJid !== 'string') return null;
   if (m.chat && key.remoteJid !== m.chat) return null;
@@ -338,7 +340,11 @@ export function buildIa2ReinjectedMessage(m, commandText, now = Date.now()) {
   if (key.participant) newKey.participant = key.participant;
   if (key.participantAlt) newKey.participantAlt = key.participantAlt;
   if (key.remoteJidAlt) newKey.remoteJidAlt = key.remoteJidAlt;
-  const contextInfo = sanitizedContextInfo(m);
+  // Fase 5: explicitContextInfo solo lo pasa ia2-confirm.js con el
+  // objetivo ya validado de la mención/citado real (mentionedJid de
+  // ese objetivo y citado real). Sin él, el citado se sanea y las
+  // menciones se quitan como siempre (Fases 2-4).
+  const contextInfo = explicitContextInfo || sanitizedContextInfo(m);
   return {
     key: newKey,
     pushName: m.pushName || m.name || undefined,
