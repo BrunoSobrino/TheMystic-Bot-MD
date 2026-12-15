@@ -46,7 +46,13 @@ export const setttings = { // yk the drill
           // solo owner). Default false: con el cobro apagado ningún
           // comando descuenta 💎 (como hoy). El handler rellena este
           // default en settings[bot] al crear la entrada.
-          limitEnabled: false
+          limitEnabled: false,
+          // Fase 4 .ia2: palabra de activación Mystic/Mysitc/opti
+          // (.ia2 wake on/off, solo owner). Default false: sin que el
+          // owner la encienda, llamar al bot por su nombre no dispara
+          // nada. Vive en settings[bot], persiste entre reinicios y
+          // cada sub-bot tiene el suyo apagado hasta que se encienda.
+          ia2WakeEnabled: false
         };
 
 export const dick = {
