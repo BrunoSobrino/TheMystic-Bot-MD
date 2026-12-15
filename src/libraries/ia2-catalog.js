@@ -57,7 +57,12 @@ const NEVER_NAMES = new Set([
   'ia', 'ia2', 'gemini', 'ask', 'openai', 'chatgpt', 'mystic',
   'mysticbot', 'enable', 'disable', 'true', 'false', 'turnon',
   'turnoff', 'setprimary', 'delprimary', 'setbotname', 'delbotname',
-  'setmenutext', 'delmenutext', 'setmenuimg', 'delmenuimg', 'mybot'
+  'setmenutext', 'delmenutext', 'setmenuimg', 'delmenuimg', 'mybot',
+  // Fase 2: sensibles aunque su tag sea de la lista blanca (tools/ai/
+  // downloader): spam a terceros, suplantación, view-once, opciones
+  // de yt-dlp, borrado de memoria IA y calc (eval interno).
+  'spamwa', 'spam', 'fake', 'rvo', 'readvo', 'readviewonce',
+  'exploit', 'delmemoryia', 'dla', 'calc'
 ]);
 
 // Destructivos / de grupo / de economía: confirmación (Fase 5).
@@ -68,7 +73,13 @@ const CONFIRM_NAMES = new Set([
   'setppgroup', 'group', 'grupo', 'fantasmas', 'listwarn',
   'transfer', 'rob', 'crime', 'buy', 'buyall', 'vender',
   'depositar', 'retirar', 'unreg', 'resetuser', 'deletedatauser',
-  'restablecerdatos'
+  'restablecerdatos',
+  // Fase 2: apuestas, borrar partidas y cambios de estado propio o
+  // consultas a terceros con tag seguro: confirmación (Fase 5).
+  'slot', 'pvp', 'suit', 'suitpvp', 'delttt', 'deltt', 'delxo',
+  'deltictactoe', 'lang', 'verificar', 'afk', 'request',
+  'dropmail', 'nowa', 'inspect', 'ss', 'ssf', 'gitclone',
+  'cofregrupal'
 ]);
 
 // Tags de la lista blanca ejecutable futura (Fase 2). Todo lo demás
@@ -277,6 +288,13 @@ const SYNONYMS = {
   cancion: ['play', 'ytmp3', 'audio', 'downloader'],
   canciones: ['play', 'ytmp3', 'audio', 'downloader'],
   descargar: ['downloader', 'play', 'ytmp3', 'ytmp4'],
+  baja: ['downloader', 'play', 'ytmp3', 'ytmp4'],
+  bajar: ['downloader', 'play', 'ytmp3', 'ytmp4'],
+  bajame: ['downloader', 'play', 'ytmp3', 'ytmp4'],
+  pon: ['play', 'ytmp3', 'bal', 'daily'],
+  ponme: ['play', 'ytmp3', 'bal', 'daily'],
+  yt: ['play', 'play2', 'ytmp3', 'ytmp4', 'ytsearch'],
+  descargame: ['downloader', 'play', 'ytmp3', 'ytmp4'],
   descarga: ['downloader', 'play', 'ytmp3', 'ytmp4'],
   download: ['downloader', 'play', 'ytmp3', 'ytmp4'],
   video: ['ytmp4', 'play2', 'downloader', 'tiktok'],
@@ -396,7 +414,7 @@ export function selectIa2Catalog(entries, { query = '', ctx = {}, limit = 36 } =
 }
 
 const CLASS_MARK = {
-  allow: '',
+  allow: ' [ejecutable por IA]',
   confirm: ' [confirmación]',
   manual: ' [solo manual]',
   never: ' [solo manual, nunca por IA]'

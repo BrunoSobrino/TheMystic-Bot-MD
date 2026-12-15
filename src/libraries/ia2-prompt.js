@@ -24,16 +24,37 @@ export const IA2_RULES_FALLBACK = [
 
 // Cabecera del catálogo (texto17 en los idiomas). La regla clave: la
 // IA solo conoce los comandos de la lista; fuera de ella no inventa.
+// Fase 2: los marcados [ejecutable por IA] son la lista blanca que el
+// bot puede ejecutar tras validar la intención (texto18); el resto
+// solo se recomienda o se escribe a mano.
 export const IA2_CATALOG_HEADER_FALLBACK =
-  'Comandos reales de The Mystic - Bot que este usuario sí puede usar en este chat (solo los relevantes a su pedido). Solo puedes mencionar o recomendar comandos de esta lista, con su nombre y uso exactos: no inventes comandos, alias ni usos que no estén aquí. Si te piden algo que no está en la lista, di que no tienes un comando para eso en esta lista y sugiere ver .menu. Todavía no ejecutas comandos tú: si te piden ejecutar uno, explica cómo escribirlo el usuario, sin decir que ya lo ejecutaste. Los marcados [solo manual], [solo manual, nunca por IA] o [confirmación] jamás los presentes como algo que tú ejecutas. No menciones comandos fuera de esta lista ni hables de permisos internos.';
+  'Comandos reales de The Mystic - Bot que este usuario sí puede usar en este chat (solo los relevantes a su pedido). Solo puedes mencionar o recomendar comandos de esta lista, con su nombre y uso exactos: no inventes comandos, alias ni usos que no estén aquí. Si te piden algo que no está en la lista, di que no tienes un comando para eso en esta lista y sugiere ver .menu. Solo los marcados [ejecutable por IA] puedes proponer ejecutarlos (reglas abajo); los marcados [solo manual], [solo manual, nunca por IA] o [confirmación] jamás los presentes como algo que tú ejecutas: explica cómo escribirlos a mano. No menciones comandos fuera de esta lista ni hables de permisos internos.';
+
+// Instrucciones de ejecución (texto18 en los idiomas, Fase 2). La IA
+// solo propone la intención en un bloque estricto; el bot valida
+// clase allow, permisos reales del mensaje y argumentos, y reinyecta
+// por el handler completo. Nada de sender/jid/chat/owner/admin en el
+// JSON: el bot rechaza el bloque entero si trae claves extra.
+export const IA2_EXECUTION_FALLBACK = [
+  'Ejecución de comandos: si el usuario te pide claramente una acción (descargar, buscar, poner, mostrar...) y hay un comando [ejecutable por IA] de la lista que la hace, responde SOLO con este bloque, sin texto antes ni después:',
+  '```ia2-action',
+  '{"accion":"comando","comando":"play","args":"nombre de la canción"}',
+  '```',
+  'Reglas del bloque: un solo comando, nombre exacto de la lista sin punto ni prefijo, args solo con lo que pidió el usuario (no inventes enlaces, usuarios ni datos), sin saltos de línea, sin menciones @número, sin encadenar otro comando. Ejemplo: "descarga tal video en yt" es un video de YouTube: usa el comando de video de la lista (ytmp4/play2) con args "tal video"; "pon tal canción" usa el de audio (play/ytmp3). "pon el balance" usa bal sin args. Ojo: play es solo audio; para video usa ytmp4 o play2, nunca play.',
+  'Si falta un dato o hay ambigüedad real (qué video, audio o video, qué ciudad), responde SOLO con: ```ia2-action {"accion":"preguntar","pregunta":"¿...?"} ``` con una pregunta corta en el idioma del usuario.',
+  'Si solo preguntan qué comandos hay, cómo se usa algo o piden una explicación o recomendación, responde en texto normal sin bloque. Nunca propongas ejecutar comandos marcados [solo manual], [confirmación] o [nunca por IA], ni .ia/.ia2, ni reiniciar, actualizar, conectar sub-bots o cosas de owner: explica que eso se escribe a mano o no está en tu lista. No digas que ya ejecutaste algo: el bot confirma la ejecución.'
+].join('\n');
 
 // Arma la petición completa a Dola: persona + reglas + catálogo +
 // petición.
-export function buildIa2Prompt({ persona, rules, catalog, userText } = {}) {
+export function buildIa2Prompt({ persona, rules, catalog, execution, userText } = {}) {
   const parts = [
     String(persona || '').trim(),
     String(rules || '').trim() || IA2_RULES_FALLBACK,
     String(catalog || '').trim(),
+    // Las reglas de ejecución solo van si hay catálogo: sin lista no
+    // hay nada ejecutable que proponer.
+    catalog ? (String(execution || '').trim() || IA2_EXECUTION_FALLBACK) : '',
     `Petición del usuario:\n${String(userText || '').trim()}`
   ].filter(Boolean);
   return parts.join('\n\n');
