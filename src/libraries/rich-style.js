@@ -29,8 +29,10 @@ export function supportsRich(m) {
 }
 
 // Manda la versión rica o el texto plano según el dispositivo.
-//   rich: async (conn, m) => mensaje enviado | false/null si no se pudo
-//         (p. ej. el Baileys instalado no trae la función).
+//   rich: async (conn, m, mentions) => mensaje enviado | false/null si
+//         no se pudo (p. ej. el Baileys instalado no trae la función).
+//         Recibe las menciones para que la tarjeta las lleve también
+//         (sendAIRichCard las mete en contextInfo.mentionedJid).
 //   text: string o async () => string con el mismo contenido en plano.
 //   quoted: citar `m` en el texto plano (la tarjeta decide su propia
 //         cita: AIRich sí cita, externalAdReply no).
@@ -38,7 +40,7 @@ export function supportsRich(m) {
 export async function sendRichOrText(conn, m, { rich, text, quoted = true, mentions, fallback } = {}) {
   if (supportsRich(m) && typeof rich === 'function') {
     try {
-      const sent = await rich(conn, m);
+      const sent = await rich(conn, m, mentions);
       if (sent) return sent;
     } catch {
       // La tarjeta falló (librería vieja, media rechazada...): texto plano.
@@ -69,9 +71,16 @@ export function cleanRichLabel(value) {
 // includesUnifiedResponse:false (sin aviso de seguridad ni botón
 // descargar) y cita al mensaje del comando.
 //   build: (rich) => { rich.setTitle(...); rich.addTable(...); ... }
+//   mentions: JIDs a mencionar estilo hidetag (opcional). Van en
+//         contextInfo.mentionedJid de la tarjeta vía setContextInfo:
+//         en Baileys2027 ese contextInfo se fusiona DESPUÉS del
+//         reenvío Meta AI y de la cita, así que no pisa ninguno de
+//         los dos. Las celdas de la tabla siguen siendo texto plano
+//         (etiqueta legible); la mención real viaja oculta, como en
+//         .hidetag. Sin mentions, la tarjeta sale como siempre.
 // Devuelve el mensaje enviado, o false si el Baileys instalado no trae
 // AIRich (sendRichOrText cae entonces al texto plano).
-export async function sendAIRichCard(conn, m, build) {
+export async function sendAIRichCard(conn, m, build, { mentions } = {}) {
   let baileys = {};
   try {
     baileys = await import('baileys');
@@ -81,6 +90,10 @@ export async function sendAIRichCard(conn, m, build) {
   if (typeof baileys.AIRich !== 'function') return false;
   const rich = new baileys.AIRich(conn);
   build(rich);
+  const mentionedJid = [...new Set((Array.isArray(mentions) ? mentions : []).filter(Boolean))];
+  if (mentionedJid.length && typeof rich.setContextInfo === 'function') {
+    rich.setContextInfo({ mentionedJid });
+  }
   return rich.send(m.chat, {
     includesUnifiedResponse: false,
     forwarded: true,
