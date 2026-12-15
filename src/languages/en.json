@@ -2321,7 +2321,8 @@
     "*ADMINISTRATORS:*",
     "*[ ⚠️] THE USER IS COMMANDING YOUR ACCOUNT SOLO ONLY IF IT IS AN EMERGENCY!!*",
     "*MESSAGE:*"
-   ]
+   ],
+   "texto2": "Unnamed user"
   },
   "gc_config_time": {
    "texto1": [
@@ -2361,7 +2362,8 @@
     "*GROUP MEMBERS:*",
     "*[ 👻 GHOST LIST 👻]*",
     "*NOTE: THIS IS THE INACTIVITY PERCENTAGE, THE BOT STARTS THE MESSAGE COUNTER AFTER DETECTING THAT IT HAS BEEN ACTIVATED ON A NUMBER*"
-   ]
+   ],
+   "texto3": "Unnamed user"
   },
   "gc_infogroup": {
    "texto1": [
@@ -2388,7 +2390,8 @@
     "—◉ 𝙰𝙽𝚃𝙸𝚃𝚁𝙰𝙱𝙰:",
     "—◉ 𝙼𝙾𝙳𝙾𝙰𝙳𝙼𝙸𝙽:",
     "NO DESCRIPTION"
-   ]
+   ],
+   "texto2": "Unnamed user"
   },
   "gc_kick2": {
    "texto1": [
@@ -2422,14 +2425,16 @@
     "EVERY 10 SECONDS A USER WILL BE SENT*"
    ],
    "texto8": "YOU HAVE BEEN REMOVED OR LEFT THE GROUP*",
-   "texto9": "*[❗] ERROR*"
+   "texto9": "*[❗] ERROR*",
+   "texto10": "Unnamed user"
   },
   "gc_listwarn": {
    "texto1": "⚠️ WARNED USERS",
    "texto2": [
     "*Total:",
     "Users*"
-   ]
+   ],
+   "texto3": "Unnamed user"
   },
   "gc_promote": {
    "texto1": [
@@ -2472,7 +2477,8 @@
     "*𝙼𝙴𝙽𝚂𝙰𝙶𝙴𝙼:*",
     "*⺀INVOKING THE - 𝙶𝚁𝚄𝙿𝙾⺀*\n\n❏",
     "❏ *𝙴𝚂𝚃𝙸𝚀𝚄𝙴𝚃𝙰𝚂:*"
-   ]
+   ],
+   "texto2": "Unnamed user"
   },
   "gc_unwarn": {
    "texto1": "*[❗] DELETED THE LAST OR RESPECTED A MEMBER OF THE GROUP*\n\n*—◉ IN MEMBER:*",

@@ -232,3 +232,123 @@ export function userRecordKeys(conn, jid) {
   } catch { /* sin claves: el llamador usa su fallback */ }
   return keys;
 }
+
+// --- Etiqueta legible para listas de grupo (.fantasmas y similares) -----
+// En grupo LID participants[].id es el LID opaco: imprimir numOf(id) en
+// una tabla AIRich (celdas de texto plano, sin mención que lo reemplace)
+// muestra el número LID crudo. La forma teléfono del participante viene
+// en participants[].phoneNumber (Baileys 7) y antes se ignoraba.
+// resolveDisplayUser() devuelve { label, mentionJid, phoneJid }:
+//   label: '@<teléfono>' si se resuelve el teléfono (phoneNumber del
+//     participante, caché resolveUser, mapeo persistido o clave de DB),
+//     si no '@<username>' del UsernameMappingStore (solo lectura local,
+//     sin USync/red por usuario), si no el nombre de contacto/registro,
+//     si no el genérico que pase el comando (texto de idioma).
+//     NUNCA los dígitos de un LID.
+//   mentionJid: JID real para mentions/contextInfo (teléfono si hay,
+//     si no el LID normalizado: la identidad es real aunque la etiqueta
+//     visible sea nombre/username/genérico).
+//   phoneJid: teléfono resuelto o null (para filtros por prefijo).
+// Acepta un JID suelto o el objeto participante { id, phoneNumber, lid }.
+const displayForms = (target) => {
+  if (!target) return [];
+  if (typeof target === 'string') return [target];
+  return [target.phoneNumber, target.id, target.lid, target.jid].filter(Boolean);
+};
+
+export function phoneJidFor(conn, target) {
+  const forms = displayForms(target);
+  for (const form of forms) {
+    if (isPhoneJid(form)) {
+      try { return jidNormalizedUser(form); } catch { return form; }
+    }
+  }
+  for (const form of forms) {
+    try {
+      const canon = canonicalUserJid(conn, form);
+      if (canon && isPhoneJid(canon)) return canon;
+    } catch { /* seguir con la siguiente forma */ }
+    try {
+      const phone = phoneForLid(conn, form);
+      if (phone && isPhoneJid(phone)) return phone;
+    } catch { /* seguir */ }
+  }
+  return null;
+}
+
+export function mentionJidFor(conn, target) {
+  const phone = phoneJidFor(conn, target);
+  if (phone) return phone;
+  const form = displayForms(target).find((f) => isLidJid(f)) || displayForms(target)[0];
+  if (!form) return null;
+  try { return conn?.decodeJid?.(form) || jidNormalizedUser(form) || form; } catch { return form; }
+}
+
+// Nombre usable o null: fuera JIDs y fuera "nombres" que son solo un
+// número formateado (getName sin contacto devuelve el LID como si fuera
+// teléfono internacional; eso es el LID crudo disfrazado).
+const cleanDisplayName = (value, forms) => {
+  const name = String(value ?? '').trim();
+  if (!name || name.includes('@')) return null;
+  if (/^[+\d][\d\s().-]*$/.test(name)) return null;
+  const digits = name.replace(/[^0-9]/g, '');
+  if (digits && forms.some((f) => phoneOf(f) === digits)) return null;
+  return name.slice(0, 60);
+};
+
+export async function resolveDisplayUser(conn, target, { generic = 'Usuario', allowPhone = true } = {}) {
+  const forms = displayForms(target);
+  const phoneJid = phoneJidFor(conn, target);
+  const mentionJid = phoneJid || mentionJidFor(conn, target);
+  if (allowPhone && phoneJid) return { label: '@' + phoneOf(phoneJid), mentionJid, phoneJid };
+  // Username del store local (Baileys2027): getUsernameForLID del store
+  // es lectura local; el de conn puede salir a USync y no se usa aquí
+  // para no hacer una llamada de red por cada fila de la lista.
+  const ownUsername = target && typeof target === 'object' ? String(target.username ?? '').trim().replace(/^@/, '') : '';
+  if (ownUsername && !ownUsername.includes('@') && !/^\d+$/.test(ownUsername)) {
+    return { label: '@' + ownUsername, mentionJid, phoneJid };
+  }
+  const lidForm = forms.find((f) => isLidJid(f));
+  if (lidForm) {
+    try {
+      const store = conn?.signalRepository?.usernameMapping;
+      if (typeof store?.getUsernameForLID === 'function') {
+        const username = await store.getUsernameForLID(lidForm);
+        const clean = String(username ?? '').trim().replace(/^@/, '');
+        if (clean && !clean.includes('@') && !/^\d+$/.test(clean)) {
+          return { label: '@' + clean, mentionJid, phoneJid };
+        }
+      }
+    } catch { /* sin username: seguir con nombre/genérico */ }
+  }
+  // Nombre: participante, contacto en conn.chats (cualquiera de las
+  // formas) o nombre registrado en la DB. Sin conn.getName: sin
+  // contacto devuelve el número/LID formateado (ver cleanDisplayName).
+  const candidates = [];
+  if (target && typeof target === 'object') {
+    candidates.push(target.name, target.notify, target.verifiedName);
+  }
+  try {
+    const chats = conn?.chats || {};
+    for (const form of [...forms, phoneJid, mentionJid].filter(Boolean)) {
+      const chat = chats[form] || chats[jidNormalizedUser(form)];
+      if (chat) candidates.push(chat.name, chat.notify, chat.vname, chat.verifiedName);
+    }
+  } catch { /* sin chats: seguir */ }
+  try {
+    const users = global.db?.data?.users || {};
+    for (const form of [...forms, phoneJid, mentionJid].filter(Boolean)) {
+      const entry = users[form] || users[canonicalUserJid(conn, form)];
+      if (entry?.name) candidates.push(entry.name);
+    }
+  } catch { /* sin DB: seguir */ }
+  for (const candidate of candidates) {
+    const name = cleanDisplayName(candidate, forms);
+    if (name) return { label: name, mentionJid, phoneJid };
+  }
+  return { label: generic, mentionJid, phoneJid };
+}
+
+export async function resolveDisplayUsers(conn, targets, options = {}) {
+  return Promise.all((targets || []).map((t) => resolveDisplayUser(conn, t, options)));
+}

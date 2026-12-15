@@ -1,15 +1,21 @@
 import { cleanRichLabel, sendAIRichCard, sendRichOrText } from '../src/libraries/rich-style.js';
+import { canonicalUserJid, resolveDisplayUser, resolveDisplayUsers } from '../src/libraries/lid.js';
 const handler = async (m, {conn, participants, groupMetadata}) => {
   const datas = global
-  const idioma = datas.db.data.users[m.sender].language || global.defaultLenguaje
+  const idioma = datas.db.data.users[canonicalUserJid(conn, m.sender)]?.language || global.defaultLenguaje
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.plugins.gc_infogroup
 
   const pp = await conn.profilePictureUrl(m.chat, 'image') || imagen1 ||'./src/avatar_contact.png';
   const {antiToxic, antiTraba, antidelete, antiviewonce, isBanned, welcome, detect, detect2, sWelcome, sBye, sPromote, sDemote, antiLink, antiLink2, modohorny, autosticker, modoadmin, audios, delete: del} = global.db.data.chats[m.chat];
   const groupAdmins = participants.filter((p) => p.admin);
-  const listAdmin = groupAdmins.map((v, i) => `${i + 1}. @${v.id.split('@')[0].split(':')[0]}`).join('\n');
-  const owner = groupMetadata.ownerJid || groupMetadata.owner
+  // LID: id/owner pueden ser el LID opaco; etiquetas legibles
+  // (teléfono resuelto/username/nombre/genérico), nunca LID crudo.
+  const adminRows = await resolveDisplayUsers(conn, groupAdmins, { generic: tradutor.texto2 });
+  const listAdmin = adminRows.map((r, i) => `${i + 1}. ${r.label}`).join('\n');
+  const ownerParticipant = participants.find((p) => p.admin === 'superadmin');
+  const ownerRow = await resolveDisplayUser(conn, ownerParticipant || groupMetadata.ownerJid || groupMetadata.owner, { generic: tradutor.texto2 });
+  const owner = ownerRow.mentionJid
   const text = `${tradutor.texto1[0]}\n
   ${tradutor.texto1[1]}* 
 ${groupMetadata.id}
@@ -25,7 +31,7 @@ ${tradutor.texto1[4]}
 ${participants.length} ${tradutor.texto1[5]} 
 
 ${tradutor.texto1[6]}  
-@${owner.split('@')[0].split(':')[0]}
+${ownerRow.label}
 
 ${tradutor.texto1[7]}  
 ${listAdmin}
@@ -55,10 +61,10 @@ ${tradutor.texto1[21]}  ${modoadmin ? '✅' : '❌'}
         [cleanRichLabel(tradutor.texto1[2]), String(groupMetadata.subject)],
         [cleanRichLabel(tradutor.texto1[3]), String(groupMetadata.desc?.toString() || tradutor.texto1[22])],
         [cleanRichLabel(tradutor.texto1[4]), `${participants.length} ${tradutor.texto1[5]}`],
-        [cleanRichLabel(tradutor.texto1[6]), '@' + owner.split('@')[0].split(':')[0]]
+        [cleanRichLabel(tradutor.texto1[6]), ownerRow.label]
       ]);
       rich.addText(cleanRichLabel(tradutor.texto1[7]));
-      rich.addTable([['#', '👤'], ...groupAdmins.map((v, i) => [String(i + 1), '@' + v.id.split('@')[0].split(':')[0]])]);
+      rich.addTable([['#', '👤'], ...adminRows.map((r, i) => [String(i + 1), r.label])]);
       rich.addText(cleanRichLabel(tradutor.texto1[8]));
       rich.addTable([
         [cleanRichLabel(tradutor.texto1[9]), welcome ? '✅' : '❌'],
@@ -76,7 +82,7 @@ ${tradutor.texto1[21]}  ${modoadmin ? '✅' : '❌'}
         [cleanRichLabel(tradutor.texto1[21]), modoadmin ? '✅' : '❌']
       ]);
     }),
-    fallback: () => conn.sendFile(m.chat, pp, 'error.jpg', text, m, false, {mentions: [...groupAdmins.map((v) => v.id), owner]})
+    fallback: () => conn.sendFile(m.chat, pp, 'error.jpg', text, m, false, {mentions: [...adminRows.map((r) => r.mentionJid), owner].filter(Boolean)})
   });
 };
 handler.help = ['infogrup'];
