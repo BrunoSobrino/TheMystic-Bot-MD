@@ -15,6 +15,8 @@ const split = '|';
 const CF_LOGOS_URL_EXPLICITA = String(process.env.LOGOS_CF_URL || '').trim();
 const CF_LOGOS_URL = CF_LOGOS_URL_EXPLICITA || 'https://brunosobrino.tech/api/cf/logos';
 const CF_LOGOS_URL_LEGACY = 'https://mystic-cf-test.vercel.app/api/logos';
+// Apikey pública ilimitada de brunosobrino.tech (publicada por orden de Bruno).
+const BRUNOSOBRINO_API_KEY = String(process.env.BRUNOSOBRINO_API_KEY || 'BrunoSobrino').trim();
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 const handler = async (m, {conn, args, usedPrefix, command}) => {
@@ -853,7 +855,7 @@ async function makerChromiumEn(endpoint, url, text) {
   const res = await axios.get(endpoint, {
     params: {url, text: text.join(split)},
     timeout: 150000,
-    headers: {'User-Agent': UA},
+    headers: {'User-Agent': UA, 'x-api-key': BRUNOSOBRINO_API_KEY},
   });
   if (!res.data?.ok || !res.data?.base64) {
     throw new Error(res.data?.error || 'sin imagen');

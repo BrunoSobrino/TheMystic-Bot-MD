@@ -27,6 +27,8 @@
 import { loadEnv, envDiagnostics } from './loadenv.js';
 
 const DEFAULT_DOCS_URL = 'https://brunosobrino.tech';
+// Apikey pública ilimitada de brunosobrino.tech (publicada por orden de Bruno).
+const BRUNOSOBRINO_API_KEY = String(process.env.BRUNOSOBRINO_API_KEY || 'BrunoSobrino').trim();
 const DEFAULT_DOCS_ENDPOINT = `${DEFAULT_DOCS_URL}/api/docs/generate`;
 const LEGACY_DOCS_ENDPOINT = 'https://mystic-ia-docs.vercel.app/api/generate';
 const REQUEST_TIMEOUT_MS = 90000;
@@ -632,7 +634,7 @@ export async function runCodeInDocsService(code, format, { env, fetchImpl = fetc
     try {
       res = await fetchImpl(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-ia-docs-key': key },
+        headers: { 'Content-Type': 'application/json', 'x-ia-docs-key': key, 'x-api-key': BRUNOSOBRINO_API_KEY },
         body: JSON.stringify({ code, format, style: style || null }),
         signal: ac.signal
       });
