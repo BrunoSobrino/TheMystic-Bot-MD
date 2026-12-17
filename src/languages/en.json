@@ -3988,7 +3988,8 @@
    "texto4": "*_⚠️ An error occurred while converting to sticker_*\n\n*_✳️ Sending image instead..._*"
   },
   "sticker_ttp_attp": {
-   "texto1": "*[❗] Enter a text*\n\n*—◉ Example:*\n*◉"
+   "texto1": "*[❗] Enter a text*\n\n*—◉ Example:*\n*◉",
+      "texto2": "*[❗] Could not create the sticker. Please try again.*"
   },
   "sticker_wm": {
    "texto1": "*[❗️INFORMATION❗️] Reply to the sticker you want to add to a Pack and a Name*",

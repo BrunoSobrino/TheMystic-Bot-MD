@@ -4002,7 +4002,8 @@
    "texto4": "*_⚠️ Ocorreu um erro ao converter para figurinha_*\n\n*_✳️ Enviando a imagem no lugar..._*"
   },
   "sticker_ttp_attp": {
-   "texto1": "*[❗] DIGITE UM TEXTO*\n\n*—◉ EXEMPLO:*\n*◉"
+   "texto1": "*[❗] DIGITE UM TEXTO*\n\n*—◉ EXEMPLO:*\n*◉",
+      "texto2": "*[❗] Não foi possível criar a figurinha. Tente novamente.*"
   },
   "sticker_wm": {
    "texto1": "*[❗INFO❗] RESPONDA À FIGURINHA À QUAL DESEJA ADICIONAR UM PACOTE E UM NOME*",
