@@ -173,23 +173,27 @@ async function runAnimatedEncode(inPath, outPath, fps, qv, size, full = false) {
     '-loop', '0',
     '-preset', 'picture',
     '-an',
-    // ffmpeg 7+ (Termux) quitó '-vsync' ("Unrecognized option
-    // 'vsync'", 2026-12-12): el reemplazo es '-fps_mode passthrough'
-    // (equivale al viejo -vsync 0).
-    '-fps_mode', 'passthrough',
+    // Sin '-vsync' ni '-fps_mode': ffmpeg nuevo (Termux) quitó
+    // '-vsync' ("Unrecognized option 'vsync'") y el viejo no conoce
+    // '-fps_mode'. El filtro fps= de arriba ya fija la cadencia,
+    // así que ninguna de las dos opciones hace falta y el comando
+    // funciona en cualquier versión de ffmpeg.
     outPath,
   ];
-  try {
-    await execFileAsync('ffmpeg', args, { timeout: 120000 });
-  } catch (err) {
-    // ffmpeg viejo (< 5.1) no conoce '-fps_mode': se reintenta sin
-    // esa opción (el filtro fps ya fija la cadencia). Cualquier
-    // otro error se propaga como antes.
-    const text = String(err?.stderr || err?.message || '');
-    if (!/fps_mode/.test(text) || !/unrecognized|not found|invalid/i.test(text)) throw err;
-    const retryArgs = args.filter((a, i) => a !== '-fps_mode' && args[i - 1] !== '-fps_mode');
-    await execFileAsync('ffmpeg', retryArgs, { timeout: 120000 });
-  }
+  await execFileAsync('ffmpeg', args, { timeout: 120000 });
+}
+
+// Código corto para el chat: nunca el comando de ffmpeg ni el stack
+// (eso va al panel de Errores vía reportCaughtError). Solo pasan los
+// códigos internos conocidos; cualquier otro fallo se resume en
+// FFMPEG-ERROR.
+const SHORT_ERROR_CODES = new Set([
+  'WEBP-500KB', 'WEBP-100KB', 'AUDIO-VACIO', 'AUDIO-GRANDE',
+  'AUDIO-SILENCIO', 'ARCHIVO-VACIO', 'ARCHIVO-GRANDE',
+]);
+function shortStickerError(err) {
+  const code = String(err?.message || '').trim();
+  return SHORT_ERROR_CODES.has(code) ? code : 'FFMPEG-ERROR';
 }
 
 async function fixColorMetadata(inPath, dir) {
@@ -307,7 +311,6 @@ async function sendWithSoundOrFallback(conn, m, stickerBuffer, isAnimated, audio
     return true;
   } catch (err) {
     import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, err)).catch(() => {});
-    console.error('[AUDIOSTICKER SEND ERROR]', err);
     await conn.sendFile(m.chat, stickerBuffer, 'sticker.webp', '', m);
     await conn.reply(m.chat, tradutor.texto9, m);
     return false;
@@ -380,8 +383,7 @@ async function consumeSession(m, conn, audioNode, tradutor) {
   } catch (err) {
     import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, err)).catch(() => {});
     session.processing = false;
-    console.error('[AUDIOSTICKER SESSION ERROR]', err);
-    await conn.reply(m.chat, `${tradutor.texto5}${err?.message || String(err)}`, m);
+    await conn.reply(m.chat, `${tradutor.texto5}${shortStickerError(err)}`, m);
     return true;
   }
 }
@@ -396,8 +398,7 @@ async function saveAudioSession(m, conn, audioNode, tradutor, full = false) {
     return startSession(m, conn, { audioBuffer: audio, audioMs, kind: 'audio', full }, tradutor);
   } catch (err) {
     import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, err)).catch(() => {});
-    console.error('[AUDIOSTICKER AUDIO ERROR]', err);
-    await conn.reply(m.chat, `${tradutor.texto5}${err?.message || String(err)}`, m);
+    await conn.reply(m.chat, `${tradutor.texto5}${shortStickerError(err)}`, m);
     return true;
   }
 }
@@ -430,8 +431,7 @@ async function consumeAudioSession(m, conn, visualNode, tradutor, full = false) 
   } catch (err) {
     import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, err)).catch(() => {});
     session.processing = false;
-    console.error('[AUDIOSTICKER SESSION ERROR]', err);
-    await conn.reply(m.chat, `${tradutor.texto5}${err?.message || String(err)}`, m);
+    await conn.reply(m.chat, `${tradutor.texto5}${shortStickerError(err)}`, m);
     return true;
   }
 }
@@ -462,8 +462,7 @@ async function sendPhotoAudioOneShot(m, conn, visualNode, audioNode, tradutor, f
     return true;
   } catch (err) {
     import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, err)).catch(() => {});
-    console.error('[AUDIOSTICKER ONESHOT ERROR]', err);
-    await conn.reply(m.chat, `${tradutor.texto5}${err?.message || String(err)}`, m);
+    await conn.reply(m.chat, `${tradutor.texto5}${shortStickerError(err)}`, m);
     return true;
   }
 }
@@ -537,8 +536,7 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
         }
       } catch (err) {
         import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, err)).catch(() => {});
-        console.error('[AUDIOSTICKER VIDEO ERROR]', err);
-        await conn.reply(m.chat, `${tradutor.texto5}${err?.message || String(err)}`, m);
+        await conn.reply(m.chat, `${tradutor.texto5}${shortStickerError(err)}`, m);
       }
       return;
     }
@@ -554,8 +552,7 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
       return startSession(m, conn, { stickerBuffer, isAnimated: false, kind: 'image', full }, tradutor);
     } catch (err) {
       import('../src/libraries/errorReport.js').then(({ reportCaughtError }) => reportCaughtError(typeof m !== 'undefined' ? m : null, typeof conn !== 'undefined' ? conn : null, err)).catch(() => {});
-      console.error('[AUDIOSTICKER IMAGE ERROR]', err);
-      return conn.reply(m.chat, `${tradutor.texto5}${err?.message || String(err)}`, m);
+      return conn.reply(m.chat, `${tradutor.texto5}${shortStickerError(err)}`, m);
     }
   }
 
