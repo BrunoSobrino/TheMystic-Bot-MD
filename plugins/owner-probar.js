@@ -822,12 +822,27 @@ const handler = async (m, { conn, text }) => {
 
     // ── BOTONES (builders.ts) ───────────────────────────────────────────────
     if (sub === 'copy') {
-      if (typeof baileys.Button !== 'function') return notAvailable('Button');
-      const btn = new baileys.Button(conn);
-      btn.setBody('Prueba del botón de copiar (cta_copy). Tócalo para copiar el código.');
-      btn.setFooter('Botón de copiar de prueba');
-      btn.copy('Copiar código', 'MISTIC-2027');
-      await btn.send(m.chat);
+      // cta_copy solo renderiza en privado con header de imagen
+      // (probado en vivo 2026-12-18); se manda la forma cruda con
+      // global.imagen1 de cabecera y biz mixed v9 vía relayMessage.
+      if (typeof baileys.generateWAMessageFromContent !== 'function' || typeof baileys.prepareWAMessageMedia !== 'function') return notAvailable('generateWAMessageFromContent');
+      const image = menuImage();
+      const media = image ? await baileys.prepareWAMessageMedia({ image }, { upload: conn.waUploadToServer }) : null;
+      const msg = baileys.generateWAMessageFromContent(m.chat, {
+        interactiveMessage: {
+          header: { hasMediaAttachment: !!media?.imageMessage, imageMessage: media?.imageMessage || null },
+          body: { text: 'Prueba del botón de copiar (cta_copy). Tócalo para copiar el código.' },
+          footer: { text: 'Botón de copiar de prueba' },
+          nativeFlowMessage: {
+            buttons: [{ name: 'cta_copy', buttonParamsJson: JSON.stringify({ display_text: 'Copiar código', copy_code: 'MISTIC-2027', id: 'MISTIC-2027' }) }],
+            messageParamsJson: '',
+          },
+        },
+      }, { userJid: conn.user.jid, quoted: m });
+      await conn.relayMessage(m.chat, msg.message, {
+        messageId: msg.key.id,
+        additionalNodes: [{ tag: 'biz', attrs: {}, content: [{ tag: 'interactive', attrs: { type: 'native_flow', v: '1' }, content: [{ tag: 'native_flow', attrs: { v: '9', name: 'mixed' } }] }] }],
+      });
       return ok('botón de copiar (cta_copy)');
     }
 

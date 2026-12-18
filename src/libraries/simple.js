@@ -48,6 +48,23 @@ const {
     WA_DEFAULT_EPHEMERAL,
 } = await import("baileys");
 
+// cta_copy sin header de imagen no renderiza en privado (probado en vivo
+// 2026-12-18: con imagen de cabecera sí, sin ella no; en grupo sale igual).
+// Si un interactivo lleva copy y no trae media, se usa global.imagen1
+// como header. La subida se cachea: el imageMessage preparado se reusa.
+let _copyHeaderImage = null;
+async function copyHeaderImage(conn) {
+  if (_copyHeaderImage) return _copyHeaderImage;
+  if (!Buffer.isBuffer(global.imagen1) || !global.imagen1.length) return null;
+  try {
+    const media = await prepareWAMessageMedia({ image: global.imagen1 }, { upload: conn.waUploadToServer });
+    _copyHeaderImage = media?.imageMessage || null;
+  } catch {
+    _copyHeaderImage = null;
+  }
+  return _copyHeaderImage;
+}
+
 // Convierte los mensajes con botones a texto plano (interruptor global
 // desactivado). Cada mensaje es [text, footer, buffer, buttons, copy, urls, list]:
 //   buttons: [[etiqueta, id]] (quick_reply) -> "• etiqueta: responde con\n id"
@@ -802,6 +819,10 @@ END:VCARD
                     await conn.relayMessage(jid, classicMsg.message, { messageId: classicMsg.key.id });
                     return;
                 }
+                if (!img?.imageMessage && !video?.videoMessage && copy) {
+                    const headerImage = await copyHeaderImage(conn);
+                    if (headerImage) img = { imageMessage: headerImage };
+                }
                 const interactiveMessage = {
                     body: {
                         text: text || "",
@@ -1010,6 +1031,10 @@ END:VCARD
     });
 });*/
 
+                                if (!img?.imageMessage && !video?.videoMessage && copy?.length) {
+                                    const headerImage = await copyHeaderImage(conn);
+                                    if (headerImage) img = { imageMessage: headerImage };
+                                }
                                 return {
                                     body: proto.Message.InteractiveMessage.Body.fromObject({
                                         text: text || "",
@@ -1292,6 +1317,10 @@ END:VCARD
                     await conn.relayMessage(jid, classicMsg.message, { messageId: classicMsg.key.id });
                     return;
                 }
+                if (!img?.imageMessage && !video?.videoMessage && copy) {
+                    const headerImage = await copyHeaderImage(conn);
+                    if (headerImage) img = { imageMessage: headerImage };
+                }
                 const interactiveMessage = {
                     body: {
                         text: text
@@ -1300,7 +1329,7 @@ END:VCARD
                         text: footer
                     },
                     header: {
-                        hasMediaAttachment: false,
+                        hasMediaAttachment: !!(img?.imageMessage || video?.videoMessage),
                         imageMessage: img ? img.imageMessage : null,
                         videoMessage: video ? video.videoMessage : null,
                     },
