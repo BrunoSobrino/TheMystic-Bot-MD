@@ -2676,7 +2676,8 @@
     "IS NOT SUPPORTED, SEND OR REPLY TO A PHOTO*"
    ],
    "texto3": "*[❗] PROCESSING IMAGE...*",
-   "texto4": "*[❗] ERROR, PLEASE CHECK THE INPUT FILE*"
+   "texto4": "*[❗] ERROR, PLEASE CHECK THE INPUT FILE*",
+   "texto5": "*[❗] Invalid scale. Examples:\n• {prefix}{command}\n• {prefix}{command} 2\n• {prefix}{command} 4*"
   },
   "herramientas_igstalk": {
    "texto1": "*[❗] INSTAGRAM USER INFORMATION, EXAMPLE:*",
@@ -3954,7 +3955,9 @@
    "texto3": " slapped "
   },
   "sticker_sremovebg": {
-   "texto1": "*[❗️] MENTION IS MANDATORY, I WILL APPLY A TREATMENT, I WILL NOT RESPOND TO A CLEAN IMAGE ON THE BACKGROUND*"
+   "texto1": "*[❗️] MENTION IS MANDATORY, I WILL APPLY A TREATMENT, I WILL NOT RESPOND TO A CLEAN IMAGE ON THE BACKGROUND*",
+   "texto2": "*[❗] Send or reply to an image with {prefix}{command}*",
+   "texto3": "*[❗] Removing background...*"
   },
   "sticker_sticker": {
    "texto1": "*[❗️] RESPOND TO A VIDEO, IMAGE, OR INSERT A STRETCHED IMAGE INTO THE EMBEDDED TEXT CHANNEL. YOU MUST RESPOND TO A STRETCHED IMAGE TO CONVERT TO STICKER, YOU MUST RESPOND OR USE THE CONVERTER COMMAND IN THE SERVER*",

@@ -2680,7 +2680,8 @@
     "𝙽𝙰̃𝙾 𝙴́ 𝙲𝙾𝙼𝙿𝙰𝚃𝙸́𝚅𝙴𝙻, 𝙴𝙽𝚅𝙸𝙴 𝙾𝚄 𝚁𝙴𝚂𝙿𝙾𝙽𝙳𝙰 𝙰 𝚄𝙼𝙰 𝙵𝙾𝚃𝙾*"
    ],
    "texto3": "*[❗] 𝙿𝚁𝙾𝙲𝙴𝚂𝚂𝙰𝙽𝙳𝙾 𝙸𝙼𝙰𝙶𝙴𝙼...*",
-   "texto4": "*[❗] 𝙴𝚁𝚁𝙾, 𝙿𝙾𝚁 𝙵𝙰𝚅𝙾𝚁 𝚃𝙴𝙽𝚃𝙴 𝙽𝙾𝚅𝙰𝙼𝙴𝙽𝚃𝙴*"
+   "texto4": "*[❗] 𝙴𝚁𝚁𝙾, 𝙿𝙾𝚁 𝙵𝙰𝚅𝙾𝚁 𝚃𝙴𝙽𝚃𝙴 𝙽𝙾𝚅𝙰𝙼𝙴𝙽𝚃𝙴*",
+   "texto5": "*[❗] Escala inválida. Exemplos:\n• {prefix}{command}\n• {prefix}{command} 2\n• {prefix}{command} 4*"
   },
   "herramientas_igstalk": {
    "texto1": "*[❗𝐈𝐍𝐅𝐎❗] 𝙳𝙸𝙶𝙸𝚃𝙴 𝙾 𝙽𝙾𝙼𝙴 𝙳𝙴 𝚄𝚂𝚄𝙰́𝚁𝙸𝙾 𝙳𝙴 𝚄𝙼 𝚄𝚂𝚄𝙰́𝚁𝙸𝙾 𝙳𝙾 𝙸𝙽𝚂𝚃𝙰𝙶𝚁𝙰𝙼, 𝙴𝚇𝙴𝙼𝙿𝙻𝙾:",
@@ -3968,7 +3969,9 @@
    "texto3": " deu um tapa em "
   },
   "sticker_sremovebg": {
-   "texto1": "*[❗INFO❗] DESCULPE, OCORREU UM ERRO, TENTE NOVAMENTE, NÃO SE ESQUEÇA DE RESPONDER A UMA IMAGEM QUE SERÁ CONVERTIDA EM FIGURINHA SEM FUNDO*"
+   "texto1": "*[❗INFO❗] DESCULPE, OCORREU UM ERRO, TENTE NOVAMENTE, NÃO SE ESQUEÇA DE RESPONDER A UMA IMAGEM QUE SERÁ CONVERTIDA EM FIGURINHA SEM FUNDO*",
+   "texto2": "*[❗] Envie ou responda a uma imagem com {prefix}{command}*",
+   "texto3": "*[❗] Removendo o fundo...*"
   },
   "sticker_sticker": {
    "texto1": "*[❗INFO❗] RESPONDA A UM VÍDEO, IMAGEM OU INSIRA O LINK DE UMA IMAGEM COM TERMINAÇÃO .jpg QUE SERÁ CONVERTIDA EM FIGURINHA, VOCÊ DEVE RESPONDER OU USAR O COMANDO",
