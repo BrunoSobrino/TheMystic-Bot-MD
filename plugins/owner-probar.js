@@ -161,6 +161,34 @@ const reportVoipError = (m, conn, e) => {
     .catch(() => {});
 };
 
+// Enmascara números/JIDs largos de una línea de log VoIP antes de
+// guardarla en el panel Errores (sin números ni JIDs en los reportes).
+const maskVoipLogLine = (line) => String(line)
+  .replace(/\d{7,}(:\d+)?@(s\.whatsapp\.net|lid|g\.us|hosted|hosted\.lid)/g, '<jid>')
+  .replace(/\b\d{10,}\b/g, '<num>');
+
+// Logger del VoipClient hacia el panel Errores: sin él se perdía todo
+// el [RTC ...] y no había evidencia del estado «Conectando». Solo
+// líneas de estado/transporte/error, enmascaradas, con tope por llamada.
+const makeVoipPanelLogger = (m, conn) => {
+  let sent = 0;
+  let lastLine = '';
+  return (...args) => {
+    try {
+      const line = args.map((a) => {
+        if (typeof a === 'string') return a;
+        try { return JSON.stringify(a); } catch { return String(a); }
+      }).join(' ');
+      if (!/\[RTC|transport|relay|CallState|error|fail/i.test(line)) return;
+      const masked = maskVoipLogLine(line).slice(0, 500);
+      if (!masked || masked === lastLine || sent >= 60) return;
+      lastLine = masked;
+      sent += 1;
+      reportVoipError(m, conn, new Error(`VoIP log: ${masked}`));
+    } catch {}
+  };
+};
+
 // createFakeQuoted (src/libraries/fake-messages.js, PR #528), con caché.
 let _fakeQuotedFn = null;
 const getFakeQuoted = async () => {
@@ -569,12 +597,17 @@ const handler = async (m, { conn, text }) => {
     const startVoipAudioCall = async (target, callOpts, { group = false, onEnded = null } = {}) => {
       if (typeof baileys.makeVoipClient !== 'function' && typeof baileys.VoipClient !== 'function') return null;
       try { await import('@roamhq/wrtc'); } catch { throw new Error('VOIP_SIN_WRTC'); }
-      const client = await baileys.makeVoipClient(conn, {});
+      const client = await baileys.makeVoipClient(conn, { logger: makeVoipPanelLogger(m, conn) });
       voipClient = client;
       const call = group
         ? await client.callGroup(target, callOpts)
         : await client.call(target, callOpts);
       voipCall = call;
+      // Avisos de estado: la próxima prueba dice si timbra, si el motor
+      // marca conectado y si cuelga solo al vaciar la cola.
+      call.once('ringing', () => { m.reply(tradutor.texto15).catch(() => {}); });
+      call.once('connected', () => { m.reply(tradutor.texto16).catch(() => {}); });
+      call.once('ended', () => { m.reply(tradutor.texto17).catch(() => {}); });
       call.once('ended', () => {
         if (voipCall === call) voipCall = null;
         if (onEnded) { try { onEnded(); } catch {} }
