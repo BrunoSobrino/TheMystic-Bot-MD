@@ -4883,7 +4883,10 @@
     "□ *البحث:* ",
     "\n□ *طالب البحث:* "
    ],
-   "texto6": "*_< البحث في PINTEREST />_*\n\n[❗] حدث خطأ أثناء معالجة طلبك"
+   "texto6": "*_< البحث في PINTEREST />_*\n\n[❗] حدث خطأ أثناء معالجة طلبك",
+   "texto7": ["قطة", "video قطة", "gif قطة", "dl https://www.pinterest.com/pin/123456789/", "stalk pinterest", "visual 123456789"],
+   "texto8": "[❗] لا نتائج",
+   "texto9": ["المتابعون", "يتابع"]
   },
   "search_tiktoksearch": {
    "texto1": "[❗] ماذا تريد أن تبحث عنه في TikTok؟",

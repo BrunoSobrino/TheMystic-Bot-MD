@@ -4937,7 +4937,10 @@
     "□ *Search:* ",
     "\n□ *Requested by:* "
    ],
-   "texto6": "*_< PINTEREST SEARCH />_*\n\n[❗] 𝐀𝐍 𝐄𝐑𝐑𝐎𝐑 𝐎𝐂𝐂𝐔𝐑𝐑𝐄𝐃 𝐖𝐇𝐈𝐋𝐄 𝐏𝐑𝐎𝐂𝐄𝐒𝐒𝐈𝐍𝐆 𝐘𝐎𝐔𝐑 𝐑𝐄𝐐𝐔𝐄𝐒𝐓"
+   "texto6": "*_< PINTEREST SEARCH />_*\n\n[❗] 𝐀𝐍 𝐄𝐑𝐑𝐎𝐑 𝐎𝐂𝐂𝐔𝐑𝐑𝐄𝐃 𝐖𝐇𝐈𝐋𝐄 𝐏𝐑𝐎𝐂𝐄𝐒𝐒𝐈𝐍𝐆 𝐘𝐎𝐔𝐑 𝐑𝐄𝐐𝐔𝐄𝐒𝐓",
+   "texto7": ["cat", "video cat", "gif cat", "dl https://www.pinterest.com/pin/123456789/", "stalk pinterest", "visual 123456789"],
+   "texto8": "[❗] No results",
+   "texto9": ["Followers", "Following"]
   },
   "search_tiktoksearch": {
    "texto1": "[❗] What do you want to search on TikTok?",
