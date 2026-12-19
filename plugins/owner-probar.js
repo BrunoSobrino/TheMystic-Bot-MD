@@ -12,6 +12,8 @@
 //   .probar voip             -> revisa VoIP (WASM + wrtc)
 //   .probar voip <número>    -> llamada REAL (30 s, en silencio)
 //   .probar voip colgar      -> termina la llamada
+//   .probar voippvtts <número> <texto> -> llamada 1:1 que dice el texto
+//     con el motor TTS del bot y cuelga al terminar
 //   .probar store            -> Store en memoria
 //   .probar audiosticker     -> responde a un vídeo
 //   .probar flujos           -> flujos nativos Web/iOS
@@ -74,6 +76,58 @@ const execFileAsync = promisify(execFile);
 // Estado VoIP (una sola llamada activa a la vez).
 let voipClient = null;
 let voipCall = null;
+
+// ── VoIP con audio (voippvtts / voippv / voipgc) ─────────────
+// La fuente de audio NUNCA viene directa del chat: TTS genera sus
+// URLs y YouTube se descarga a un temporal propio validado. Sin
+// lavfi: ni rutas del usuario (el feeder aceptaría ambas).
+const VOIP_TTS_MAX_CHARS = 1000;
+
+const stripQuotes = (s) => String(s || '').trim().replace(/^["'“”«]+|["'“”»]+$/g, '').trim();
+
+// Número válido para llamar: solo dígitos, 10 a 15 (con código país).
+const parseVoipNumber = (raw) => {
+  const numero = String(raw || '').replace(/\D/g, '');
+  return numero.length >= 10 && numero.length <= 15 ? numero : null;
+};
+
+// Parte el texto en trozos que Google TTS acepta (máx. 200 por URL).
+const chunkTtsText = (text, max = 180) => {
+  const chunks = [];
+  let rest = String(text || '').replace(/\s+/g, ' ').trim();
+  while (rest.length > max) {
+    let cut = rest.lastIndexOf('. ', max);
+    if (cut < max * 0.4) cut = rest.lastIndexOf(' ', max);
+    if (cut <= 0) cut = max;
+    chunks.push(rest.slice(0, cut + 1).trim());
+    rest = rest.slice(cut + 1).trim();
+  }
+  if (rest) chunks.push(rest);
+  return chunks.filter(Boolean);
+};
+
+// URLs MP3 del motor TTS del bot (@sefinek/google-tts-api, el de .tts).
+const ttsAudioUrls = async (text, idioma) => {
+  const googleTTS = await import('@sefinek/google-tts-api');
+  const lang = { 'pt-br': 'pt' }[idioma] || idioma || 'es';
+  let urls = [];
+  if (typeof googleTTS.getAllAudioUrls === 'function') {
+    urls = googleTTS.getAllAudioUrls(text, { lang, slow: false, host: 'https://translate.google.com' }).map((x) => x.url);
+  } else {
+    urls = chunkTtsText(text).map((chunk) => googleTTS.getAudioUrl(chunk, { lang, slow: false, host: 'https://translate.google.com' }));
+  }
+  // Solo URLs https del host de Google Translate que genera la librería.
+  urls = urls.filter((u) => typeof u === 'string' && u.startsWith('https://translate.google.com/'));
+  if (!urls.length) throw new Error('TTS sin URLs de audio');
+  return urls;
+};
+
+// Detalle al panel Errores; en chat solo va el error corto.
+const reportVoipError = (m, conn, e) => {
+  import('../src/libraries/errorReport.js')
+    .then(({ reportCaughtError }) => reportCaughtError(m, conn, e))
+    .catch(() => {});
+};
 
 // createFakeQuoted (src/libraries/fake-messages.js, PR #528), con caché.
 let _fakeQuotedFn = null;
@@ -477,6 +531,46 @@ const handler = async (m, { conn, text }) => {
     }
 
     // ── NUEVO LOTE 2 ─────────────────────────────
+    // Arranca una llamada VoIP con audio reusando voipClient/voipCall
+    // (una sola activa por sesión: la nueva reemplaza a la anterior).
+    // onEnded limpia temporales al colgar, termine como termine.
+    const startVoipAudioCall = async (target, callOpts, { group = false, onEnded = null } = {}) => {
+      if (typeof baileys.makeVoipClient !== 'function' && typeof baileys.VoipClient !== 'function') return null;
+      try { await import('@roamhq/wrtc'); } catch { throw new Error('VOIP_SIN_WRTC'); }
+      const client = await baileys.makeVoipClient(conn, {});
+      voipClient = client;
+      const call = group
+        ? await client.callGroup(target, callOpts)
+        : await client.call(target, callOpts);
+      voipCall = call;
+      call.once('ended', () => {
+        if (voipCall === call) voipCall = null;
+        if (onEnded) { try { onEnded(); } catch {} }
+      });
+      return call;
+    };
+    const voipErrorReply = (e) => {
+      reportVoipError(m, conn, e);
+      return m.reply(e?.message === 'VOIP_SIN_WRTC' ? tradutor.texto8 : tradutor.texto7);
+    };
+
+    if (sub === 'voippvtts') {
+      const numero = parseVoipNumber(args[0]);
+      const texto = stripQuotes(args.slice(1).join(' '));
+      if (!numero || !texto) return m.reply(tradutor.texto5);
+      if (texto.length > VOIP_TTS_MAX_CHARS) return m.reply(tradutor.texto5);
+      try {
+        const urls = await ttsAudioUrls(texto, idioma);
+        // Tope de llamada: tiempo estimado de habla + timbrado.
+        const durationMs = Math.min(300000, Math.max(60000, Math.ceil(texto.length / 12) * 1000 + 45000));
+        const call = await startVoipAudioCall(numero, { playlist: urls, endWhenQueueEmpty: true, durationMs });
+        if (!call) return notAvailable('makeVoipClient/VoipClient');
+        return m.reply(tradutor.texto6.replace('%numero%', numero));
+      } catch (e) {
+        return voipErrorReply(e);
+      }
+    }
+
     if (sub === 'voip') {
       if (typeof baileys.makeVoipClient !== 'function' && typeof baileys.VoipClient !== 'function') return notAvailable('makeVoipClient/VoipClient');
       const arg = (args[0] || '').toLowerCase();
