@@ -4937,7 +4937,10 @@
     "□ *Busqueda:* ",
     "\n□ *Solicitante:* "
    ],
-   "texto6": "*_< BUSQUEDAS - PINTEREST />_*\n\n[❗] 𝙾𝙲𝚄𝚁𝚁𝙸𝙾 𝚄𝙽 𝙴𝚁𝚁𝙾𝚁 𝙰𝙻 𝙿𝚁𝙾𝙲𝙴𝚂𝙰𝚁 𝚂𝚄 𝚂𝙾𝙻𝙸𝙲𝙸𝚃𝚄𝙳"
+   "texto6": "*_< BUSQUEDAS - PINTEREST />_*\n\n[❗] 𝙾𝙲𝚄𝚁𝚁𝙸𝙾 𝚄𝙽 𝙴𝚁𝚁𝙾𝚁 𝙰𝙻 𝙿𝚁𝙾𝙲𝙴𝚂𝙰𝚁 𝚂𝚄 𝚂𝙾𝙻𝙸𝙲𝙸𝚃𝚄𝙳",
+   "texto7": ["gato", "video gato", "gif gato", "dl https://www.pinterest.com/pin/123456789/", "stalk pinterest", "visual 123456789"],
+   "texto8": "[❗] Sin resultados",
+   "texto9": ["Seguidores", "Siguiendo"]
   },
   "search_tiktoksearch": {
    "texto1": "[❗] ¿Qué quieres buscar en TikTok?",

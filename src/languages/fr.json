@@ -4937,7 +4937,10 @@
     "□ *Recherche :* ",
     "\n□ *Demandé par :* "
    ],
-   "texto6": "*_< RECHERCHE - PINTEREST />_*\n\n[❗] 𝐔𝐍𝐄 𝐄𝐑𝐑𝐄𝐔𝐑 𝐒’𝐄𝐒𝐓 𝐏𝐑𝐎𝐃𝐔𝐈𝐓𝐄 𝐋𝐎𝐑𝐒 𝐃𝐔 𝐓𝐑𝐀𝐈𝐓𝐄𝐌𝐄𝐍𝐓 𝐃𝐄 𝐓𝐀 𝐃𝐄𝐌𝐀𝐍𝐃𝐄"
+   "texto6": "*_< RECHERCHE - PINTEREST />_*\n\n[❗] 𝐔𝐍𝐄 𝐄𝐑𝐑𝐄𝐔𝐑 𝐒’𝐄𝐒𝐓 𝐏𝐑𝐎𝐃𝐔𝐈𝐓𝐄 𝐋𝐎𝐑𝐒 𝐃𝐔 𝐓𝐑𝐀𝐈𝐓𝐄𝐌𝐄𝐍𝐓 𝐃𝐄 𝐓𝐀 𝐃𝐄𝐌𝐀𝐍𝐃𝐄",
+   "texto7": ["chat", "video chat", "gif chat", "dl https://www.pinterest.com/pin/123456789/", "stalk pinterest", "visual 123456789"],
+   "texto8": "[❗] Aucun résultat",
+   "texto9": ["Abonnés", "Abonnements"]
   },
   "search_tiktoksearch": {
    "texto1": "[❗] Qu’est-ce que tu veux chercher sur TikTok ?",
