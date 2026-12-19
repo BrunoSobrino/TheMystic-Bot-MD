@@ -14,6 +14,8 @@
 //   .probar voip colgar      -> termina la llamada
 //   .probar voippvtts <número> <texto> -> llamada 1:1 que dice el texto
 //     con el motor TTS del bot y cuelga al terminar
+//   .probar voippv <número> "<canción>" -> busca en YouTube, descarga el
+//     audio completo, avisa y llama 1:1 reproduciéndolo
 //   .probar store            -> Store en memoria
 //   .probar audiosticker     -> responde a un vídeo
 //   .probar flujos           -> flujos nativos Web/iOS
@@ -82,6 +84,10 @@ let voipCall = null;
 // URLs y YouTube se descarga a un temporal propio validado. Sin
 // lavfi: ni rutas del usuario (el feeder aceptaría ambas).
 const VOIP_TTS_MAX_CHARS = 1000;
+// Topes de la canción de YouTube para llamada: 10 min / 25 MB.
+const VOIP_YT_MAX_SECONDS = 600;
+const VOIP_YT_MAX_BYTES = 25 * 1024 * 1024;
+const VOIP_YT_EXTS = new Set(['mp3', 'm4a', 'ogg', 'opus', 'webm', 'wav', 'aac']);
 
 const stripQuotes = (s) => String(s || '').trim().replace(/^["'“”«]+|["'“”»]+$/g, '').trim();
 
@@ -120,6 +126,30 @@ const ttsAudioUrls = async (text, idioma) => {
   urls = urls.filter((u) => typeof u === 'string' && u.startsWith('https://translate.google.com/'));
   if (!urls.length) throw new Error('TTS sin URLs de audio');
   return urls;
+};
+
+// Busca la canción y descarga el audio COMPLETO a un temporal propio
+// validado (misma cadena que .ytmp3, sin tocar .play). La llamada se
+// genera después, con el archivo ya listo. Si algo falla, lanza y no
+// se llama. Devuelve { file, title, timestamp, seconds, cleanup }.
+const downloadYtAudioForCall = async (query) => {
+  const { searchMusic, getAudioBuffer } = await import('../src/libraries/ytmusic.js');
+  const result = await searchMusic(query, 'songs');
+  if (!result?.videoId) throw new Error('VOIP_YT_SIN_RESULTADO');
+  const seconds = Number(result.duration?.seconds) || 0;
+  if (seconds > VOIP_YT_MAX_SECONDS) throw new Error('VOIP_YT_MUY_LARGA');
+  const { buffer, ext } = await getAudioBuffer(result.videoId);
+  if (!buffer?.length || buffer.length > VOIP_YT_MAX_BYTES) throw new Error('VOIP_YT_MUY_PESADA');
+  const safeExt = VOIP_YT_EXTS.has(String(ext || '').toLowerCase()) ? String(ext).toLowerCase() : 'mp3';
+  const file = path.join(os.tmpdir(), `probar-voip-yt-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${safeExt}`);
+  fs.writeFileSync(file, buffer);
+  return {
+    file,
+    title: result.title || query,
+    timestamp: result.timestamp || result.duration?.timestamp || '',
+    seconds,
+    cleanup: () => { try { fs.unlinkSync(file); } catch {} },
+  };
 };
 
 // Detalle al panel Errores; en chat solo va el error corto.
@@ -567,6 +597,30 @@ const handler = async (m, { conn, text }) => {
         if (!call) return notAvailable('makeVoipClient/VoipClient');
         return m.reply(tradutor.texto6.replace('%numero%', numero));
       } catch (e) {
+        return voipErrorReply(e);
+      }
+    }
+
+    if (sub === 'voippv') {
+      const numero = parseVoipNumber(args[0]);
+      const query = stripQuotes(args.slice(1).join(' '));
+      if (!numero || !query) return m.reply(tradutor.texto9);
+      let audio = null;
+      try {
+        // Primero descarga completa; si falla, no se llama.
+        audio = await downloadYtAudioForCall(query);
+      } catch (e) {
+        reportVoipError(m, conn, e);
+        return m.reply(tradutor.texto11);
+      }
+      try {
+        await m.reply(tradutor.texto10.replace('%titulo%', audio.title).replace('%duracion%', audio.timestamp || ''));
+        const durationMs = Math.min(900000, Math.max(120000, (audio.seconds || 300) * 1000 + 90000));
+        const call = await startVoipAudioCall(numero, { audioSource: audio.file, endWhenQueueEmpty: true, durationMs }, { onEnded: audio.cleanup });
+        if (!call) { audio.cleanup(); return notAvailable('makeVoipClient/VoipClient'); }
+        return m.reply(tradutor.texto12.replace('%numero%', numero));
+      } catch (e) {
+        audio.cleanup();
         return voipErrorReply(e);
       }
     }
