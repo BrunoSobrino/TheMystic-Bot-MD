@@ -16,6 +16,8 @@
 //     con el motor TTS del bot y cuelga al terminar
 //   .probar voippv <número> "<canción>" -> busca en YouTube, descarga el
 //     audio completo, avisa y llama 1:1 reproduciéndolo
+//   .probar voipgc "<canción>" -> igual, pero llamada de grupo en este
+//     grupo (suena en todos los participantes)
 //   .probar store            -> Store en memoria
 //   .probar audiosticker     -> responde a un vídeo
 //   .probar flujos           -> flujos nativos Web/iOS
@@ -619,6 +621,29 @@ const handler = async (m, { conn, text }) => {
         const call = await startVoipAudioCall(numero, { audioSource: audio.file, endWhenQueueEmpty: true, durationMs }, { onEnded: audio.cleanup });
         if (!call) { audio.cleanup(); return notAvailable('makeVoipClient/VoipClient'); }
         return m.reply(tradutor.texto12.replace('%numero%', numero));
+      } catch (e) {
+        audio.cleanup();
+        return voipErrorReply(e);
+      }
+    }
+
+    if (sub === 'voipgc') {
+      const query = stripQuotes(args.join(' '));
+      if (!m.chat?.endsWith('@g.us') || !query) return m.reply(tradutor.texto13);
+      let audio = null;
+      try {
+        // Primero descarga completa; si falla, no se llama.
+        audio = await downloadYtAudioForCall(query);
+      } catch (e) {
+        reportVoipError(m, conn, e);
+        return m.reply(tradutor.texto11);
+      }
+      try {
+        await m.reply(tradutor.texto10.replace('%titulo%', audio.title).replace('%duracion%', audio.timestamp || ''));
+        const durationMs = Math.min(900000, Math.max(120000, (audio.seconds || 300) * 1000 + 90000));
+        const call = await startVoipAudioCall(m.chat, { audioSource: audio.file, endWhenQueueEmpty: true, durationMs }, { group: true, onEnded: audio.cleanup });
+        if (!call) { audio.cleanup(); return notAvailable('makeVoipClient/VoipClient'); }
+        return m.reply(tradutor.texto14);
       } catch (e) {
         audio.cleanup();
         return voipErrorReply(e);
