@@ -4,6 +4,7 @@ import * as fs from 'fs'
 import * as path from 'path'
 import * as  crypto from 'crypto'
 import { ffmpeg } from './converter.js'
+import fluent_ffmpeg from 'fluent-ffmpeg'
 import { spawn } from 'child_process'
 import uploadFile from './uploadFile.js'
 import uploadImage from './uploadImage.js'
@@ -99,120 +100,45 @@ async function sticker5(img, url, packname, author, categories = [''], extra = {
   return (new Sticker(img ? img : url, stickerMetadata)).toBuffer()
 }
 
-// Tope de tamaño del sticker animado: por encima de ~1 MB WhatsApp ya no
-// lo descarga (visto en vivo con uno de 11 MB). 900 KB deja margen para el
-// EXIF y sigue descargando; ≤500 KB además anima en todos los clientes.
-const MAX_STICKER_BYTES = 900 * 1024
-
-function probeMedia(file) {
-  return new Promise(resolve => {
-    const ff = spawn('ffprobe', ['-v', 'error', '-select_streams', 'v:0',
-      '-show_entries', 'stream=width,height:format=duration', '-of', 'json', file])
-    let out = ''
-    ff.stdout.on('data', chunk => out += chunk)
-    ff.on('error', () => resolve(null))
-    ff.on('close', () => {
-      try {
-        const json = JSON.parse(out)
-        const stream = json.streams?.[0] || {}
-        resolve({
-          duration: parseFloat(json.format?.duration) || 0,
-          width: stream.width || 0,
-          height: stream.height || 0
-        })
-      } catch {
-        resolve(null)
-      }
-    })
-  })
-}
-
-// Parámetros según duración, sin recortar nunca el video: a más duración,
-// menos fps/tamaño/calidad para que el primer intento ya quepa en el tope
-// y no haya que reprocesar. Cap de ~360 frames totales en videos largos.
-function animatedParams(duration) {
-  const d = duration > 0 ? duration : 10
-  const fps = Math.max(3, Math.min(15, Math.round((360 / d) * 2) / 2))
-  if (d <= 6) return { fps, size: 320, quality: 65, compression: 4 }
-  if (d <= 10) return { fps, size: 320, quality: 55, compression: 4 }
-  if (d <= 20) return { fps, size: 288, quality: 50, compression: 4 }
-  if (d <= 35) return { fps, size: 256, quality: 45, compression: 5 }
-  if (d <= 60) return { fps, size: 256, quality: 42, compression: 5 }
-  if (d <= 120) return { fps, size: 224, quality: 38, compression: 6 }
-  return { fps, size: 192, quality: 32, compression: 6 }
-}
-
-function runFfmpegWebp(input, out, filter, options) {
-  return new Promise((resolve, reject) => {
-    const ff = spawn('ffmpeg', ['-y', '-v', 'error', '-i', input, '-an',
-      '-vcodec', 'libwebp', '-vf', filter, ...options, '-loop', '0', '-f', 'webp', out])
-    const timer = setTimeout(() => ff.kill('SIGKILL'), 180000)
-    let stderr = ''
-    ff.stderr.on('data', chunk => stderr += chunk)
-    ff.on('error', err => { clearTimeout(timer); reject(err) })
-    ff.on('close', async code => {
-      clearTimeout(timer)
-      if (code !== 0) return reject(new Error(`ffmpeg sticker: ${stderr.slice(-300)}`))
-      try {
-        resolve(await fs.promises.readFile(out))
-      } catch (e) {
-        reject(e)
-      }
-    })
-  })
-}
-
 /**
- * Convert using ffmpeg. Video/GIF: compresión adaptativa por duración con
- * la duración completa y tope de tamaño. Imagen estática: como antes.
- * @param {string} img
- * @param {string} url
+ * Convert using fluent-ffmpeg
+ * @param {string} img 
+ * @param {string} url 
  */
-async function sticker6(img, url) {
-  if (url) {
-    const res = await fetch(url)
-    if (res.status !== 200) throw await res.text()
-    img = Buffer.from(await res.arrayBuffer())
-  }
-  const type = await fileTypeFromBuffer(img) || {
-    mime: 'application/octet-stream',
-    ext: 'bin'
-  }
-  if (type.ext == 'bin') throw img
-  const base = path.join(__dirname, `../tmp/${+new Date()}-${crypto.randomBytes(4).toString('hex')}`)
-  const input = `${base}.${type.ext}`
-  const out = `${base}.webp`
-  await fs.promises.writeFile(input, img)
-  try {
-    const animated = /video/i.test(type.mime) || type.ext === 'gif'
-    if (!animated) {
-      return await runFfmpegWebp(input, out,
-        `scale='min(320,iw)':min'(320,ih)':force_original_aspect_ratio=decrease,fps=15, pad=320:320:-1:-1:color=white@0.0, split [a][b]; [a] palettegen=reserve_transparent=on:transparency_color=ffffff [p]; [b][p] paletteuse`, [])
+function sticker6(img, url) {
+  return new Promise(async (resolve, reject) => {
+    if (url) {
+      const res = await fetch(url)
+      if (res.status !== 200) throw await res.text()
+      img = Buffer.from(await res.arrayBuffer())
     }
-    const probe = await probeMedia(input)
-    let params = animatedParams(probe?.duration)
-    let best = null
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const { fps, size, quality, compression } = params
-      const result = await runFfmpegWebp(input, out,
-        `fps=${fps},scale=${size}:${size}:force_original_aspect_ratio=decrease,pad=${size}:${size}:-1:-1:color=white@0.0,format=yuva420p`,
-        ['-quality', String(quality), '-compression_level', String(compression)])
-      if (!best || result.length < best.length) best = result
-      if (result.length <= MAX_STICKER_BYTES) return result
-      // Reintento descendente proporcional a cuánto se pasó del tope.
-      const ratio = Math.sqrt(MAX_STICKER_BYTES / result.length)
-      params = {
-        fps: Math.max(3, Math.round(fps * Math.max(0.6, ratio) * 2) / 2),
-        size: size > 256 ? 256 : size > 224 ? 224 : size > 192 ? 192 : 160,
-        quality: Math.max(20, quality - 12),
-        compression: 6
-      }
+    const type = await fileTypeFromBuffer(img) || {
+      mime: 'application/octet-stream',
+      ext: 'bin'
     }
-    return best
-  } finally {
-    fs.promises.unlink(input).catch(() => {})
-    fs.promises.unlink(out).catch(() => {})
-  }
+    if (type.ext == 'bin') reject(img)
+    const tmp = path.join(__dirname, `../tmp/${+ new Date()}.${type.ext}`)
+    const out = path.join(tmp + '.webp')
+    await fs.promises.writeFile(tmp, img)
+    // https://github.com/MhankBarBar/termux-wabot/blob/main/index.js#L313#L368
+    const Fffmpeg = /video/i.test(type.mime) ? fluent_ffmpeg(tmp).inputFormat(type.ext) : fluent_ffmpeg(tmp).input(tmp)
+    Fffmpeg
+      .on('error', function (err) {
+        console.error(err)
+        fs.promises.unlink(tmp)
+        reject(img)
+      })
+      .on('end', async function () {
+        fs.promises.unlink(tmp)
+        resolve(await fs.promises.readFile(out))
+      })
+      .addOutputOptions([
+        `-vcodec`, `libwebp`, `-vf`,
+        `scale='min(320,iw)':min'(320,ih)':force_original_aspect_ratio=decrease,fps=15, pad=320:320:-1:-1:color=white@0.0, split [a][b]; [a] palettegen=reserve_transparent=on:transparency_color=ffffff [p]; [b][p] paletteuse`
+      ])
+      .toFormat('webp')
+      .save(out)
+  })
 }
 /**
  * Add WhatsApp JSON Exif Metadata
@@ -258,31 +184,20 @@ async function addExif(webpSticker, packname, author, categories = [''], metadat
  * @param {...String} 
 */
 async function sticker(img, url, ...args) {
-  let lastError, stiker, smallest
-  // Video/GIF: la ruta local va primero (comprime con tope de tamaño y no
-  // sube el archivo a una API externa que devolvía stickers de varios MB).
-  const type = img ? await fileTypeFromBuffer(img).catch(() => null) : null
-  const animated = /video/i.test(type?.mime || '') || type?.ext === 'gif' ||
-    /\.(mp4|mov|webm|gif)(\?|$)/i.test(url || '')
-  const chain = animated
-    ? [global.support.ffmpeg && sticker6, sticker3, sticker5,
-      global.support.ffmpeg && global.support.ffmpegWebp && sticker4,
-      global.support.ffmpeg && (global.support.convert || global.support.magick || global.support.gm) && sticker2]
-    : [sticker3, global.support.ffmpeg && sticker6, sticker5,
-      global.support.ffmpeg && global.support.ffmpegWebp && sticker4,
-      global.support.ffmpeg && (global.support.convert || global.support.magick || global.support.gm) && sticker2]
-  for (const func of chain.filter(f => f)) {
+  let lastError, stiker
+  for (const func of [
+    sticker3, global.support.ffmpeg && sticker6, sticker5,
+    global.support.ffmpeg && global.support.ffmpegWebp && sticker4,
+    global.support.ffmpeg && (global.support.convert || global.support.magick || global.support.gm) && sticker2,
+  ].filter(f => f)) {
     try {
       stiker = await func(img, url, ...args)
-      if (!Buffer.isBuffer(stiker) || stiker.includes('html')) continue
+      if (stiker.includes('html')) continue
       if (stiker.includes('WEBP')) {
-        if (!smallest || stiker.length < smallest.length) smallest = stiker
-        // Ninguna ruta devuelve un sticker que WhatsApp no pueda descargar;
-        // si una se pasa del tope, se prueba la siguiente.
-        if (stiker.length > MAX_STICKER_BYTES) continue
         try {
           return await addExif(stiker, ...args)
-        } catch {
+        } catch (e) {
+          console.error(e)
           return stiker
         }
       }
@@ -292,15 +207,7 @@ async function sticker(img, url, ...args) {
       continue
     }
   }
-  // Si todas las rutas se pasaron del tope (video extremadamente largo),
-  // se devuelve la más pequeña en vez de fallar.
-  if (smallest) {
-    try {
-      return await addExif(smallest, ...args)
-    } catch {
-      return smallest
-    }
-  }
+  console.error(lastError)
   return lastError
 }
 
