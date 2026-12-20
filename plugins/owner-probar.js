@@ -161,31 +161,52 @@ const reportVoipError = (m, conn, e) => {
     .catch(() => {});
 };
 
-// Enmascara números/JIDs largos de una línea de log VoIP antes de
+// Enmascara números/JIDs/callIds de una línea de log VoIP antes de
 // guardarla en el panel Errores (sin números ni JIDs en los reportes).
 const maskVoipLogLine = (line) => String(line)
-  .replace(/\d{7,}(:\d+)?@(s\.whatsapp\.net|lid|g\.us|hosted|hosted\.lid)/g, '<jid>')
+  .replace(/[A-Za-z0-9._-]+(:\d+)?@(s\.whatsapp\.net|lid|g\.us|hosted|hosted\.lid|call|broadcast|newsletter)/g, '<jid>')
+  .replace(/\b[0-9A-Fa-f]{16,}\b/g, '<hex>')
   .replace(/\b\d{10,}\b/g, '<num>');
 
-// Logger del VoipClient hacia el panel Errores: sin él se perdía todo
-// el [RTC ...] y no había evidencia del estado «Conectando». Solo
-// líneas de estado/transporte/error, enmascaradas, con tope por llamada.
-const makeVoipPanelLogger = (m, conn) => {
-  let sent = 0;
+// Registro agrupado de una llamada VoIP: buffer con timestamps
+// relativos y UN solo registro en el panel Errores al terminar la
+// llamada (o a los 90 s), con la secuencia de estados incluida.
+// Antes cada línea [RTC] era un error separado y tapaba el panel.
+const makeVoipCallLog = (m, conn) => {
+  const startedAt = Date.now();
+  const lines = [];
   let lastLine = '';
-  return (...args) => {
-    try {
-      const line = args.map((a) => {
-        if (typeof a === 'string') return a;
-        try { return JSON.stringify(a); } catch { return String(a); }
-      }).join(' ');
-      if (!/\[RTC|transport|relay|CallState|error|fail/i.test(line)) return;
-      const masked = maskVoipLogLine(line).slice(0, 500);
-      if (!masked || masked === lastLine || sent >= 60) return;
-      lastLine = masked;
-      sent += 1;
-      reportVoipError(m, conn, new Error(`VoIP log: ${masked}`));
-    } catch {}
+  let flushed = false;
+  const push = (line) => {
+    const masked = maskVoipLogLine(line).slice(0, 500);
+    if (!masked || masked === lastLine || lines.length >= 120) return;
+    lastLine = masked;
+    lines.push(`+${((Date.now() - startedAt) / 1000).toFixed(1)}s ${masked}`);
+  };
+  const flush = (reason) => {
+    if (flushed) return;
+    flushed = true;
+    clearTimeout(timer);
+    if (!lines.length) return;
+    const body = lines.join('\n').slice(0, 6000);
+    reportVoipError(m, conn, new Error(`VoIP llamada (${reason}):\n${body}`));
+  };
+  const timer = setTimeout(() => flush('90s'), 90000);
+  if (typeof timer.unref === 'function') timer.unref();
+  return {
+    // Logger para el VoipClient: solo estado/transporte/error.
+    logger: (...args) => {
+      try {
+        const line = args.map((a) => {
+          if (typeof a === 'string') return a;
+          try { return JSON.stringify(a); } catch { return String(a); }
+        }).join(' ');
+        if (!/\[RTC|transport|relay|CallState|error|fail/i.test(line)) return;
+        push(line);
+      } catch {}
+    },
+    note: (event) => { try { push(`[evento] ${event}`); } catch {} },
+    flush,
   };
 };
 
@@ -597,20 +618,29 @@ const handler = async (m, { conn, text }) => {
     const startVoipAudioCall = async (target, callOpts, { group = false, onEnded = null } = {}) => {
       if (typeof baileys.makeVoipClient !== 'function' && typeof baileys.VoipClient !== 'function') return null;
       try { await import('@roamhq/wrtc'); } catch { throw new Error('VOIP_SIN_WRTC'); }
-      const client = await baileys.makeVoipClient(conn, { logger: makeVoipPanelLogger(m, conn) });
+      const callLog = makeVoipCallLog(m, conn);
+      const client = await baileys.makeVoipClient(conn, { logger: callLog.logger });
       voipClient = client;
-      const call = group
-        ? await client.callGroup(target, callOpts)
-        : await client.call(target, callOpts);
+      let call;
+      try {
+        call = group
+          ? await client.callGroup(target, callOpts)
+          : await client.call(target, callOpts);
+      } catch (e) {
+        callLog.note(`error al iniciar: ${e?.message || e}`);
+        callLog.flush('error al iniciar');
+        throw e;
+      }
       voipCall = call;
       // Avisos de estado: la próxima prueba dice si timbra, si el motor
       // marca conectado y si cuelga solo al vaciar la cola.
-      call.once('ringing', () => { m.reply(tradutor.texto15).catch(() => {}); });
-      call.once('connected', () => { m.reply(tradutor.texto16).catch(() => {}); });
-      call.once('ended', () => { m.reply(tradutor.texto17).catch(() => {}); });
+      call.once('ringing', () => { callLog.note('ringing'); m.reply(tradutor.texto15).catch(() => {}); });
+      call.once('connected', () => { callLog.note('connected'); m.reply(tradutor.texto16).catch(() => {}); });
+      call.once('ended', () => { callLog.note('ended'); m.reply(tradutor.texto17).catch(() => {}); });
       call.once('ended', () => {
         if (voipCall === call) voipCall = null;
         if (onEnded) { try { onEnded(); } catch {} }
+        callLog.flush('terminada');
       });
       return call;
     };
@@ -710,11 +740,18 @@ const handler = async (m, { conn, text }) => {
       const numero = arg.replace(/\D/g, '');
       if (!numero) return m.reply('❌ Dame un número: *.probar voip 5219996125657*');
       try { await import('@roamhq/wrtc'); } catch { return m.reply('❌ VoIP: falta @roamhq/wrtc. Instálalo en el panel para llamar.'); }
-      const client = await baileys.makeVoipClient(conn, {});
+      const callLog = makeVoipCallLog(m, conn);
+      const client = await baileys.makeVoipClient(conn, { logger: callLog.logger });
       voipClient = client;
       const call = await client.call(numero, { durationMs: 30000, audioSource: 'silence' });
       voipCall = call;
-      call.once('ended', () => { if (voipCall === call) voipCall = null; });
+      call.once('ringing', () => callLog.note('ringing'));
+      call.once('connected', () => callLog.note('connected'));
+      call.once('ended', () => {
+        callLog.note('ended');
+        if (voipCall === call) voipCall = null;
+        callLog.flush('terminada');
+      });
       return m.reply(`📞 Llamando a ${numero} (máx. 30 s, en silencio). Para colgar: *.probar voip colgar*`);
     }
 
