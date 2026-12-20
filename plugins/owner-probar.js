@@ -90,6 +90,9 @@ const VOIP_TTS_MAX_CHARS = 1000;
 const VOIP_YT_MAX_SECONDS = 600;
 const VOIP_YT_MAX_BYTES = 25 * 1024 * 1024;
 const VOIP_YT_EXTS = new Set(['mp3', 'm4a', 'ogg', 'opus', 'webm', 'wav', 'aac']);
+// Tope de invitados en voipgc: la llamada grupal admite 32 en total
+// contando al bot; invitar a todo un grupo grande da ack 439.
+const VOIP_GC_MAX_PARTICIPANTS = 31;
 
 const stripQuotes = (s) => String(s || '').trim().replace(/^["'“”«]+|["'“”»]+$/g, '').trim();
 
@@ -189,7 +192,11 @@ const makeVoipCallLog = (m, conn) => {
     clearTimeout(timer);
     if (!lines.length) return;
     const body = lines.join('\n').slice(0, 6000);
-    reportVoipError(m, conn, new Error(`VoIP llamada (${reason}):\n${body}`));
+    // Mensaje corto y detalle una sola vez: antes el cuerpo iba en el
+    // mensaje y el panel lo repetía completo en el stack.
+    const err = new Error(`VoIP llamada (${reason}) — ${lines.length} líneas`);
+    err.stack = body;
+    reportVoipError(m, conn, err);
   };
   const timer = setTimeout(() => flush('90s'), 90000);
   if (typeof timer.unref === 'function') timer.unref();
@@ -704,7 +711,18 @@ const handler = async (m, { conn, text }) => {
       try {
         await m.reply(tradutor.texto10.replace('%titulo%', audio.title).replace('%duracion%', audio.timestamp || ''));
         const durationMs = Math.min(900000, Math.max(120000, (audio.seconds || 300) * 1000 + 90000));
-        const call = await startVoipAudioCall(m.chat, { audioSource: audio.file, endWhenQueueEmpty: true, durationMs }, { group: true, onEnded: audio.cleanup });
+        // Subconjunto con tope: quien manda el comando primero y el
+        // resto hasta VOIP_GC_MAX_PARTICIPANTS, sin el propio bot.
+        let participants;
+        try {
+          const metadata = await conn.groupMetadata(m.chat);
+          const selfIds = new Set([conn.user?.id, conn.user?.lid].filter(Boolean).map((j) => String(j).split(':')[0]));
+          const ids = (metadata?.participants || [])
+            .map((p) => p.id || p.jid)
+            .filter((j) => j && !selfIds.has(String(j).split(':')[0].split('@')[0]));
+          participants = [...new Set([m.sender, ...ids])].slice(0, VOIP_GC_MAX_PARTICIPANTS);
+        } catch {}
+        const call = await startVoipAudioCall(m.chat, { audioSource: audio.file, endWhenQueueEmpty: true, durationMs, ...(participants?.length ? { participants } : {}) }, { group: true, onEnded: audio.cleanup });
         if (!call) { audio.cleanup(); return notAvailable('makeVoipClient/VoipClient'); }
         return m.reply(tradutor.texto14);
       } catch (e) {
