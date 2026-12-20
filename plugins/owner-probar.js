@@ -18,6 +18,8 @@
 //     audio completo, avisa y llama 1:1 reproduciéndolo
 //   .probar voipgc "<canción>" -> igual, pero llamada de grupo en este
 //     grupo (suena en todos los participantes)
+//   .probar voipvc "<canción>" -> igual, pero chat de voz del grupo
+//     (se abre y entra quien quiera, sin timbrar)
 //   .probar store            -> Store en memoria
 //   .probar audiosticker     -> responde a un vídeo
 //   .probar flujos           -> flujos nativos Web/iOS
@@ -697,9 +699,10 @@ const handler = async (m, { conn, text }) => {
       }
     }
 
-    if (sub === 'voipgc') {
+    if (sub === 'voipgc' || sub === 'voipvc') {
+      const voiceChat = sub === 'voipvc';
       const query = stripQuotes(args.join(' '));
-      if (!m.chat?.endsWith('@g.us') || !query) return m.reply(tradutor.texto13);
+      if (!m.chat?.endsWith('@g.us') || !query) return m.reply(voiceChat ? tradutor.texto18 : tradutor.texto13);
       let audio = null;
       try {
         // Primero descarga completa; si falla, no se llama.
@@ -709,7 +712,7 @@ const handler = async (m, { conn, text }) => {
         return m.reply(tradutor.texto11);
       }
       try {
-        await m.reply(tradutor.texto10.replace('%titulo%', audio.title).replace('%duracion%', audio.timestamp || ''));
+        await m.reply((voiceChat ? tradutor.texto19 : tradutor.texto10).replace('%titulo%', audio.title).replace('%duracion%', audio.timestamp || ''));
         const durationMs = Math.min(900000, Math.max(120000, (audio.seconds || 300) * 1000 + 90000));
         // Subconjunto con tope: quien manda el comando primero y el
         // resto hasta VOIP_GC_MAX_PARTICIPANTS, sin el propio bot.
@@ -722,9 +725,9 @@ const handler = async (m, { conn, text }) => {
             .filter((j) => j && !selfIds.has(String(j).split(':')[0].split('@')[0]));
           participants = [...new Set([m.sender, ...ids])].slice(0, VOIP_GC_MAX_PARTICIPANTS);
         } catch {}
-        const call = await startVoipAudioCall(m.chat, { audioSource: audio.file, endWhenQueueEmpty: true, durationMs, ...(participants?.length ? { participants } : {}) }, { group: true, onEnded: audio.cleanup });
+        const call = await startVoipAudioCall(m.chat, { audioSource: audio.file, endWhenQueueEmpty: true, durationMs, voiceChat, ...(participants?.length ? { participants } : {}) }, { group: true, onEnded: audio.cleanup });
         if (!call) { audio.cleanup(); return notAvailable('makeVoipClient/VoipClient'); }
-        return m.reply(tradutor.texto14);
+        return m.reply(voiceChat ? tradutor.texto20 : tradutor.texto14);
       } catch (e) {
         audio.cleanup();
         return voipErrorReply(e);
