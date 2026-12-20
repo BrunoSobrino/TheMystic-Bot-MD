@@ -95,6 +95,10 @@ const VOIP_YT_EXTS = new Set(['mp3', 'm4a', 'ogg', 'opus', 'webm', 'wav', 'aac']
 // Tope de invitados en voipgc: la llamada grupal admite 32 en total
 // contando al bot; invitar a todo un grupo grande da ack 439.
 const VOIP_GC_MAX_PARTICIPANTS = 31;
+// Chat de voz (voipvc) no timbra a nadie: subconjunto mínimo, solo
+// quien manda el comando. Mandar 30 miembros/55 dispositivos en el
+// offer ligero dio ack 439; el resto entra al chat si quiere.
+const VOIP_VC_MAX_PARTICIPANTS = 1;
 
 const stripQuotes = (s) => String(s || '').trim().replace(/^["'“”«]+|["'“”»]+$/g, '').trim();
 
@@ -723,7 +727,7 @@ const handler = async (m, { conn, text }) => {
           const ids = (metadata?.participants || [])
             .map((p) => p.id || p.jid)
             .filter((j) => j && !selfIds.has(String(j).split(':')[0].split('@')[0]));
-          participants = [...new Set([m.sender, ...ids])].slice(0, VOIP_GC_MAX_PARTICIPANTS);
+          participants = [...new Set([m.sender, ...ids])].slice(0, voiceChat ? VOIP_VC_MAX_PARTICIPANTS : VOIP_GC_MAX_PARTICIPANTS);
         } catch {}
         const call = await startVoipAudioCall(m.chat, { audioSource: audio.file, endWhenQueueEmpty: true, durationMs, voiceChat, ...(participants?.length ? { participants } : {}) }, { group: true, onEnded: audio.cleanup });
         if (!call) { audio.cleanup(); return notAvailable('makeVoipClient/VoipClient'); }
