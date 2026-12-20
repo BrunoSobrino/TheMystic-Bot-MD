@@ -5112,7 +5112,10 @@
    "texto11": "❌ VoIP: no se pudo descargar el audio de YouTube; no se llamó. Detalle en el panel, sección Errores.",
    "texto12": "📞 Llamando a %numero% con la canción. Cuelga sola al terminar. Para colgar: *.probar voip colgar*",
    "texto13": "❌ Uso (solo dentro de un grupo):\n• *.probar voipgc \"<canción>\"*\n• Ejemplo: *.probar voipgc \"bohemian rhapsody\"*\nSuena en todos los participantes. Máximo 10 minutos de canción.",
-   "texto14": "📞 Llamada de grupo iniciada con la canción (suena en todos). Cuelga sola al terminar. Para colgar: *.probar voip colgar*"
+   "texto14": "📞 Llamada de grupo iniciada con la canción (suena en todos). Cuelga sola al terminar. Para colgar: *.probar voip colgar*",
+   "texto15": "📞 VoIP: timbrando…",
+   "texto16": "✅ VoIP: conectado.",
+   "texto17": "📴 VoIP: llamada terminada."
   },
   "rpg_bank": {
    "texto1": [

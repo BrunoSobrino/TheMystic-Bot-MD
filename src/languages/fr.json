@@ -5112,7 +5112,10 @@
    "texto11": "❌ VoIP : impossible de télécharger l’audio YouTube ; aucun appel. Détail dans le panneau, section Erreurs.",
    "texto12": "📞 Appel de %numero% avec la chanson. Il raccroche tout seul à la fin. Pour raccrocher : *.probar voip colgar*",
    "texto13": "❌ Usage (dans un groupe uniquement) :\n• *.probar voipgc \"<chanson>\"*\n• Exemple : *.probar voipgc \"bohemian rhapsody\"*\nIl sonne chez tous les participants. Maximum 10 minutes par chanson.",
-   "texto14": "📞 Appel de groupe démarré avec la chanson (sonne chez tout le monde). Il raccroche tout seul à la fin. Pour raccrocher : *.probar voip colgar*"
+   "texto14": "📞 Appel de groupe démarré avec la chanson (sonne chez tout le monde). Il raccroche tout seul à la fin. Pour raccrocher : *.probar voip colgar*",
+   "texto15": "📞 VoIP : ça sonne…",
+   "texto16": "✅ VoIP : connecté.",
+   "texto17": "📴 VoIP : appel terminé."
   },
   "rpg_bank": {
    "texto1": [

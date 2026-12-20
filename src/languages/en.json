@@ -5112,7 +5112,10 @@
    "texto11": "❌ VoIP: could not download the YouTube audio; no call was made. Details in the panel, Errors section.",
    "texto12": "📞 Calling %numero% with the song. It hangs up when done. To hang up: *.probar voip colgar*",
    "texto13": "❌ Usage (inside a group only):\n• *.probar voipgc \"<song>\"*\n• Example: *.probar voipgc \"bohemian rhapsody\"*\nIt rings for all participants. Max 10 minutes per song.",
-   "texto14": "📞 Group call started with the song (rings for everyone). It hangs up when done. To hang up: *.probar voip colgar*"
+   "texto14": "📞 Group call started with the song (rings for everyone). It hangs up when done. To hang up: *.probar voip colgar*",
+   "texto15": "📞 VoIP: ringing…",
+   "texto16": "✅ VoIP: connected.",
+   "texto17": "📴 VoIP: call ended."
   },
   "rpg_bank": {
    "texto1": [
