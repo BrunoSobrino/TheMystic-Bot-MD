@@ -676,6 +676,9 @@ const handler = async (m, { conn, text }) => {
       call.once('ended', () => { callLog.note('ended'); m.reply(tradutor.texto17).catch(() => {}); });
       call.once('ended', () => {
         if (voipCall === call) voipCall = null;
+        // Cliente desconectado al terminar: sin motor/handlers vivos
+        // que dejen la llamada zombie para la siguiente.
+        if (voipClient === client) disconnectPreviousVoipClient();
         if (onEnded) { try { onEnded(); } catch {} }
         callLog.flush('terminada');
       });
@@ -814,6 +817,7 @@ const handler = async (m, { conn, text }) => {
       call.once('ended', () => {
         callLog.note('ended');
         if (voipCall === call) voipCall = null;
+        if (voipClient === client) disconnectPreviousVoipClient();
         callLog.flush('terminada');
       });
       return m.reply(`📞 Llamando a ${numero} (máx. 30 s, en silencio). Para colgar: *.probar voip colgar*`);
