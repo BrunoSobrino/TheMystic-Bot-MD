@@ -117,9 +117,10 @@ const VOIP_YT_EXTS = new Set(['mp3', 'm4a', 'ogg', 'opus', 'webm', 'wav', 'aac']
 const VOIP_GC_MAX_PARTICIPANTS = 31;
 // Chat de voz (voipvc) no timbra a nadie, pero con un solo
 // participante el motor lo convierte en llamada 1:1 al peer, sin
-// lobby @call. Subconjunto amplio con el mismo tope que voipgc,
-// quien manda el comando primero; el resto entra al chat si quiere.
-const VOIP_VC_MAX_PARTICIPANTS = 31;
+// lobby @call. Invitar a todo el grupo (30 miembros) dio ack 412
+// del servidor, así que subconjunto mínimo: quien manda el comando
+// y un participante más; el resto entra al chat si quiere.
+const VOIP_VC_MAX_PARTICIPANTS = 2;
 
 const stripQuotes = (s) => String(s || '').trim().replace(/^["'“”«]+|["'“”»]+$/g, '').trim();
 
