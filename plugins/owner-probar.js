@@ -83,6 +83,26 @@ const execFileAsync = promisify(execFile);
 let voipClient = null;
 let voipCall = null;
 
+// Desconecta el VoipClient anterior ANTES de crear otro: cada cliente
+// deja su motor WASM y sus handlers en el socket, y acumularlos hacía
+// que startVoipCall rechazara con 70008 aunque el peer estuviera bien.
+const disconnectPreviousVoipClient = () => {
+  if (voipCall) { try { voipCall.end(); } catch {} voipCall = null; }
+  if (voipClient) { try { voipClient.disconnect(); } catch {} voipClient = null; }
+};
+
+// 70008: rechazo síncrono antes del offer (no timbra). Baileys2027 nuevo
+// trae status/hasTcToken en el error; el viejo solo el texto.
+const isVoip70008 = (e) => e?.status === 70008 || /\b70008\b/.test(String(e?.message || e || ''));
+const voip70008Reply = (e) => {
+  const causa = e?.hasTcToken === false
+    ? 'Causa probable: ese contacto aún no tiene TC token (peer nuevo). Mándale primero un mensaje de texto y reintenta la llamada.'
+    : e?.hasTcToken === true
+      ? 'Causa probable: lista de dispositivos/LID del peer no aceptada o una llamada anterior viva. Ya desconecté el cliente anterior: reintenta.'
+      : 'Causa probable: peer nuevo sin TC token o un cliente VoIP anterior acumulado. Ya desconecté el anterior: mándale primero un mensaje y reintenta.';
+  return `❌ VoIP: WhatsApp rechazó la llamada antes de timbrar (70008).\n${causa}`;
+};
+
 // ── VoIP con audio (voippvtts / voippv / voipgc) ─────────────
 // La fuente de audio NUNCA viene directa del chat: TTS genera sus
 // URLs y YouTube se descarga a un temporal propio validado. Sin
@@ -633,6 +653,7 @@ const handler = async (m, { conn, text }) => {
       if (typeof baileys.makeVoipClient !== 'function' && typeof baileys.VoipClient !== 'function') return null;
       try { await import('@roamhq/wrtc'); } catch { throw new Error('VOIP_SIN_WRTC'); }
       const callLog = makeVoipCallLog(m, conn);
+      disconnectPreviousVoipClient();
       const client = await baileys.makeVoipClient(conn, { logger: callLog.logger });
       voipClient = client;
       let call;
@@ -643,6 +664,8 @@ const handler = async (m, { conn, text }) => {
       } catch (e) {
         callLog.note(`error al iniciar: ${e?.message || e}`);
         callLog.flush('error al iniciar');
+        // Cliente que no arrancó no se queda acumulado para la próxima.
+        if (voipClient === client) disconnectPreviousVoipClient();
         throw e;
       }
       voipCall = call;
@@ -660,6 +683,7 @@ const handler = async (m, { conn, text }) => {
     };
     const voipErrorReply = (e) => {
       reportVoipError(m, conn, e);
+      if (isVoip70008(e)) return m.reply(voip70008Reply(e));
       return m.reply(e?.message === 'VOIP_SIN_WRTC' ? tradutor.texto8 : tradutor.texto7);
     };
 
@@ -744,8 +768,7 @@ const handler = async (m, { conn, text }) => {
       const arg = (args[0] || '').toLowerCase();
       // Colgar la llamada activa.
       if (arg === 'colgar' || arg === 'fin' || arg === 'cortar') {
-        if (voipCall) { try { voipCall.end(); } catch {} voipCall = null; }
-        if (voipClient) { try { voipClient.disconnect(); } catch {} voipClient = null; }
+        disconnectPreviousVoipClient();
         return m.reply('📞 Llamada VoIP terminada.');
       }
       // Revisión de disponibilidad (sin número): WASM + wrtc.
@@ -753,12 +776,17 @@ const handler = async (m, { conn, text }) => {
         let wrtc = false;
         try { await import('@roamhq/wrtc'); wrtc = true; } catch {}
         let stack;
-        try {
-          const client = await baileys.makeVoipClient(conn, {});
-          stack = 'listo (WASM cargado)';
-          try { client.disconnect(); } catch {}
-        } catch (e) {
-          stack = `falló: ${e?.message || e}`;
+        if (voipClient) {
+          // Ya hay cliente (llamada en curso): no crear otro encima.
+          stack = 'listo (cliente ya activo)';
+        } else {
+          try {
+            const client = await baileys.makeVoipClient(conn, {});
+            stack = 'listo (WASM cargado)';
+            try { client.disconnect(); } catch {}
+          } catch (e) {
+            stack = `falló: ${e?.message || e}`;
+          }
         }
         return m.reply(`📞 *VoIP*\n• Cliente: ${typeof baileys.makeVoipClient === 'function' ? 'makeVoipClient ✅' : 'VoipClient ✅'}\n• wrtc (@roamhq/wrtc): ${wrtc ? 'instalado ✅' : 'NO instalado ❌ (sin él no hay audio/vídeo en la llamada)'}\n• Stack WASM: ${stack}\n\nPara llamar: *.probar voip <número>* (llamada REAL, 30 s, en silencio).`);
       }
@@ -767,9 +795,19 @@ const handler = async (m, { conn, text }) => {
       if (!numero) return m.reply('❌ Dame un número: *.probar voip 5219996125657*');
       try { await import('@roamhq/wrtc'); } catch { return m.reply('❌ VoIP: falta @roamhq/wrtc. Instálalo en el panel para llamar.'); }
       const callLog = makeVoipCallLog(m, conn);
+      disconnectPreviousVoipClient();
       const client = await baileys.makeVoipClient(conn, { logger: callLog.logger });
       voipClient = client;
-      const call = await client.call(numero, { durationMs: 30000, audioSource: 'silence' });
+      let call;
+      try {
+        call = await client.call(numero, { durationMs: 30000, audioSource: 'silence' });
+      } catch (e) {
+        callLog.note(`error al iniciar: ${e?.message || e}`);
+        callLog.flush('error al iniciar');
+        if (voipClient === client) disconnectPreviousVoipClient();
+        reportVoipError(m, conn, e);
+        return m.reply(isVoip70008(e) ? voip70008Reply(e) : tradutor.texto7);
+      }
       voipCall = call;
       call.once('ringing', () => callLog.note('ringing'));
       call.once('connected', () => callLog.note('connected'));
