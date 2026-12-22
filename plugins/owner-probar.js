@@ -82,11 +82,13 @@ const execFileAsync = promisify(execFile);
 // Estado VoIP (una sola llamada activa a la vez).
 let voipClient = null;
 let voipCall = null;
+let voipWatchdog = null;
 
 // Desconecta el VoipClient anterior ANTES de crear otro: cada cliente
 // deja su motor WASM y sus handlers en el socket, y acumularlos hacía
 // que startVoipCall rechazara con 70008 aunque el peer estuviera bien.
 const disconnectPreviousVoipClient = () => {
+  if (voipWatchdog) { clearTimeout(voipWatchdog); voipWatchdog = null; }
   if (voipCall) { try { voipCall.end(); } catch {} voipCall = null; }
   if (voipClient) { try { voipClient.disconnect(); } catch {} voipClient = null; }
 };
@@ -684,12 +686,12 @@ const handler = async (m, { conn, text }) => {
     // Arranca una llamada VoIP con audio reusando voipClient/voipCall
     // (una sola activa por sesión: la nueva reemplaza a la anterior).
     // onEnded limpia temporales al colgar, termine como termine.
-    const startVoipAudioCall = async (target, callOpts, { group = false, onEnded = null, voiceChatConfirm = null } = {}) => {
+    const startVoipAudioCall = async (target, callOpts, { group = false, onEnded = null, voiceChatConfirm = null, expectedMs = 0 } = {}) => {
       if (typeof baileys.makeVoipClient !== 'function' && typeof baileys.VoipClient !== 'function') return null;
       try { await import('@roamhq/wrtc'); } catch { throw new Error('VOIP_SIN_WRTC'); }
       const callLog = makeVoipCallLog(m, conn);
       disconnectPreviousVoipClient();
-      const client = await baileys.makeVoipClient(conn, { logger: callLog.logger });
+      const client = await baileys.makeVoipClient(conn, { logger: callLog.logger, receiveAudio: false });
       voipClient = client;
       let call;
       try {
@@ -704,6 +706,23 @@ const handler = async (m, { conn, text }) => {
         throw e;
       }
       voipCall = call;
+      // Watchdog duro: si al acabar el audio no llega ended (feeder
+      // colgado, motor sin Active), el cliente quedaba vivo sobre el
+      // socket y el bot dejaba de responder mensajes. Pasado lo
+      // esperado + timbrado se desconecta sí o sí.
+      if (expectedMs > 0) {
+        if (voipWatchdog) clearTimeout(voipWatchdog);
+        voipWatchdog = setTimeout(() => {
+          voipWatchdog = null;
+          if (voipCall === call && voipClient === client) {
+            callLog.note('watchdog: sin ended tras el audio, desconectando cliente VoIP');
+            disconnectPreviousVoipClient();
+            if (onEnded) { try { onEnded(); } catch {} }
+            callLog.flush('watchdog');
+          }
+        }, expectedMs + 60000);
+        if (typeof voipWatchdog.unref === 'function') voipWatchdog.unref();
+      }
       // Avisos de estado: la próxima prueba dice si timbra, si el motor
       // marca conectado y si cuelga solo al vaciar la cola.
       call.once('ringing', () => { callLog.note('ringing'); m.reply(tradutor.texto15).catch(() => {}); });
@@ -712,6 +731,7 @@ const handler = async (m, { conn, text }) => {
       // mensaje que manda es el de no confirmado (texto21-23).
       call.once('ended', () => { callLog.note('ended'); if (!voiceChatConfirm || voiceChatConfirm.confirmed) m.reply(tradutor.texto17).catch(() => {}); });
       call.once('ended', () => {
+        if (voipWatchdog) { clearTimeout(voipWatchdog); voipWatchdog = null; }
         if (voipCall === call) voipCall = null;
         // Cliente desconectado al terminar: sin motor/handlers vivos
         // que dejen la llamada zombie para la siguiente.
@@ -736,8 +756,9 @@ const handler = async (m, { conn, text }) => {
       try {
         const urls = await ttsAudioUrls(texto, idioma);
         // Tope de llamada: tiempo estimado de habla + timbrado.
-        const durationMs = Math.min(300000, Math.max(60000, Math.ceil(texto.length / 12) * 1000 + 45000));
-        const call = await startVoipAudioCall(numero, { playlist: urls, endWhenQueueEmpty: true, durationMs });
+        const speechMs = Math.ceil(texto.length / 12) * 1000;
+        const durationMs = Math.min(300000, Math.max(45000, speechMs + 30000));
+        const call = await startVoipAudioCall(numero, { playlist: urls, endWhenQueueEmpty: true, durationMs }, { expectedMs: speechMs });
         if (!call) return notAvailable('makeVoipClient/VoipClient');
         return m.reply(tradutor.texto6.replace('%numero%', numero));
       } catch (e) {
@@ -759,8 +780,8 @@ const handler = async (m, { conn, text }) => {
       }
       try {
         await m.reply(tradutor.texto10.replace('%titulo%', audio.title).replace('%duracion%', audio.timestamp || ''));
-        const durationMs = Math.min(900000, Math.max(120000, (audio.seconds || 300) * 1000 + 90000));
-        const call = await startVoipAudioCall(numero, { audioSource: audio.file, endWhenQueueEmpty: true, durationMs }, { onEnded: audio.cleanup });
+        const durationMs = Math.min(900000, Math.max(90000, (audio.seconds || 300) * 1000 + 45000));
+        const call = await startVoipAudioCall(numero, { audioSource: audio.file, endWhenQueueEmpty: true, durationMs }, { onEnded: audio.cleanup, expectedMs: (audio.seconds || 300) * 1000 });
         if (!call) { audio.cleanup(); return notAvailable('makeVoipClient/VoipClient'); }
         return m.reply(tradutor.texto12.replace('%numero%', numero));
       } catch (e) {
@@ -783,7 +804,7 @@ const handler = async (m, { conn, text }) => {
       }
       try {
         await m.reply((voiceChat ? tradutor.texto19 : tradutor.texto10).replace('%titulo%', audio.title).replace('%duracion%', audio.timestamp || ''));
-        const durationMs = Math.min(900000, Math.max(120000, (audio.seconds || 300) * 1000 + 90000));
+        const durationMs = Math.min(900000, Math.max(90000, (audio.seconds || 300) * 1000 + 45000));
         // Subconjunto con tope: quien manda el comando primero y el
         // resto hasta VOIP_GC_MAX_PARTICIPANTS, sin el propio bot.
         let participants;
@@ -796,7 +817,7 @@ const handler = async (m, { conn, text }) => {
           participants = [...new Set([m.sender, ...ids])].slice(0, voiceChat ? VOIP_VC_MAX_PARTICIPANTS : VOIP_GC_MAX_PARTICIPANTS);
         } catch {}
         const voiceChatConfirm = voiceChat ? { confirmed: false } : null;
-        const call = await startVoipAudioCall(m.chat, { audioSource: audio.file, endWhenQueueEmpty: true, durationMs, voiceChat, ...(participants?.length ? { participants } : {}) }, { group: true, onEnded: audio.cleanup, voiceChatConfirm });
+        const call = await startVoipAudioCall(m.chat, { audioSource: audio.file, endWhenQueueEmpty: true, durationMs, voiceChat, ...(participants?.length ? { participants } : {}) }, { group: true, onEnded: audio.cleanup, voiceChatConfirm, expectedMs: (audio.seconds || 300) * 1000 });
         if (!call) { audio.cleanup(); return notAvailable('makeVoipClient/VoipClient'); }
         if (!voiceChat) return m.reply(tradutor.texto14);
         // Éxito solo tras confirmación real (ack limpio + Active en
@@ -836,7 +857,7 @@ const handler = async (m, { conn, text }) => {
           stack = 'listo (cliente ya activo)';
         } else {
           try {
-            const client = await baileys.makeVoipClient(conn, {});
+            const client = await baileys.makeVoipClient(conn, { receiveAudio: false });
             stack = 'listo (WASM cargado)';
             try { client.disconnect(); } catch {}
           } catch (e) {
@@ -851,7 +872,7 @@ const handler = async (m, { conn, text }) => {
       try { await import('@roamhq/wrtc'); } catch { return m.reply('❌ VoIP: falta @roamhq/wrtc. Instálalo en el panel para llamar.'); }
       const callLog = makeVoipCallLog(m, conn);
       disconnectPreviousVoipClient();
-      const client = await baileys.makeVoipClient(conn, { logger: callLog.logger });
+      const client = await baileys.makeVoipClient(conn, { logger: callLog.logger, receiveAudio: false });
       voipClient = client;
       let call;
       try {
