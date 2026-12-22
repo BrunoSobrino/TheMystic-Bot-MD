@@ -103,6 +103,40 @@ const voip70008Reply = (e) => {
   return `❌ VoIP: WhatsApp rechazó la llamada antes de timbrar (70008).\n${causa}`;
 };
 
+// Chat de voz no confirmado (Baileys2027 nuevo): ack con error
+// (p. ej. 412), watchdog sin Active o fin antes de confirmar. El
+// error trae ackError/timedOut/confirmed:false, sin JIDs ni IDs.
+const isVoipVoiceChatUnconfirmed = (e) => e?.confirmed === false;
+const voipVoiceChatErrorReply = (tradutor, e) => {
+  if (e?.ackError) return tradutor.texto21.replace('%ack%', String(e.ackError));
+  if (e?.timedOut) return tradutor.texto22.replace('%segundos%', '20');
+  return tradutor.texto23;
+};
+// Watchdog del bot para voipvc: éxito solo con estado Active (6).
+// Con Baileys2027 nuevo callGroup ya regresa confirmado; con uno
+// viejo regresaba sin ack y se anunciaba un lobby inexistente, con
+// el cliente vivo procesando el lobby de otro. Sin Active en 25 s
+// se termina y desconecta aquí mismo.
+const VOIP_VC_CONFIRM_TIMEOUT_MS = 25000;
+const waitVoipVoiceChatActive = (call, timeoutMs = VOIP_VC_CONFIRM_TIMEOUT_MS) => new Promise((resolve) => {
+  if (call?.state === 6) return resolve(true);
+  let settled = false;
+  const finish = (ok) => {
+    if (settled) return;
+    settled = true;
+    clearTimeout(timer);
+    try { call.off('connected', onConnected); } catch {}
+    try { call.off('ended', onEnded); } catch {}
+    resolve(ok);
+  };
+  const onConnected = () => finish(true);
+  const onEnded = () => finish(false);
+  const timer = setTimeout(() => finish(false), timeoutMs);
+  if (typeof timer.unref === 'function') timer.unref();
+  call.once('connected', onConnected);
+  call.once('ended', onEnded);
+});
+
 // ── VoIP con audio (voippvtts / voippv / voipgc) ─────────────
 // La fuente de audio NUNCA viene directa del chat: TTS genera sus
 // URLs y YouTube se descarga a un temporal propio validado. Sin
@@ -650,7 +684,7 @@ const handler = async (m, { conn, text }) => {
     // Arranca una llamada VoIP con audio reusando voipClient/voipCall
     // (una sola activa por sesión: la nueva reemplaza a la anterior).
     // onEnded limpia temporales al colgar, termine como termine.
-    const startVoipAudioCall = async (target, callOpts, { group = false, onEnded = null } = {}) => {
+    const startVoipAudioCall = async (target, callOpts, { group = false, onEnded = null, voiceChatConfirm = null } = {}) => {
       if (typeof baileys.makeVoipClient !== 'function' && typeof baileys.VoipClient !== 'function') return null;
       try { await import('@roamhq/wrtc'); } catch { throw new Error('VOIP_SIN_WRTC'); }
       const callLog = makeVoipCallLog(m, conn);
@@ -674,7 +708,9 @@ const handler = async (m, { conn, text }) => {
       // marca conectado y si cuelga solo al vaciar la cola.
       call.once('ringing', () => { callLog.note('ringing'); m.reply(tradutor.texto15).catch(() => {}); });
       call.once('connected', () => { callLog.note('connected'); m.reply(tradutor.texto16).catch(() => {}); });
-      call.once('ended', () => { callLog.note('ended'); m.reply(tradutor.texto17).catch(() => {}); });
+      // Sin confirmar el chat de voz no se anuncia «terminada»: el
+      // mensaje que manda es el de no confirmado (texto21-23).
+      call.once('ended', () => { callLog.note('ended'); if (!voiceChatConfirm || voiceChatConfirm.confirmed) m.reply(tradutor.texto17).catch(() => {}); });
       call.once('ended', () => {
         if (voipCall === call) voipCall = null;
         // Cliente desconectado al terminar: sin motor/handlers vivos
@@ -687,6 +723,7 @@ const handler = async (m, { conn, text }) => {
     };
     const voipErrorReply = (e) => {
       reportVoipError(m, conn, e);
+      if (isVoipVoiceChatUnconfirmed(e)) return m.reply(voipVoiceChatErrorReply(tradutor, e));
       if (isVoip70008(e)) return m.reply(voip70008Reply(e));
       return m.reply(e?.message === 'VOIP_SIN_WRTC' ? tradutor.texto8 : tradutor.texto7);
     };
@@ -758,9 +795,23 @@ const handler = async (m, { conn, text }) => {
             .filter((j) => j && !selfIds.has(String(j).split(':')[0].split('@')[0]));
           participants = [...new Set([m.sender, ...ids])].slice(0, voiceChat ? VOIP_VC_MAX_PARTICIPANTS : VOIP_GC_MAX_PARTICIPANTS);
         } catch {}
-        const call = await startVoipAudioCall(m.chat, { audioSource: audio.file, endWhenQueueEmpty: true, durationMs, voiceChat, ...(participants?.length ? { participants } : {}) }, { group: true, onEnded: audio.cleanup });
+        const voiceChatConfirm = voiceChat ? { confirmed: false } : null;
+        const call = await startVoipAudioCall(m.chat, { audioSource: audio.file, endWhenQueueEmpty: true, durationMs, voiceChat, ...(participants?.length ? { participants } : {}) }, { group: true, onEnded: audio.cleanup, voiceChatConfirm });
         if (!call) { audio.cleanup(); return notAvailable('makeVoipClient/VoipClient'); }
-        return m.reply(voiceChat ? tradutor.texto20 : tradutor.texto14);
+        if (!voiceChat) return m.reply(tradutor.texto14);
+        // Éxito solo tras confirmación real (ack limpio + Active en
+        // Baileys2027 nuevo; watchdog del bot si el instalado es viejo).
+        const confirmed = await waitVoipVoiceChatActive(call);
+        if (!confirmed) {
+          // Terminar y desconectar ya: nada de cliente vivo con
+          // handlers procesando el lobby ajeno ni log a los 90 s
+          // (el ended de la desconexión vuelca el log agrupado).
+          disconnectPreviousVoipClient();
+          audio.cleanup();
+          return m.reply(tradutor.texto22.replace('%segundos%', String(Math.round(VOIP_VC_CONFIRM_TIMEOUT_MS / 1000))));
+        }
+        voiceChatConfirm.confirmed = true;
+        return m.reply(tradutor.texto20);
       } catch (e) {
         audio.cleanup();
         return voipErrorReply(e);
