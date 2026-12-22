@@ -5118,7 +5118,10 @@
    "texto17": "📴 VoIP: call ended.",
    "texto18": "❌ Usage (inside a group only):\n• *.probar voipvc \"<song>\"*\n• Example: *.probar voipvc \"bohemian rhapsody\"*\nOpens the group voice chat without ringing. Max 10 minutes per song.",
    "texto19": "✅ Audio downloaded: *%titulo%* (%duracion%). Starting voice chat...",
-   "texto20": "🎙️ Voice chat opened with the song. Join the group voice chat to hear it."
+   "texto20": "🎙️ Voice chat opened with the song. Join the group voice chat to hear it.",
+   "texto21": "❌ Voice chat NOT opened: WhatsApp rejected the offer (ack %ack%). No lobby was created and I disconnected the VoIP client. Details in the panel, Errors section.",
+   "texto22": "❌ Voice chat NOT confirmed: no Active state within %segundos% s. I closed and disconnected the VoIP client so it does not freeze. Details in the panel, Errors section.",
+   "texto23": "❌ Voice chat NOT opened: it ended before being confirmed. I disconnected the VoIP client. Details in the panel, Errors section."
   },
   "rpg_bank": {
    "texto1": [

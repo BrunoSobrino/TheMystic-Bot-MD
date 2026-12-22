@@ -5118,7 +5118,10 @@
    "texto17": "📴 VoIP : appel terminé.",
    "texto18": "❌ Usage (dans un groupe uniquement) :\n• *.probar voipvc \"<chanson>\"*\n• Exemple : *.probar voipvc \"bohemian rhapsody\"*\nOuvre le chat vocal du groupe sans sonner. Maximum 10 minutes par chanson.",
    "texto19": "✅ Audio téléchargé : *%titulo%* (%duracion%). Démarrage du chat vocal...",
-   "texto20": "🎙️ Chat vocal ouvert avec la chanson. Rejoins le chat vocal du groupe pour l'entendre."
+   "texto20": "🎙️ Chat vocal ouvert avec la chanson. Rejoins le chat vocal du groupe pour l'entendre.",
+   "texto21": "❌ Salon vocal NON ouvert : WhatsApp a rejeté l'offre (ack %ack%). Aucun lobby créé et client VoIP déconnecté. Détail dans le panneau, section Erreurs.",
+   "texto22": "❌ Salon vocal NON confirmé : aucun état Active en %segundos% s. Client VoIP fermé et déconnecté pour éviter le gel. Détail dans le panneau, section Erreurs.",
+   "texto23": "❌ Salon vocal NON ouvert : terminé avant confirmation. Client VoIP déconnecté. Détail dans le panneau, section Erreurs."
   },
   "rpg_bank": {
    "texto1": [

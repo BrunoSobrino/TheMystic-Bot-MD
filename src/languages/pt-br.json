@@ -5118,7 +5118,10 @@
    "texto17": "📴 VoIP: chamada encerrada.",
    "texto18": "❌ Uso (só dentro de um grupo):\n• *.probar voipvc \"<música>\"*\n• Exemplo: *.probar voipvc \"bohemian rhapsody\"*\nAbre o chat de voz do grupo sem tocar. Máximo 10 minutos de música.",
    "texto19": "✅ Áudio baixado: *%titulo%* (%duracion%). Iniciando chat de voz...",
-   "texto20": "🎙️ Chat de voz aberto com a música. Entre no chat de voz do grupo para ouvir."
+   "texto20": "🎙️ Chat de voz aberto com a música. Entre no chat de voz do grupo para ouvir.",
+   "texto21": "❌ Chat de voz NÃO aberto: o WhatsApp rejeitou o offer (ack %ack%). Nenhum lobby foi criado e desconectei o cliente VoIP. Detalhe no painel, seção Erros.",
+   "texto22": "❌ Chat de voz NÃO confirmado: sem estado Active em %segundos% s. Fechei e desconectei o cliente VoIP para não congelar. Detalhe no painel, seção Erros.",
+   "texto23": "❌ Chat de voz NÃO aberto: terminou antes de confirmar. Desconectei o cliente VoIP. Detalhe no painel, seção Erros."
   },
   "rpg_bank": {
    "texto1": [
