@@ -20,6 +20,9 @@
 //     grupo (suena en todos los participantes)
 //   .probar voipvc "<canción>" -> igual, pero chat de voz del grupo
 //     (se abre y entra quien quiera, sin timbrar)
+//   .probar autoresponder    -> estado/ayuda del autoresponder VoIP
+//     (apagado por defecto; on/off, tts, musica, permitir/bloquear,
+//     duracion, grabar, historial)
 //   .probar store            -> Store en memoria
 //   .probar audiosticker     -> responde a un vídeo
 //   .probar flujos           -> flujos nativos Web/iOS
@@ -93,6 +96,14 @@ let voipDebugNote = null;
 // que startVoipCall rechazara con 70008 aunque el peer estuviera bien.
 const disconnectPreviousVoipClient = (reason = 'sin-motivo') => {
   if (voipDebugNote) voipDebugNote(`disconnectPreviousVoipClient: ${reason} (hadCall=${!!voipCall} hadClient=${!!voipClient} hadWatchdog=${!!voipWatchdog})`);
+  // Una llamada saliente reemplaza al cliente del autoresponder:
+  // queda apagado hasta reactivarlo (una llamada por sesión).
+  try {
+    if (autoresponder.client && voipClient === autoresponder.client && !reason.startsWith('autoresponder')) {
+      autoresponder.enabled = false;
+      autoresponder.client = null;
+    }
+  } catch {}
   if (voipWatchdog) { clearTimeout(voipWatchdog); voipWatchdog = null; }
   if (voipCall) { try { voipCall.end(); } catch {} voipCall = null; }
   if (voipClient) { try { voipClient.disconnect(); } catch {} voipClient = null; }
@@ -343,6 +354,172 @@ const makeVoipCallLog = (m, conn) => {
     flush,
   };
 };
+
+// ── Autoresponder VoIP (fase 3) ──────────────────────────────
+// Apagado por defecto y solo en memoria: al reiniciar el bot no
+// contesta solo hasta que el owner lo active con .probar
+// autoresponder on. Contesta con TTS (con aviso de grabación) o
+// música descargada al configurar, graba el PCM entrante y manda
+// la nota de voz al chat donde se activó. Permitidos: si hay
+// lista, solo ellos; bloqueados: se rechaza la llamada.
+const AUTORESPONDER_AVISO = 'Esta llamada puede ser grabada.';
+const autoresponder = {
+  enabled: false,
+  mode: 'tts',
+  text: 'Hola, soy el asistente automático. Deja tu mensaje después del aviso y te responderemos.',
+  idioma: 'es',
+  ttsUrls: null,
+  music: null,
+  allow: new Set(),
+  block: new Set(),
+  maxSeconds: 60,
+  record: true,
+  notifyChat: null,
+  history: [],
+  client: null,
+};
+const maskPeerDigits = (digits) => (digits && digits.length > 4 ? `…${digits.slice(-4)}` : 'desconocido');
+const autoresponderHistory = (action, digits) => {
+  autoresponder.history.unshift({ at: new Date().toISOString(), action, peer: maskPeerDigits(digits) });
+  autoresponder.history = autoresponder.history.slice(0, 20);
+  appendVoipDebugLog(`[autoresponder] ${action} peer=${maskPeerDigits(digits)}`);
+};
+const prepareAutoresponderAudio = async () => {
+  if (autoresponder.mode === 'musica') {
+    if (!autoresponder.music) throw new Error('AUTORESPONDER_SIN_MUSICA');
+    return;
+  }
+  autoresponder.ttsUrls = await ttsAudioUrls(`${AUTORESPONDER_AVISO} ${autoresponder.text}`, autoresponder.idioma);
+};
+// Graba el PCM entrante (Float32 mono 16 kHz) y al colgar manda la
+// nota de voz al owner. Tope: duración máxima configurada.
+const attachAutoresponderRecorder = (call, conn, digits) => {
+  const startedAt = Date.now();
+  const buffers = [];
+  let samples = 0;
+  const maxSamples = autoresponder.maxSeconds * 16000;
+  call.on('audio', (pcm) => {
+    if (!autoresponder.record || samples >= maxSamples || !pcm?.length) return;
+    const take = Math.min(pcm.length, maxSamples - samples);
+    const int16 = Buffer.alloc(take * 2);
+    for (let i = 0; i < take; i++) {
+      const s = Math.max(-1, Math.min(1, pcm[i] || 0));
+      int16.writeInt16LE(Math.round(s * 32767), i * 2);
+    }
+    buffers.push(int16);
+    samples += take;
+  });
+  call.once('ended', async (reason) => {
+    if (voipCall === call) voipCall = null;
+    const seconds = Math.round((Date.now() - startedAt) / 1000);
+    autoresponderHistory(`terminada (${reason || '?'}, ${seconds}s)`, digits);
+    if (!autoresponder.record || samples < 8000 || !autoresponder.notifyChat) return;
+    const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const rawFile = path.join(os.tmpdir(), `probar-autoresponder-${stamp}.raw`);
+    const oggFile = path.join(os.tmpdir(), `probar-autoresponder-${stamp}.ogg`);
+    try {
+      fs.writeFileSync(rawFile, Buffer.concat(buffers));
+      await execFileAsync('ffmpeg', ['-y', '-f', 's16le', '-ar', '16000', '-ac', '1', '-i', rawFile, '-c:a', 'libopus', '-b:a', '24k', oggFile]);
+      const audio = fs.readFileSync(oggFile);
+      await conn.sendMessage(autoresponder.notifyChat, { text: `📞 Grabación del autoresponder (${maskPeerDigits(digits)}, ${seconds}s):` });
+      await conn.sendMessage(autoresponder.notifyChat, { audio, mimetype: 'audio/ogg; codecs=opus', ptt: true });
+    } catch (e) {
+      appendVoipDebugLog(`[autoresponder] error al enviar grabación: ${maskVoipLogLine(e?.message || e)}`);
+    } finally {
+      try { fs.unlinkSync(rawFile); } catch {}
+      try { fs.unlinkSync(oggFile); } catch {}
+    }
+  });
+};
+const autoresponderHandler = (conn) => async (incoming) => {
+  let digits = String(incoming?.peerJid || '').split(':')[0].split('@')[0].replace(/\D/g, '');
+  if (String(incoming?.peerJid || '').endsWith('@lid')) {
+    try {
+      const pn = await conn.signalRepository?.lidMapping?.getPNForLID?.(incoming.peerJid);
+      const pnDigits = String(pn || '').split(':')[0].split('@')[0].replace(/\D/g, '');
+      if (pnDigits) digits = pnDigits;
+    } catch {}
+  }
+  if (!autoresponder.enabled) return 'ignore';
+  if (digits && autoresponder.block.has(digits)) {
+    autoresponderHistory('rechazada (bloqueado)', digits);
+    return 'reject';
+  }
+  if (autoresponder.allow.size && !autoresponder.allow.has(digits)) {
+    autoresponderHistory('ignorada (no permitido)', digits);
+    return 'ignore';
+  }
+  autoresponderHistory('contestada', digits);
+  if (autoresponder.notifyChat) {
+    conn.sendMessage(autoresponder.notifyChat, { text: `📞 Autoresponder contestó a ${maskPeerDigits(digits)}.` }).catch(() => {});
+  }
+  return {
+    action: 'accept',
+    ...(autoresponder.mode === 'musica'
+      ? { audioSource: autoresponder.music.file }
+      : { playlist: autoresponder.ttsUrls }),
+    durationMs: autoresponder.maxSeconds * 1000,
+    endWhenQueueEmpty: false,
+    onAccepted: (call) => {
+      voipCall = call;
+      attachAutoresponderRecorder(call, conn, digits);
+    },
+  };
+};
+const startAutoresponder = async (m, conn, baileys, idioma) => {
+  if (typeof baileys.makeVoipClient !== 'function') throw new Error('AUTORESPONDER_SIN_VOIP');
+  autoresponder.idioma = idioma || autoresponder.idioma;
+  await prepareAutoresponderAudio();
+  disconnectPreviousVoipClient('autoresponder-on');
+  const client = await baileys.makeVoipClient(conn, {
+    receiveAudio: true,
+    logger: (...args) => {
+      try {
+        const line = args.map((a) => (typeof a === 'string' ? a : JSON.stringify(a))).join(' ');
+        if (/\[RTC|error|fail/i.test(line)) appendVoipDebugLog(maskVoipLogLine(line).slice(0, 500));
+      } catch {}
+    },
+    onIncomingCall: autoresponderHandler(conn),
+  });
+  if (typeof client.setIncomingCallHandler !== 'function') {
+    try { client.disconnect(); } catch {}
+    throw new Error('AUTORESPONDER_SIN_SOPORTE');
+  }
+  voipClient = client;
+  autoresponder.client = client;
+  autoresponder.enabled = true;
+  autoresponder.notifyChat = m.chat;
+};
+const stopAutoresponder = () => {
+  autoresponder.enabled = false;
+  if (autoresponder.client) {
+    try { autoresponder.client.setIncomingCallHandler(null); } catch {}
+  }
+  if (voipClient && voipClient === autoresponder.client) disconnectPreviousVoipClient('autoresponder-off');
+  autoresponder.client = null;
+};
+const autoresponderStatus = () => [
+  `📞 Autoresponder: ${autoresponder.enabled ? 'ACTIVO' : 'apagado'}`,
+  `• Modo: ${autoresponder.mode === 'musica' ? `música (${autoresponder.music?.title || 'sin descargar'})` : 'TTS'}`,
+  `• Texto: ${autoresponder.text}`,
+  `• Duración máxima: ${autoresponder.maxSeconds}s`,
+  `• Grabación: ${autoresponder.record ? 'sí' : 'no'} (con aviso al contestar)`,
+  `• Permitidos: ${autoresponder.allow.size ? [...autoresponder.allow].map(maskPeerDigits).join(', ') : 'todos'}`,
+  `• Bloqueados: ${autoresponder.block.size ? [...autoresponder.block].map(maskPeerDigits).join(', ') : 'ninguno'}`,
+  '',
+  'Comandos:',
+  '.probar autoresponder on',
+  '.probar autoresponder off',
+  '.probar autoresponder tts <texto>',
+  '.probar autoresponder musica <canción>',
+  '.probar autoresponder permitir <número>',
+  '.probar autoresponder quitar <número>',
+  '.probar autoresponder bloquear <número>',
+  '.probar autoresponder desbloquear <número>',
+  '.probar autoresponder duracion <segundos>',
+  '.probar autoresponder grabar on|off',
+  '.probar autoresponder historial',
+].join('\n');
 
 // createFakeQuoted (src/libraries/fake-messages.js, PR #528), con caché.
 let _fakeQuotedFn = null;
@@ -904,6 +1081,68 @@ const handler = async (m, { conn, text }) => {
       } catch (e) {
         audio.cleanup();
         return voipErrorReply(e);
+      }
+    }
+
+    if (sub === 'autoresponder' || sub === 'autorespondedor' || sub === 'contestador') {
+      const action = (args[0] || 'estado').toLowerCase();
+      const rest = stripQuotes(args.slice(1).join(' '));
+      try {
+        if (action === 'on' || action === 'activar') {
+          await startAutoresponder(m, conn, baileys, idioma);
+          return m.reply(`✅ Autoresponder activo (${autoresponder.mode}, máx ${autoresponder.maxSeconds}s, grabación ${autoresponder.record ? 'sí' : 'no'}). Llámame al número del bot para probarlo.`);
+        }
+        if (action === 'off' || action === 'desactivar') {
+          stopAutoresponder();
+          return m.reply('📞 Autoresponder apagado.');
+        }
+        if (action === 'tts') {
+          if (!rest || rest.length > VOIP_TTS_MAX_CHARS) return m.reply('Uso: .probar autoresponder tts <texto>');
+          autoresponder.mode = 'tts';
+          autoresponder.text = rest;
+          autoresponder.idioma = idioma;
+          await prepareAutoresponderAudio();
+          return m.reply(`✅ Al contestar dirá el aviso de grabación y: «${rest}»`);
+        }
+        if (action === 'musica' || action === 'música') {
+          if (!rest) return m.reply('Uso: .probar autoresponder musica <canción>');
+          const audio = await downloadYtAudioForCall(rest);
+          if (autoresponder.music) autoresponder.music.cleanup();
+          autoresponder.music = audio;
+          autoresponder.mode = 'musica';
+          return m.reply(`✅ Al contestar reproducirá: ${audio.title} ${audio.timestamp || ''}`.trim());
+        }
+        if (['permitir', 'quitar', 'bloquear', 'desbloquear'].includes(action)) {
+          const numero = parseVoipNumber(args[1]);
+          if (!numero) return m.reply(`Uso: .probar autoresponder ${action} <número con código país>`);
+          if (action === 'permitir') autoresponder.allow.add(numero);
+          if (action === 'quitar') autoresponder.allow.delete(numero);
+          if (action === 'bloquear') autoresponder.block.add(numero);
+          if (action === 'desbloquear') autoresponder.block.delete(numero);
+          return m.reply(autoresponderStatus());
+        }
+        if (action === 'duracion' || action === 'duración') {
+          const seconds = Math.round(Number(args[1]));
+          if (!seconds || seconds < 10 || seconds > 300) return m.reply('Uso: .probar autoresponder duracion <10-300>');
+          autoresponder.maxSeconds = seconds;
+          return m.reply(`✅ Duración máxima: ${seconds}s.`);
+        }
+        if (action === 'grabar') {
+          const value = (args[1] || '').toLowerCase();
+          if (!['on', 'off', 'si', 'sí', 'no'].includes(value)) return m.reply('Uso: .probar autoresponder grabar on|off');
+          autoresponder.record = ['on', 'si', 'sí'].includes(value);
+          return m.reply(`✅ Grabación: ${autoresponder.record ? 'sí' : 'no'}.`);
+        }
+        if (action === 'historial') {
+          if (!autoresponder.history.length) return m.reply('📞 Autoresponder: sin llamadas registradas.');
+          return m.reply(['📞 Historial autoresponder:', ...autoresponder.history.map((h) => `• ${h.at.slice(0, 16).replace('T', ' ')} ${h.action} ${h.peer}`)].join('\n'));
+        }
+        return m.reply(autoresponderStatus());
+      } catch (e) {
+        reportVoipError(m, conn, e);
+        if (e?.message === 'AUTORESPONDER_SIN_SOPORTE') return m.reply('❌ El Baileys instalado aún no trae autoresponder: pull, reinstala Baileys y reinicia.');
+        if (e?.message === 'AUTORESPONDER_SIN_MUSICA') return m.reply('❌ Primero: .probar autoresponder musica <canción>');
+        return m.reply(`❌ Autoresponder: ${e?.message || e}`);
       }
     }
 
