@@ -83,11 +83,16 @@ const execFileAsync = promisify(execFile);
 let voipClient = null;
 let voipCall = null;
 let voipWatchdog = null;
+// Nota debug de la llamada activa (panel Errores): disconnectPrevious
+// y «voip colgar» no tienen el callLog a mano y sin esto no quedaba
+// rastro de quién desconectó ni cuándo.
+let voipDebugNote = null;
 
 // Desconecta el VoipClient anterior ANTES de crear otro: cada cliente
 // deja su motor WASM y sus handlers en el socket, y acumularlos hacía
 // que startVoipCall rechazara con 70008 aunque el peer estuviera bien.
-const disconnectPreviousVoipClient = () => {
+const disconnectPreviousVoipClient = (reason = 'sin-motivo') => {
+  if (voipDebugNote) voipDebugNote(`disconnectPreviousVoipClient: ${reason} (hadCall=${!!voipCall} hadClient=${!!voipClient} hadWatchdog=${!!voipWatchdog})`);
   if (voipWatchdog) { clearTimeout(voipWatchdog); voipWatchdog = null; }
   if (voipCall) { try { voipCall.end(); } catch {} voipCall = null; }
   if (voipClient) { try { voipClient.disconnect(); } catch {} voipClient = null; }
@@ -244,18 +249,55 @@ const makeVoipCallLog = (m, conn) => {
   const lines = [];
   let lastLine = '';
   let flushed = false;
+  // Debug del bloqueo: lag del event loop y mensajes entrantes
+  // durante la llamada. Sin contenido ni JIDs: solo conteos, tipo
+  // de chat y si el texto parece comando. Si el proceso se congela,
+  // el intervalo se retrasa y el lag queda registrado al volver.
+  let maxLagMs = 0;
+  let lagTicks = 0;
+  let lastTickAt = Date.now();
+  let incomingMessages = 0;
+  let incomingCommands = 0;
   const push = (line) => {
     const masked = maskVoipLogLine(line).slice(0, 500);
-    if (!masked || masked === lastLine || lines.length >= 120) return;
+    if (!masked || masked === lastLine || lines.length >= 300) return;
     lastLine = masked;
     lines.push(`+${((Date.now() - startedAt) / 1000).toFixed(1)}s ${masked}`);
+  };
+  const lagTimer = setInterval(() => {
+    const now = Date.now();
+    const lag = now - lastTickAt - 1000;
+    lastTickAt = now;
+    lagTicks += 1;
+    if (lag > maxLagMs) maxLagMs = lag;
+    if (lag >= 250) push(`[debug] event-loop lag ${lag}ms`);
+  }, 1000);
+  if (typeof lagTimer.unref === 'function') lagTimer.unref();
+  const onMessagesUpsert = (ev) => {
+    try {
+      for (const msg of ev?.messages || []) {
+        incomingMessages += 1;
+        const text = msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || '';
+        const isCommand = /^[.!#$/]/.test(String(text).trim());
+        if (isCommand) incomingCommands += 1;
+        push(`[debug] mensaje entrante #${incomingMessages} type=${ev?.type || '?'} fromMe=${!!msg?.key?.fromMe} grupo=${String(msg?.key?.remoteJid || '').endsWith('@g.us')} comando=${isCommand} textoLen=${String(text).length}`);
+      }
+    } catch {}
+  };
+  try { conn?.ev?.on?.('messages.upsert', onMessagesUpsert); } catch {}
+  const stopProbes = () => {
+    clearInterval(lagTimer);
+    try { conn?.ev?.off?.('messages.upsert', onMessagesUpsert); } catch {}
   };
   const flush = (reason) => {
     if (flushed) return;
     flushed = true;
     clearTimeout(timer);
+    stopProbes();
+    push(`[debug] resumen: lagMax=${maxLagMs}ms lagTicks=${lagTicks} mensajesEntrantes=${incomingMessages} comandos=${incomingCommands} duracion=${((Date.now() - startedAt) / 1000).toFixed(1)}s`);
+    if (voipDebugNote === note) voipDebugNote = null;
     if (!lines.length) return;
-    const body = lines.join('\n').slice(0, 6000);
+    const body = lines.join('\n').slice(0, 12000);
     // Mensaje corto y detalle una sola vez: antes el cuerpo iba en el
     // mensaje y el panel lo repetía completo en el stack.
     const err = new Error(`VoIP llamada (${reason}) — ${lines.length} líneas`);
@@ -264,6 +306,9 @@ const makeVoipCallLog = (m, conn) => {
   };
   const timer = setTimeout(() => flush('90s'), 90000);
   if (typeof timer.unref === 'function') timer.unref();
+  const note = (event) => { try { push(`[evento] ${event}`); } catch {} };
+  voipDebugNote = note;
+  note(`debug iniciado: listeners messages.upsert=${typeof conn?.ev?.listenerCount === 'function' ? conn.ev.listenerCount('messages.upsert') : -1} wsCBcall=${typeof conn?.ws?.listenerCount === 'function' ? conn.ws.listenerCount('CB:call') : -1}`);
   return {
     // Logger para el VoipClient: solo estado/transporte/error.
     logger: (...args) => {
@@ -276,7 +321,7 @@ const makeVoipCallLog = (m, conn) => {
         push(line);
       } catch {}
     },
-    note: (event) => { try { push(`[evento] ${event}`); } catch {} },
+    note,
     flush,
   };
 };
@@ -690,7 +735,8 @@ const handler = async (m, { conn, text }) => {
       if (typeof baileys.makeVoipClient !== 'function' && typeof baileys.VoipClient !== 'function') return null;
       try { await import('@roamhq/wrtc'); } catch { throw new Error('VOIP_SIN_WRTC'); }
       const callLog = makeVoipCallLog(m, conn);
-      disconnectPreviousVoipClient();
+      disconnectPreviousVoipClient('antes-de-crear-cliente');
+      callLog.note('creando VoipClient');
       const client = await baileys.makeVoipClient(conn, { logger: callLog.logger, receiveAudio: false });
       voipClient = client;
       let call;
@@ -702,7 +748,7 @@ const handler = async (m, { conn, text }) => {
         callLog.note(`error al iniciar: ${e?.message || e}`);
         callLog.flush('error al iniciar');
         // Cliente que no arrancó no se queda acumulado para la próxima.
-        if (voipClient === client) disconnectPreviousVoipClient();
+        if (voipClient === client) disconnectPreviousVoipClient('error-al-iniciar');
         throw e;
       }
       voipCall = call;
@@ -716,7 +762,7 @@ const handler = async (m, { conn, text }) => {
           voipWatchdog = null;
           if (voipCall === call && voipClient === client) {
             callLog.note('watchdog: sin ended tras el audio, desconectando cliente VoIP');
-            disconnectPreviousVoipClient();
+            disconnectPreviousVoipClient('watchdog-bot');
             if (onEnded) { try { onEnded(); } catch {} }
             callLog.flush('watchdog');
           }
@@ -725,17 +771,21 @@ const handler = async (m, { conn, text }) => {
       }
       // Avisos de estado: la próxima prueba dice si timbra, si el motor
       // marca conectado y si cuelga solo al vaciar la cola.
+      callLog.note(`llamada creada: state=${call.state} expectedMs=${expectedMs} group=${group}`);
       call.once('ringing', () => { callLog.note('ringing'); m.reply(tradutor.texto15).catch(() => {}); });
       call.once('connected', () => { callLog.note('connected'); m.reply(tradutor.texto16).catch(() => {}); });
+      try { call.on('idle', () => callLog.note('idle (cola de audio vacía)')); } catch {}
+      try { call.on('track', () => callLog.note('track start')); } catch {}
+      try { call.on('trackend', () => callLog.note('track end')); } catch {}
       // Sin confirmar el chat de voz no se anuncia «terminada»: el
       // mensaje que manda es el de no confirmado (texto21-23).
-      call.once('ended', () => { callLog.note('ended'); if (!voiceChatConfirm || voiceChatConfirm.confirmed) m.reply(tradutor.texto17).catch(() => {}); });
+      call.once('ended', (reason) => { callLog.note(`ended reason=${reason || '?'}`); if (!voiceChatConfirm || voiceChatConfirm.confirmed) m.reply(tradutor.texto17).catch(() => {}); });
       call.once('ended', () => {
         if (voipWatchdog) { clearTimeout(voipWatchdog); voipWatchdog = null; }
         if (voipCall === call) voipCall = null;
         // Cliente desconectado al terminar: sin motor/handlers vivos
         // que dejen la llamada zombie para la siguiente.
-        if (voipClient === client) disconnectPreviousVoipClient();
+        if (voipClient === client) disconnectPreviousVoipClient('ended');
         if (onEnded) { try { onEnded(); } catch {} }
         callLog.flush('terminada');
       });
@@ -827,7 +877,7 @@ const handler = async (m, { conn, text }) => {
           // Terminar y desconectar ya: nada de cliente vivo con
           // handlers procesando el lobby ajeno ni log a los 90 s
           // (el ended de la desconexión vuelca el log agrupado).
-          disconnectPreviousVoipClient();
+          disconnectPreviousVoipClient('voipvc-sin-confirmar');
           audio.cleanup();
           return m.reply(tradutor.texto22.replace('%segundos%', String(Math.round(VOIP_VC_CONFIRM_TIMEOUT_MS / 1000))));
         }
@@ -844,7 +894,7 @@ const handler = async (m, { conn, text }) => {
       const arg = (args[0] || '').toLowerCase();
       // Colgar la llamada activa.
       if (arg === 'colgar' || arg === 'fin' || arg === 'cortar') {
-        disconnectPreviousVoipClient();
+        disconnectPreviousVoipClient('comando-colgar');
         return m.reply('📞 Llamada VoIP terminada.');
       }
       // Revisión de disponibilidad (sin número): WASM + wrtc.
@@ -871,7 +921,7 @@ const handler = async (m, { conn, text }) => {
       if (!numero) return m.reply('❌ Dame un número: *.probar voip 5219996125657*');
       try { await import('@roamhq/wrtc'); } catch { return m.reply('❌ VoIP: falta @roamhq/wrtc. Instálalo en el panel para llamar.'); }
       const callLog = makeVoipCallLog(m, conn);
-      disconnectPreviousVoipClient();
+      disconnectPreviousVoipClient('antes-de-crear-cliente');
       const client = await baileys.makeVoipClient(conn, { logger: callLog.logger, receiveAudio: false });
       voipClient = client;
       let call;
@@ -880,17 +930,17 @@ const handler = async (m, { conn, text }) => {
       } catch (e) {
         callLog.note(`error al iniciar: ${e?.message || e}`);
         callLog.flush('error al iniciar');
-        if (voipClient === client) disconnectPreviousVoipClient();
+        if (voipClient === client) disconnectPreviousVoipClient('error-al-iniciar');
         reportVoipError(m, conn, e);
         return m.reply(isVoip70008(e) ? voip70008Reply(e) : tradutor.texto7);
       }
       voipCall = call;
       call.once('ringing', () => callLog.note('ringing'));
       call.once('connected', () => callLog.note('connected'));
-      call.once('ended', () => {
-        callLog.note('ended');
+      call.once('ended', (reason) => {
+        callLog.note(`ended reason=${reason || '?'}`);
         if (voipCall === call) voipCall = null;
-        if (voipClient === client) disconnectPreviousVoipClient();
+        if (voipClient === client) disconnectPreviousVoipClient('ended');
         callLog.flush('terminada');
       });
       return m.reply(`📞 Llamando a ${numero} (máx. 30 s, en silencio). Para colgar: *.probar voip colgar*`);
