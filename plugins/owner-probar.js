@@ -240,6 +240,22 @@ const maskVoipLogLine = (line) => String(line)
   .replace(/\b[0-9A-Fa-f]{16,}\b/g, '<hex>')
   .replace(/\b\d{10,}\b/g, '<num>');
 
+
+// Log VoIP persistente en archivo: si el proceso se congela y hay que
+// reiniciar el servidor, el registro en Errores nunca se vuelca; este
+// archivo sobrevive al reinicio. Líneas ya enmascaradas, append
+// síncrono por línea y rotación simple a .1 al pasar 512 KB.
+const VOIP_DEBUG_LOG = path.join(process.cwd(), 'src', 'session', 'voip-debug.log');
+const appendVoipDebugLog = (line) => {
+  try {
+    fs.mkdirSync(path.dirname(VOIP_DEBUG_LOG), { recursive: true });
+    try {
+      if (fs.statSync(VOIP_DEBUG_LOG).size > 512 * 1024) fs.renameSync(VOIP_DEBUG_LOG, `${VOIP_DEBUG_LOG}.1`);
+    } catch {}
+    fs.appendFileSync(VOIP_DEBUG_LOG, `${new Date().toISOString()} ${line}\n`);
+  } catch {}
+};
+
 // Registro agrupado de una llamada VoIP: buffer con timestamps
 // relativos y UN solo registro en el panel Errores al terminar la
 // llamada (o a los 90 s), con la secuencia de estados incluida.
@@ -262,7 +278,9 @@ const makeVoipCallLog = (m, conn) => {
     const masked = maskVoipLogLine(line).slice(0, 500);
     if (!masked || masked === lastLine || lines.length >= 300) return;
     lastLine = masked;
-    lines.push(`+${((Date.now() - startedAt) / 1000).toFixed(1)}s ${masked}`);
+    const stamped = `+${((Date.now() - startedAt) / 1000).toFixed(1)}s ${masked}`;
+    lines.push(stamped);
+    appendVoipDebugLog(stamped);
   };
   const lagTimer = setInterval(() => {
     const now = Date.now();
