@@ -5,19 +5,26 @@
  * https://github.com/xvnsync/scraper/blob/main/ai/nanobanana.js
  * Crédito al autor original.
  *
- * A diferencia del scraper, NO usa proxies de terceros ni `undici`:
- * la API responde directo desde la IP del panel (probado en vivo), así
- * la imagen del usuario no pasa por proxies desconocidos. Solo usa
- * dependencias que el bot ya tiene (node-fetch + formdata-node).
+ * Sin proxies de terceros ni `undici`: la API responde directo.
  *
- * Flujo: POST multipart a /create-job (target_images + prompt + ratio),
- * polling a /get-job/<id> cada 5 s hasta status 1 y descarga de
- * output_url. El servicio da unos pocos usos gratis por IP y luego
- * limita (remaining_free_times / refresh_seconds en la respuesta).
+ * Panel: el multipart se arma a mano como Buffer con boundary propio.
+ * Antes se usaba formdata-node sin encoder: node-fetch no serializa
+ * ese FormData y el create-job fallaba en el panel aunque la misma
+ * API funcionaba con fetch/FormData nativos. Un Buffer ya codificado
+ * lo acepta cualquier fetch (node-fetch incluido, que api.js pone
+ * como global).
+ *
+ * La imagen se normaliza con sharp (máx. 1024 px, JPEG) y, si el
+ * primer intento falla por algo que no sea el límite gratuito, se
+ * reintenta una vez a 768 px.
+ *
+ * Flujo: POST multipart a /create-job (target_images + prompt +
+ * ratio), polling a /get-job/<id> cada 5 s hasta status 1 y descarga
+ * de output_url. El servicio da unos pocos usos gratis por IP y
+ * luego limita (remaining_free_times / refresh_seconds).
  */
 import fetch from 'node-fetch';
-import { FormData, Blob } from 'formdata-node';
-import { fileTypeFromBuffer } from 'file-type';
+import sharp from 'sharp';
 import { randomUUID } from 'node:crypto';
 import fs from 'fs';
 
@@ -41,62 +48,111 @@ function apiMessage(json) {
   return json.message.en || json.message.msg || '';
 }
 
-async function apiJson(url, options = {}) {
-  const res = await fetch(url, {
+const LIMIT_RE = /limit|quota|free.*times|too many|rate/i;
+
+function nanoError(message, { limit = false } = {}) {
+  const err = new Error(message);
+  err.code = limit ? 'NANOBANANA_LIMIT' : 'NANOBANANA_ERROR';
+  return err;
+}
+
+/** Multipart ya codificado: campos de texto + un archivo JPEG. */
+export function buildMultipart({ prompt, imageBuffer, boundary = `----Mystic${randomUUID().replace(/-/g, '')}` }) {
+  const chunks = [];
+  const field = (name, value) => {
+    chunks.push(Buffer.from(
+      `--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`,
+    ));
+  };
+  chunks.push(Buffer.from(
+    `--${boundary}\r\nContent-Disposition: form-data; name="target_images"; filename="image.jpg"\r\n` +
+    'Content-Type: image/jpeg\r\n\r\n',
+  ));
+  chunks.push(imageBuffer);
+  chunks.push(Buffer.from('\r\n'));
+  field('prompt', String(prompt).trim());
+  field('ratio', 'match_input_image');
+  chunks.push(Buffer.from(`--${boundary}--\r\n`));
+  return {
+    body: Buffer.concat(chunks),
+    contentType: `multipart/form-data; boundary=${boundary}`,
+  };
+}
+
+/** Normaliza a JPEG de máx. `maxSide` px por lado (sin agrandar). */
+export async function prepareImage(imageBuffer, maxSide = 1024) {
+  try {
+    return await sharp(imageBuffer)
+      .rotate()
+      .resize({ width: maxSide, height: maxSide, fit: 'inside', withoutEnlargement: true })
+      .flatten({ background: '#ffffff' })
+      .jpeg({ quality: 85 })
+      .toBuffer();
+  } catch {
+    throw nanoError('NanoBanana: formato de imagen no válido');
+  }
+}
+
+async function apiJson(fetchImpl, url, options = {}) {
+  const res = await fetchImpl(url, {
     ...options,
     headers: { ...headers(), ...(options.headers || {}) },
     signal: AbortSignal.timeout(options.timeout || 60000),
   });
   const json = await res.json().catch(() => null);
-  if (!json) throw new Error(`NanoBanana HTTP ${res.status}: respuesta no JSON`);
+  if (!json) throw nanoError(`NanoBanana HTTP ${res.status}: respuesta no JSON`);
   return { status: res.status, json };
 }
 
-export async function img2img(imageBuffer, prompt) {
-  if (!imageBuffer?.length) throw new Error('Imagen vacía');
-  if (!prompt || !String(prompt).trim()) throw new Error('Prompt vacío');
-
-  const type = await fileTypeFromBuffer(imageBuffer).catch(() => null);
-  const mime = type?.mime?.startsWith('image/') ? type.mime : 'image/jpeg';
-  const ext = type?.ext || 'jpg';
-
-  const form = new FormData();
-  form.append('target_images', new Blob([imageBuffer], { type: mime }), `image.${ext}`);
-  form.append('prompt', String(prompt).trim());
-  form.append('ratio', 'match_input_image');
-
-  const created = await apiJson(`${BASE}/create-job`, {
+async function runJob(fetchImpl, imageBuffer, prompt) {
+  const { body, contentType } = buildMultipart({ prompt, imageBuffer });
+  const created = await apiJson(fetchImpl, `${BASE}/create-job`, {
     method: 'POST',
-    body: form,
+    body,
+    headers: { 'Content-Type': contentType, 'Content-Length': String(body.length) },
     timeout: 180000,
   });
   const jobId = created.json?.result?.job_id;
   if (!jobId) {
-    throw new Error(apiMessage(created.json) || `NanoBanana: no se creó el job (HTTP ${created.status})`);
+    const msg = apiMessage(created.json) || `no se creó el job (HTTP ${created.status})`;
+    throw nanoError(`NanoBanana: ${msg}`, { limit: LIMIT_RE.test(msg) || created.status === 429 });
   }
 
   for (let attempt = 0; attempt < MAX_POLLS; attempt++) {
     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
-    const { json } = await apiJson(`${BASE}/get-job/${encodeURIComponent(jobId)}`);
+    const { json } = await apiJson(fetchImpl, `${BASE}/get-job/${encodeURIComponent(jobId)}`);
     const result = json?.result || {};
 
     if (result.status === 1) {
       const output = Array.isArray(result.output_url) ? result.output_url[0] : result.output_url;
-      if (!output || !/^https:\/\//.test(output)) throw new Error('NanoBanana: job sin imagen de salida');
-      const res = await fetch(output, { signal: AbortSignal.timeout(120000) });
-      if (!res.ok) throw new Error(`NanoBanana: descarga HTTP ${res.status}`);
+      if (!output || !/^https:\/\//.test(output)) throw nanoError('NanoBanana: job sin imagen de salida');
+      const res = await fetchImpl(output, { signal: AbortSignal.timeout(120000) });
+      if (!res.ok) throw nanoError(`NanoBanana: descarga HTTP ${res.status}`);
       const buffer = Buffer.from(await res.arrayBuffer());
-      if (!buffer.length) throw new Error('NanoBanana: imagen de salida vacía');
+      if (!buffer.length) throw nanoError('NanoBanana: imagen de salida vacía');
       return buffer;
     }
 
     const msg = apiMessage(json);
     if (/fail|error|invalid|denied|reject|nsfw|limit|quota|not\s*found|expired|cancel/i.test(msg)) {
-      throw new Error(`NanoBanana: ${msg}`);
+      throw nanoError(`NanoBanana: ${msg}`, { limit: LIMIT_RE.test(msg) });
     }
     // status 0 / code 300006 = sigue procesando.
   }
-  throw new Error('NanoBanana: tiempo de espera agotado');
+  throw nanoError('NanoBanana: tiempo de espera agotado');
+}
+
+export async function img2img(imageBuffer, prompt, { fetchImpl = fetch, prepare = prepareImage } = {}) {
+  if (!imageBuffer?.length) throw nanoError('Imagen vacía');
+  if (!prompt || !String(prompt).trim()) throw nanoError('Prompt vacío');
+
+  try {
+    return await runJob(fetchImpl, await prepare(imageBuffer, 1024), prompt);
+  } catch (err) {
+    // El límite gratuito no se arregla reintentando: error claro ya.
+    if (err?.code === 'NANOBANANA_LIMIT') throw err;
+    return runJob(fetchImpl, await prepare(imageBuffer, 768), prompt);
+  }
 }
 
 export async function img2imgFromFile(filePath, prompt) {

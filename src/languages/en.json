@@ -4628,7 +4628,8 @@
    "texto1": "*Reply to an image*",
    "texto2": "*Write a prompt/description for the edit*",
    "texto3": "Here is your image 🖼️",
-   "texto4": "*Error processing the image with NanoBanana*"
+   "texto4": "*Error processing the image with NanoBanana*",
+   "texto5": "*NanoBanana hit its free limit for now, try again later*"
   },
   "ia_sunoai": {
    "texto1": "*[❗] Please enter a description to generate the song.*\n\n*Usage:* /musicaia description | optional tags\n*Example:* /musicaia love song | pop, romantic, acoustic",
