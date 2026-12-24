@@ -19,7 +19,6 @@ import { fileTypeFromBuffer } from 'file-type';
  * archivo y nunca responde), se usa tmpfiles.org como respaldo y se
  * devuelve su URL de descarga directa (/dl/). Los archivos de tmpfiles
  * expiran a los 60 minutos, suficiente para usarlos de inmediato
- * (p. ej. `.nanobanana` los manda a Pollinations al momento).
  * Ambas subidas tienen timeout de 30 s para no colgarse.
  */
 const CATBOX_TIMEOUT_MS = 30000;
