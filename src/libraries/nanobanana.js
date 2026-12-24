@@ -1,146 +1,104 @@
 /**
- * Edición de imágenes (img2img) — reemplazo de nanobanana.ai (MUERTO).
+ * Edición de imágenes (img2img) con Nano Banana vía unwatermark.ai.
  *
- * nanobanana.ai dejó de existir (DNS roto: getaddrinfo EAI_AGAIN), así que
- * el cliente viejo (axios + cookies contra https://nanobanana.ai) ya no
- * sirve. El reemplazo es Pollinations.ai (API clásica, gratis), el mismo
- * servicio que ya usa `.dalle`:
+ * Adaptado del Nano Banana Scraper de XvnSynC (t.me/luyatiem):
+ * https://github.com/xvnsync/scraper/blob/main/ai/nanobanana.js
+ * Crédito al autor original.
  *
- *   GET https://image.pollinations.ai/prompt/<prompt>?image=<urlPublica>
- *       &model=flux&width=1024&height=1024&nologo=true&safe=true
+ * A diferencia del scraper, NO usa proxies de terceros ni `undici`:
+ * la API responde directo desde la IP del panel (probado en vivo), así
+ * la imagen del usuario no pasa por proxies desconocidos. Solo usa
+ * dependencias que el bot ya tiene (node-fetch + formdata-node).
  *
- * Flujo:
- *  1. La imagen del usuario se sube a Catbox (src/libraries/uploadImage.js)
- *     para tener una URL pública (Pollinations solo acepta URL, no buffer).
- *  2. Pollinations DIRECTO (IP del panel) con el mismo header Authorization
- *     que usa `.dalle`.
- *  3. Si Pollinations responde 402 (límite gratis: 1 imagen cada 45 s por
- *     IP), se reintenta UNA vez por el proxy propio en Vercel
- *     (mystic-yt-proxy), que tiene OTRA IP: así el límite sube a 2 imágenes
- *     cada 45 s (una por IP). La clave del proxy va en la env var del panel
- *     YT_PROXY_KEY (nunca en el código); si no está, se lanza el error de
- *     límite directamente.
- *
- * El plugin plugins/ia-nanobanana.js NO cambia: usa img2img(imageBuffer,
- * prompt) y recibe un Buffer. Usa el fetch global (node-fetch en el bot)
- * y res.arrayBuffer(). NUNCA res.body.getReader() (ese patrón rompió Dola).
- * Sin axios-cookiejar-support ni tough-cookie (ya no se usan).
+ * Flujo: POST multipart a /create-job (target_images + prompt + ratio),
+ * polling a /get-job/<id> cada 5 s hasta status 1 y descarga de
+ * output_url. El servicio da unos pocos usos gratis por IP y luego
+ * limita (remaining_free_times / refresh_seconds en la respuesta).
  */
-import uploadImage from './uploadImage.js';
+import fetch from 'node-fetch';
+import { FormData, Blob } from 'formdata-node';
+import { fileTypeFromBuffer } from 'file-type';
+import { randomUUID } from 'node:crypto';
 import fs from 'fs';
 
-const POLLINATIONS_BASE = 'https://image.pollinations.ai';
-const PROXY_BASE = 'https://mystic-yt-proxy.vercel.app';
+const BASE = 'https://api.unwatermark.ai/api/web/v1/photo-editor-nano-banana';
+const PRODUCT_CODE = '067003';
+const POLL_INTERVAL_MS = 5000;
+const MAX_POLLS = 60;
 
-// Mismo header Authorization que usa `.dalle` (plugins/ia-dalle.js).
-// Clave hardcodeada como en `.dalle` (decisión de Bruno: las claves no se tocan).
-const POLLINATIONS_AUTH = 'Bearer Vxbsp6f84MqPzLgK';
-
-const DIRECT_HEADERS = {
-  'user-agent': 'NB Android/1.0.0',
-  accept: 'image/jpeg',
-  Authorization: POLLINATIONS_AUTH,
-  referer: 'https://image.pollinations.ai/',
-};
-
-export const RATE_LIMIT_MESSAGE =
-  'Límite de imágenes alcanzado (1 cada 45 s). Espera un poco e inténtalo de nuevo.';
-
-function buildPollinationsUrl(prompt, imageUrl) {
-  return (
-    `${POLLINATIONS_BASE}/prompt/${encodeURIComponent(prompt)}` +
-    `?image=${encodeURIComponent(imageUrl)}` +
-    '&model=flux&width=1024&height=1024&nologo=true&safe=true'
-  );
+function headers() {
+  return {
+    'Product-Code': PRODUCT_CODE,
+    'Product-Serial': randomUUID(),
+    'User-Agent':
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+  };
 }
 
-function parseRetryAfter(text) {
-  const m = /Retry after (\d+)s/i.exec(text || '');
-  return m ? parseInt(m[1], 10) : null;
+function apiMessage(json) {
+  if (!json?.message) return '';
+  if (typeof json.message === 'string') return json.message;
+  return json.message.en || json.message.msg || '';
 }
 
-class RateLimitError extends Error {
-  constructor(retryAfter) {
-    super(RATE_LIMIT_MESSAGE);
-    this.name = 'RateLimitError';
-    this.code = 'RATE_LIMIT';
-    this.retryAfter = retryAfter;
-  }
-}
-
-// Pollinations directo (IP del panel). Lanza RateLimitError si da 402
-// (límite gratis por IP) o 503 (límite global de la API clásica, mismo
-// mensaje de "Retry after Ns"): en ambos casos vale reintentar por el proxy.
-async function fetchPollinationsDirect(prompt, imageUrl) {
-  const res = await fetch(buildPollinationsUrl(prompt, imageUrl), {
-    headers: DIRECT_HEADERS,
-    signal: AbortSignal.timeout(60000),
+async function apiJson(url, options = {}) {
+  const res = await fetch(url, {
+    ...options,
+    headers: { ...headers(), ...(options.headers || {}) },
+    signal: AbortSignal.timeout(options.timeout || 60000),
   });
-  if (res.status === 402 || res.status === 503) {
-    const text = await res.text().catch(() => '');
-    throw new RateLimitError(parseRetryAfter(text));
-  }
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(
-      `Pollinations HTTP ${res.status}${text ? ': ' + text.slice(0, 200) : ''}`,
-    );
-  }
-  const buf = Buffer.from(await res.arrayBuffer());
-  if (!buf.length) throw new Error('Pollinations devolvió una imagen vacía');
-  return buf;
+  const json = await res.json().catch(() => null);
+  if (!json) throw new Error(`NanoBanana HTTP ${res.status}: respuesta no JSON`);
+  return { status: res.status, json };
 }
 
-// Proxy Vercel (otra IP). Lanza RateLimitError si el proxy da 402 o si no
-// hay clave configurada (en ese caso no hay segundo intento posible).
-async function fetchViaProxy(prompt, imageUrl) {
-  const key = process.env.YT_PROXY_KEY;
-  if (!key) throw new RateLimitError(null);
-  const base = (process.env.YT_PROXY_URL || PROXY_BASE).replace(/\/+$/, '');
-  const url =
-    `${base}/api/img?prompt=${encodeURIComponent(prompt)}` +
-    `&image=${encodeURIComponent(imageUrl)}&key=${encodeURIComponent(key)}`;
-  const res = await fetch(url, { signal: AbortSignal.timeout(60000) });
-  if (res.status === 402 || res.status === 503) throw new RateLimitError(null);
-  if (res.status === 401) {
-    throw new Error('El proxy Vercel rechazó la clave (YT_PROXY_KEY)');
-  }
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(
-      `Proxy Vercel HTTP ${res.status}${text ? ': ' + text.slice(0, 200) : ''}`,
-    );
-  }
-  const buf = Buffer.from(await res.arrayBuffer());
-  if (!buf.length) throw new Error('El proxy devolvió una imagen vacía');
-  return buf;
-}
-
-// Función principal: misma firma que antes, el plugin no cambia.
 export async function img2img(imageBuffer, prompt) {
-  if (!imageBuffer || !imageBuffer.length) throw new Error('Imagen vacía');
+  if (!imageBuffer?.length) throw new Error('Imagen vacía');
   if (!prompt || !String(prompt).trim()) throw new Error('Prompt vacío');
 
-  let imageUrl;
-  try {
-    imageUrl = await uploadImage(imageBuffer);
-  } catch (e) {
-    throw new Error(
-      'No se pudo subir la imagen para editarla: ' + (e?.message || e),
-    );
+  const type = await fileTypeFromBuffer(imageBuffer).catch(() => null);
+  const mime = type?.mime?.startsWith('image/') ? type.mime : 'image/jpeg';
+  const ext = type?.ext || 'jpg';
+
+  const form = new FormData();
+  form.append('target_images', new Blob([imageBuffer], { type: mime }), `image.${ext}`);
+  form.append('prompt', String(prompt).trim());
+  form.append('ratio', 'match_input_image');
+
+  const created = await apiJson(`${BASE}/create-job`, {
+    method: 'POST',
+    body: form,
+    timeout: 180000,
+  });
+  const jobId = created.json?.result?.job_id;
+  if (!jobId) {
+    throw new Error(apiMessage(created.json) || `NanoBanana: no se creó el job (HTTP ${created.status})`);
   }
 
-  try {
-    return await fetchPollinationsDirect(prompt, imageUrl);
-  } catch (e) {
-    if (e?.code !== 'RATE_LIMIT') throw e;
-    // 402 directo: reintento único por el proxy (otra IP).
-    return await fetchViaProxy(prompt, imageUrl);
+  for (let attempt = 0; attempt < MAX_POLLS; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+    const { json } = await apiJson(`${BASE}/get-job/${encodeURIComponent(jobId)}`);
+    const result = json?.result || {};
+
+    if (result.status === 1) {
+      const output = Array.isArray(result.output_url) ? result.output_url[0] : result.output_url;
+      if (!output || !/^https:\/\//.test(output)) throw new Error('NanoBanana: job sin imagen de salida');
+      const res = await fetch(output, { signal: AbortSignal.timeout(120000) });
+      if (!res.ok) throw new Error(`NanoBanana: descarga HTTP ${res.status}`);
+      const buffer = Buffer.from(await res.arrayBuffer());
+      if (!buffer.length) throw new Error('NanoBanana: imagen de salida vacía');
+      return buffer;
+    }
+
+    const msg = apiMessage(json);
+    if (/fail|error|invalid|denied|reject|nsfw|limit|quota|not\s*found|expired|cancel/i.test(msg)) {
+      throw new Error(`NanoBanana: ${msg}`);
+    }
+    // status 0 / code 300006 = sigue procesando.
   }
+  throw new Error('NanoBanana: tiempo de espera agotado');
 }
 
-// Función auxiliar para usar con archivos (opcional).
 export async function img2imgFromFile(filePath, prompt) {
-  const imageBuffer = fs.readFileSync(filePath);
-  return img2img(imageBuffer, prompt);
+  return img2img(fs.readFileSync(filePath), prompt);
 }

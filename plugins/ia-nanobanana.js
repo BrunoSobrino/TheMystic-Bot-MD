@@ -17,7 +17,6 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
   try {
     const resultBuffer = await img2img(data, text);
 
-    console.log(resultBuffer)
 
     await conn.sendMessage(m.chat, { image: resultBuffer, caption: tradutor.texto3 }, { quoted: m });
   } catch (error) {
