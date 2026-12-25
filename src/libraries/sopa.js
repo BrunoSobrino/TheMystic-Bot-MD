@@ -57,24 +57,28 @@ export function sopaTexto({grid, palabra}) {
   return `🔠 *${palabra.split('').join(' ')}* 🔠\n\n` + out.trimEnd();
 }
 
-export function sopaHtml({grid, palabra}, {titulo = 'SOPA DE LETRAS', encuentra = 'Encuentra', arrastra = 'Arrastra sobre la palabra', responde = 'Responde en el chat'} = {}) {
+export function sopaHtml({grid, palabra}, {titulo = 'SOPA DE LETRAS', encuentra = 'Encuentra', arrastra = 'Arrastra el dedo sobre la palabra para seleccionarla', responde = 'Responde en el chat'} = {}) {
   const lado = grid.length;
-  const cell = Math.floor(240 / lado);
   const rows = JSON.stringify(grid.map((r) => r.join('')));
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=260,initial-scale=1">
+  // Tablero grande y centrado, sin ocupar toda la pantalla: ancho fluido
+  // con tope, celdas 1fr y margen alrededor (pedido de Bruno 2026-12-25).
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
-html,body{margin:0;width:260px;height:340px;overflow:hidden;font-family:Arial,sans-serif;background:#17102b;color:#fff}
-.wrap{width:260px;height:340px;padding:10px;background:linear-gradient(160deg,#2b1454,#120a24)}
-h1{margin:0;text-align:center;font-size:17px;letter-spacing:1px}
-.sub{text-align:center;font-size:11px;color:#d8c8ff;margin:3px 0 8px}
-#board{display:grid;grid-template-columns:repeat(${lado},${cell}px);grid-template-rows:repeat(${lado},${cell}px);width:${cell * lado}px;height:${cell * lado}px;margin:auto;touch-action:none}
-.cell{display:flex;align-items:center;justify-content:center;font-size:${Math.max(11, cell - 6)}px;font-weight:700;border:1px solid #4b3480;background:#241243}
+html,body{margin:0;padding:0;font-family:Arial,sans-serif;background:#0d0721;color:#fff}
+body{display:flex;justify-content:center;align-items:flex-start;min-height:100vh}
+.wrap{width:min(94vw,440px);margin:14px auto;padding:16px 14px 14px;border-radius:18px;background:linear-gradient(160deg,#2b1454,#120a24);box-shadow:0 10px 34px rgba(0,0,0,.55)}
+h1{margin:0;text-align:center;font-size:clamp(19px,5.4vw,26px);letter-spacing:1px}
+.sub{text-align:center;font-size:clamp(13px,3.8vw,17px);color:#d8c8ff;margin:5px 0 4px}
+.hint{text-align:center;font-size:clamp(12px,3.4vw,15px);color:#ffe58a;margin:0 0 12px;font-weight:700}
+#board{display:grid;grid-template-columns:repeat(${lado},1fr);grid-template-rows:repeat(${lado},1fr);width:100%;aspect-ratio:1;margin:auto;touch-action:none;border-radius:10px;overflow:hidden}
+.cell{display:flex;align-items:center;justify-content:center;font-size:clamp(14px,4.6vw,23px);font-weight:700;border:1px solid #4b3480;background:#241243}
 .cell.sel{background:#f5c542;color:#241243}.cell.found{background:#22c55e;color:#062b14}
-#msg{text-align:center;font-size:12px;font-weight:700;margin-top:8px;color:#ffe58a}
+#msg{text-align:center;font-size:clamp(13px,3.8vw,17px);font-weight:700;margin-top:12px;color:#ffe58a;min-height:1.3em}
 </style></head><body><div class="wrap">
 <h1>${esc(titulo)}</h1><div class="sub">${esc(encuentra)}: <b>${esc(palabra)}</b></div>
-<div id="board"></div><div id="msg">${esc(arrastra)}</div></div>
+<div class="hint">👆 ${esc(arrastra)}</div>
+<div id="board"></div><div id="msg">👆 ${esc(arrastra)}</div></div>
 <script>
 var rows=${rows},word=${JSON.stringify(palabra)},start=null,sel=[],done=false;
 var board=document.getElementById('board'),msg=document.getElementById('msg');
