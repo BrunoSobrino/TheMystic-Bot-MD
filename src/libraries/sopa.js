@@ -1,8 +1,9 @@
 // Sopa de letras: widget HTML tocable (variante B verificada en vivo el
 // 2026-12-25: embedded screen GenAIaeacdsnwHtmlPrimitive), imagen fija con
 // sharp como fallback y tablero de texto como último recurso. El widget es
-// solo visual: los diamantes se acreditan en el bot al responder las
-// coordenadas por chat, así no hay forma de hacer trampa desde el HTML.
+// reporta la victoria a brunosobrino.tech con token de sesión firmado;
+// el servidor valida contra la solución y el bot reclama el premio una
+// sola vez. Sin sesión (servidor caído) quedan las coordenadas por chat.
 import sharp from 'sharp';
 
 export const SOPA_LADO = 12;
@@ -57,39 +58,101 @@ export function sopaTexto({grid, palabra}) {
   return `🔠 *${palabra.split('').join(' ')}* 🔠\n\n` + out.trimEnd();
 }
 
-export function sopaHtml({grid, palabra}, {titulo = 'SOPA DE LETRAS', encuentra = 'Encuentra', arrastra = 'Arrastra el dedo sobre la palabra para seleccionarla', responde = 'Responde en el chat'} = {}) {
+export function sopaHtml({grid, palabra}, {sesion = null, segundos = 180} = {}) {
   const lado = grid.length;
   const rows = JSON.stringify(grid.map((r) => r.join('')));
-  // Tablero grande y centrado, sin ocupar toda la pantalla: ancho fluido
-  // con tope, celdas 1fr y margen alrededor (pedido de Bruno 2026-12-25).
+  // Diseño final aprobado por Bruno (2026-12-25): animado, centrado con
+  // márgenes sin ocupar toda la pantalla, sin bloque inferior, final
+  // FELICIDADES/FINALIZADO con trofeo y confeti. Al encontrar la palabra
+  // reporta la selección a brunosobrino.tech con el token de sesión; el
+  // servidor valida y el bot premia. Si el reporte falla, muestra las
+  // coordenadas para responder por chat (fallback).
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
-html,body{margin:0;padding:0;font-family:Arial,sans-serif;background:#0d0721;color:#fff}
-body{display:flex;justify-content:center;align-items:flex-start;min-height:100vh}
-.wrap{width:min(94vw,440px);margin:14px auto;padding:16px 14px 14px;border-radius:18px;background:linear-gradient(160deg,#2b1454,#120a24);box-shadow:0 10px 34px rgba(0,0,0,.55)}
-h1{margin:0;text-align:center;font-size:clamp(19px,5.4vw,26px);letter-spacing:1px}
-.sub{text-align:center;font-size:clamp(13px,3.8vw,17px);color:#d8c8ff;margin:5px 0 4px}
-.hint{text-align:center;font-size:clamp(12px,3.4vw,15px);color:#ffe58a;margin:0 0 12px;font-weight:700}
-#board{display:grid;grid-template-columns:repeat(${lado},1fr);grid-template-rows:repeat(${lado},1fr);width:100%;aspect-ratio:1;margin:auto;touch-action:none;border-radius:10px;overflow:hidden}
-.cell{display:flex;align-items:center;justify-content:center;font-size:clamp(14px,4.6vw,23px);font-weight:700;border:1px solid #4b3480;background:#241243}
-.cell.sel{background:#f5c542;color:#241243}.cell.found{background:#22c55e;color:#062b14}
-#msg{text-align:center;font-size:clamp(13px,3.8vw,17px);font-weight:700;margin-top:12px;color:#ffe58a;min-height:1.3em}
-</style></head><body><div class="wrap">
-<h1>${esc(titulo)}</h1><div class="sub">${esc(encuentra)}: <b>${esc(palabra)}</b></div>
-<div class="hint">👆 ${esc(arrastra)}</div>
-<div id="board"></div><div id="msg">👆 ${esc(arrastra)}</div></div>
-<script>
+html,body{margin:0;min-height:100%;font-family:Arial,sans-serif;background:#090514;color:#fff}
+body{display:flex;justify-content:center;align-items:flex-start;padding:22px 16px 28px}
+.wrap{position:relative;overflow:hidden;width:min(92vw,390px);margin:0 auto;padding:18px 16px 20px;border:2px solid #f5c542;border-radius:26px;background:linear-gradient(165deg,#35166d,#1b0d3d 55%,#0d0620);text-align:center;animation:borderGlow 2.4s ease-in-out infinite alternate}
+.wrap:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.32;background-image:radial-gradient(circle,#fff 1px,transparent 1.6px),radial-gradient(circle,#ffe58a 1px,transparent 1.6px),radial-gradient(circle,#c4b5fd 1.2px,transparent 1.8px);background-size:54px 54px,76px 76px,96px 96px;animation:stars 6s linear infinite}
+.wrap>*{position:relative;z-index:1}
+@keyframes borderGlow{from{box-shadow:0 14px 38px rgba(0,0,0,.55),0 0 12px rgba(245,197,66,.25)}to{box-shadow:0 18px 48px rgba(0,0,0,.65),0 0 30px rgba(168,85,247,.55)}}
+@keyframes stars{to{background-position:54px 54px,98px 106px,141px 108px;opacity:.55}}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}
+@keyframes shimmer{to{background-position:200% center}}
+@keyframes pulseSel{from{transform:scale(1)}to{transform:scale(1.1);box-shadow:0 0 14px rgba(245,197,66,.95)}}
+@keyframes foundPop{0%{transform:scale(.75)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes confettiFall{0%{opacity:0;transform:translate3d(0,-12px,0)}15%{opacity:1}100%{opacity:0;transform:translate3d(var(--drift),520px,0) rotate(680deg)}}
+@keyframes winnerIn{0%{opacity:0;transform:scale(.72) translateY(24px)}55%{opacity:1;transform:scale(1.06)}100%{opacity:1;transform:scale(1)}}
+@keyframes trophyBounce{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-10px) rotate(4deg) scale(1.08)}}
+@keyframes glowPulse{from{box-shadow:0 0 18px rgba(245,197,66,.35)}to{box-shadow:0 0 42px rgba(245,197,66,.75)}}
+.logo{font-size:32px;line-height:1;animation:floaty 2.6s ease-in-out infinite}
+.brand{margin-top:7px;font-size:21px;font-weight:900;letter-spacing:2px;background:linear-gradient(90deg,#ffe58a,#fff,#f5c542,#c4b5fd,#ffe58a);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 3s linear infinite}
+.title{margin-top:3px;font-size:15px;font-weight:800;letter-spacing:3px}
+.powered{margin-top:5px;font-size:11px;color:#d8c8ff}
+.divider{height:1px;margin:14px 8px;background:linear-gradient(90deg,transparent,#f5c542,transparent)}
+.words{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.word{padding:5px 9px;border:1px solid #7c5cc9;border-radius:999px;background:rgba(255,255,255,.08);font-size:11px;font-weight:800;animation:floaty 3.4s ease-in-out infinite}
+.word.done{background:#22c55e;border-color:#86efac;color:#052e16;text-decoration:line-through}
+#timer{font-size:13px;font-weight:900;color:#ffe58a;margin:4px 0 10px}
+#board{display:grid;grid-template-columns:repeat(${lado},1fr);width:100%;max-width:350px;margin:0 auto;overflow:hidden;border:2px solid #6d4bc2;border-radius:16px;background:#170b35;touch-action:none}
+.cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border:1px solid rgba(124,92,201,.45);background:linear-gradient(145deg,#2a1554,#1c0e3d);font-size:clamp(13px,4.2vw,19px);font-weight:900}
+.cell.sel{position:relative;z-index:2;background:#f5c542;color:#241243;animation:pulseSel .42s ease-in-out infinite alternate}
+.cell.found{background:#22c55e;color:#052e16;animation:foundPop .5s ease}
+#msg{min-height:24px;margin-top:13px;font-size:14px;font-weight:900;color:#ffe58a}
+#confetti{position:absolute;inset:0;z-index:6;overflow:hidden;pointer-events:none}
+.piece{position:absolute;top:-14px;width:7px;height:11px;border-radius:2px;opacity:0;animation:confettiFall 1.6s ease-in forwards}
+#winner{position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(9,5,20,.58);opacity:0;visibility:hidden;pointer-events:none;transition:.35s}
+#winner.show{opacity:1;visibility:visible}
+.winner-card{width:min(88%,320px);padding:26px 18px;border:2px solid #f5c542;border-radius:26px;background:linear-gradient(165deg,rgba(75,33,140,.97),rgba(13,6,32,.98));animation:glowPulse 1.4s ease-in-out infinite alternate}
+#winner.show .winner-card{animation:winnerIn .75s cubic-bezier(.2,1.4,.35,1) both,glowPulse 1.4s .75s ease-in-out infinite alternate}
+.trophy{font-size:58px;animation:trophyBounce 1.5s ease-in-out infinite}
+.congrats{margin-top:12px;font-size:28px;font-weight:1000;background:linear-gradient(90deg,#ffe58a,#fff,#f5c542,#86efac,#ffe58a);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 2.2s linear infinite}
+.finished{margin-top:6px;font-size:17px;font-weight:900;letter-spacing:3px}
+.winner-sub{margin-top:10px;font-size:13px;line-height:1.5;color:#e9e2ff}
+.stars-line{margin-top:14px;font-size:20px;letter-spacing:5px}
+</style></head><body><div class="wrap"><div id="confetti"></div>
+<div class="logo">🔮</div><div class="brand">THE MYSTIC BOT</div><div class="title">SOPA DE LETRAS</div>
+<div class="powered">Powered by Bruno Sobrino</div><div class="divider"></div>
+<div class="words"><span class="word" id="word-chip">${esc(palabra)}</span></div>
+<div id="timer">⏱️ --:--</div>
+<div id="board"></div><div id="msg">👆 Arrastra sobre la palabra</div>
+<div id="winner"><div class="winner-card"><div class="trophy">🏆</div><div class="congrats">¡FELICIDADES!</div><div class="finished">FINALIZADO</div><div class="winner-sub" id="winner-sub">Registrando tu victoria…</div><div class="stars-line">⭐ ✨ ⭐</div></div></div>
+</div><script>
 var rows=${rows},word=${JSON.stringify(palabra)},start=null,sel=[],done=false;
-var board=document.getElementById('board'),msg=document.getElementById('msg');
+var sesion=${JSON.stringify(sesion ? {id: sesion.id, token: sesion.token} : null)};
+var board=document.getElementById('board'),msg=document.getElementById('msg'),winner=document.getElementById('winner'),wsub=document.getElementById('winner-sub');
+var left=${Math.max(0, Math.floor(segundos))},timerEl=document.getElementById('timer');
+function tick(){var m=Math.floor(left/60),s=left%60;timerEl.textContent='⏱️ '+(m<10?'0':'')+m+':'+(s<10?'0':'')+s;if(left>0){left--;setTimeout(tick,1000)}}
+tick();
 rows.forEach(function(row,r){row.split('').forEach(function(ch,c){var d=document.createElement('div');d.className='cell';d.textContent=ch;d.dataset.r=r;d.dataset.c=c;board.appendChild(d)})});
 function cells(){return Array.prototype.slice.call(board.children)}
 function at(x,y){var e=document.elementFromPoint(x,y);return e&&e.classList&&e.classList.contains('cell')?e:null}
 function line(a,b){var r1=+a.dataset.r,c1=+a.dataset.c,r2=+b.dataset.r,c2=+b.dataset.c,dr=Math.sign(r2-r1),dc=Math.sign(c2-c1),n=Math.max(Math.abs(r2-r1),Math.abs(c2-c1));if(r1!==r2&&c1!==c2&&Math.abs(r2-r1)!==Math.abs(c2-c1))return[];var out=[];for(var i=0;i<=n;i++)out.push(cells()[(r1+dr*i)*${lado}+c1+dc*i]);return out}
 function paint(){cells().forEach(function(e){e.classList.remove('sel')});sel.forEach(function(e){e.classList.add('sel')})}
+function burst(amount){var box=document.getElementById('confetti'),colors=['#f5c542','#22c55e','#a855f7','#38bdf8','#fb7185','#fff'];for(var i=0;i<amount;i++){var p=document.createElement('i');p.className='piece';p.style.left=(Math.random()*100)+'%';p.style.background=colors[i%colors.length];p.style.animationDelay=(Math.random()*.35)+'s';p.style.setProperty('--drift',((Math.random()*110)-55)+'px');box.appendChild(p);setTimeout(function(el){return function(){el.remove()}}(p),2300)}}
+function report(fila,columna){
+  var fallback=function(){wsub.innerHTML='Responde en el chat:<br><b>.sopa '+fila+' '+columna+'</b>'};
+  if(!sesion||!window.fetch){fallback();return}
+  var payload=JSON.stringify({action:'report',id:sesion.id,token:sesion.token,fila:fila,columna:columna,word:word});
+  fetch('https://brunosobrino.tech/api/sopa',{method:'POST',headers:{'Content-Type':'text/plain'},body:payload})
+    .then(function(r){return r.json()})
+    .then(function(j){
+      if(j&&j.ok){var seg=j.elapsedMs!=null?Math.round(j.elapsedMs/1000):null;wsub.innerHTML='✅ Victoria registrada'+(seg!=null?' en <b>'+seg+'s</b>':'')+'.<br>El bot te premia en el chat 🎉'}
+      else fallback();
+    })
+    .catch(function(){
+      try{if(navigator.sendBeacon&&navigator.sendBeacon('https://brunosobrino.tech/api/sopa',new Blob([payload],{type:'text/plain'}))){wsub.innerHTML='✅ Victoria enviada.<br>El bot te premia en el chat 🎉';return}}catch(e){}
+      fallback();
+    });
+}
 board.addEventListener('pointerdown',function(e){if(done)return;start=at(e.clientX,e.clientY);sel=start?[start]:[];paint();e.preventDefault()});
-board.addEventListener('pointermove',function(e){if(!start)return;var end=at(e.clientX,e.clientY);if(end){sel=line(start,end);paint()}e.preventDefault()});
-function finish(){if(!start)return;var text=sel.map(function(e){return e.textContent}).join(''),rev=text.split('').reverse().join('');if(text===word||rev===word){done=true;var first=text===word?sel[0]:sel[sel.length-1];sel.forEach(function(e){e.classList.add('found')});msg.textContent='✅ ${esc(responde)}: '+first.dataset.r+' '+first.dataset.c}else{msg.textContent='❌ '+text}start=null;sel=[];paint()}
+board.addEventListener('pointermove',function(e){if(done||!start)return;var end=at(e.clientX,e.clientY);if(end){sel=line(start,end);paint()}e.preventDefault()});
+function finish(){if(done||!start)return;var text=sel.map(function(e){return e.textContent}).join(''),rev=text.split('').reverse().join('');
+  if(text===word||rev===word){done=true;var first=text===word?sel[0]:sel[sel.length-1];sel.forEach(function(e){e.classList.add('found')});document.getElementById('word-chip').classList.add('done');msg.textContent='🏆 ¡Palabra encontrada!';burst(60);
+    setTimeout(function(){winner.classList.add('show');burst(90);setTimeout(function(){burst(70)},450);setTimeout(function(){burst(50)},900)},420);
+    report(+first.dataset.r,+first.dataset.c);
+  }else{msg.textContent='❌ '+text}
+  start=null;sel=[];paint()}
 board.addEventListener('pointerup',finish);board.addEventListener('pointercancel',finish);
 </script></body></html>`;
 }
@@ -108,7 +171,7 @@ export async function enviarSopaWidget(conn, chat, html, {titulo = 'Presiona par
       tabs: [{id: 'tab_0', tab_header: 'Widget', sections: [{
         __typename: 'GenAIUnifiedResponseSection', view_model: {
           __typename: 'GenAISingleLayoutViewModel',
-          primitive: {__typename: 'GenAIaeacdsnwHtmlPrimitive', payload: html, url: 'https://example.com', trusted_sources: ['example.com']}
+          primitive: {__typename: 'GenAIaeacdsnwHtmlPrimitive', payload: html, url: 'https://brunosobrino.tech', trusted_sources: ['brunosobrino.tech']}
         }}], step_entries: []}]
     }]}]
   };

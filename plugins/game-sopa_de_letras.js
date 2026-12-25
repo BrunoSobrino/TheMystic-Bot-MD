@@ -2,16 +2,19 @@
 // Mejora 2026-12-25: tablero tocable HTML (variante B verificada en vivo)
 // como vista predeterminada, imagen fija sharp si el widget falla y texto
 // con `.sopa texto`. El tablero de texto se rompía con el tamaño de letra
-// del dispositivo. Los diamantes se acreditan solo al responder las
-// coordenadas por chat (anti-trampa: el HTML no avisa al bot).
+// del dispositivo. El widget reporta la victoria a brunosobrino.tech
+// (sesión firmada por identidad número/JID/LID, tiempo del servidor) y
+// el bot consulta y premia una sola vez; las coordenadas por chat
+// quedan como fallback.
 import fs from 'fs';
 import {reportError} from '../src/libraries/errorReport.js';
 import {generarSopa, sopaTexto, sopaHtml, enviarSopaWidget, sopaImagen} from '../src/libraries/sopa.js';
+import {senderAliases, crearSesionSopa, estadoSesionSopa, reclamarSesionSopa, cerrarSesionSopa, buscarSesionSopa} from '../src/libraries/sopa-server.js';
 
 // Una partida POR CHAT.
 const sopas = new Map();
 const estadoSopa = (chat) => {
-  if (!sopas.has(chat)) sopas.set(chat, {intentos: 0, userSP: null, partida: null, modo: 'widget', timer: null});
+  if (!sopas.has(chat)) sopas.set(chat, {intentos: 0, userSP: null, userForms: [], senderJid: null, partida: null, modo: 'widget', timer: null, poll: null, sesion: null, premiando: false});
   return sopas.get(chat);
 };
 const num = (j) => String(j ?? '').split('@')[0].split(':')[0];
@@ -25,12 +28,13 @@ let handler = async (m, {conn, text, usedPrefix, command}) => {
   // `.sopa error imagen` (o solo `error`) = fallback a imagen si el widget falla.
   const modoPedido = /^(texto|text)$/.test(arg) ? 'texto' : /^(imagen|image|img|error( imagen| image| img)?)$/.test(arg) ? 'imagen' : /^(app|widget|html)$/.test(arg) ? 'widget' : null;
   const cmd = usedPrefix + command;
-  const instrucciones = `👆 *Cómo jugar:* toca el siguiente mensaje y *descarga/abre el archivo* aunque Meta lo marque como inseguro: es el juego de la sopa, no pasa nada. Ya abierto, *arrastra el dedo sobre la palabra* para seleccionarla.
+  const instrucciones = `👆 *Cómo jugar:* toca el siguiente mensaje y *descarga/abre el archivo* aunque Meta lo marque como inseguro: es el juego de la sopa, no pasa nada. Ya abierto, *arrastra el dedo sobre la palabra*: al encontrarla se registra sola y el bot te premia aquí. Si no se registra, responde las coordenadas.
 
 *Opciones:*
 - \`\`\`${cmd} imagen\`\`\` — tablero como imagen
 - \`\`\`${cmd} error imagen\`\`\` — si el widget da error, usa la imagen
-- \`\`\`${cmd} texto\`\`\` — tablero en texto`;
+- \`\`\`${cmd} texto\`\`\` — tablero en texto
+- \`\`\`${cmd} estado\`\`\` — consultar si ya ganaste`;
 
   const enviarTablero = async (modo) => {
     const p = s.partida;
@@ -39,7 +43,8 @@ let handler = async (m, {conn, text, usedPrefix, command}) => {
       const img = await sopaImagen(p);
       return conn.sendMessage(m.chat, {image: img, caption: `🔠 *${p.palabra.split('').join(' ')}* 🔠`}, {quoted: m});
     }
-    await enviarSopaWidget(conn, m.chat, sopaHtml(p, {responde: `${usedPrefix + command}`}));
+    const seg = s.sesion?.expiresAt ? Math.max(0, Math.round((s.sesion.expiresAt - Date.now()) / 1000)) : 180;
+    await enviarSopaWidget(conn, m.chat, sopaHtml(p, {sesion: s.sesion, segundos: seg}));
   };
   // Widget -> imagen -> texto, sin perder la partida si una vista falla.
   const enviarConFallback = async (modo) => {
@@ -55,13 +60,46 @@ let handler = async (m, {conn, text, usedPrefix, command}) => {
     }
   };
 
+  const revelar = (t, p) => `${t[0]} _"${p.palabra}"_ ${t[1]} _${dirBonita(p.direccion)}_ ${t[2]} _${p.fila}_ ${t[3]} _${p.columna}_*`;
+  const cerrar = () => {
+    clearTimeout(s.timer);
+    if (s.poll) clearInterval(s.poll);
+    s.poll = null; s.partida = null; s.userSP = null; s.userForms = []; s.senderJid = null; s.intentos = 0; s.sesion = null; s.premiando = false;
+  };
+  const diamantes = (p) => p.palabra.length <= 4 ? 4 : p.palabra.length <= 8 ? 8 : p.palabra.length <= 11 ? 24 : 32;
+  // Premio único: gana por widget (claim en servidor) o por coordenadas
+  // (cierra la sesión para que no se pueda reclamar dos veces).
+  const premiar = async (elapsedMs) => {
+    if (!s.partida || s.premiando) return false;
+    s.premiando = true;
+    const p = s.partida;
+    const diamante = diamantes(p);
+    const user = global.db.data.users[s.senderJid] || global.db.data.users[m.sender];
+    if (user) user.limit += diamante;
+    const tiempo = elapsedMs != null ? `\n⏱️ Tiempo: *${Math.round(elapsedMs / 1000)}s* (servidor)` : '';
+    await conn.reply(m.chat, `*@${s.userSP} \`\`\`${tradutor.texto7[0]} ${diamante} ${rpgshop.emoticon('limit')}!!\`\`\`${tiempo}\n\n${revelar(tradutor.texto7.slice(1), p)}`, m, {mentions: [s.senderJid || m.sender]}).catch(() => {});
+    cerrar();
+    return true;
+  };
+  const revisarServidor = async () => {
+    if (!s.partida || !s.sesion || s.premiando) return false;
+    const est = await estadoSesionSopa(s.sesion.id).catch(() => null);
+    if (est?.status !== 'won') return false;
+    const claim = await reclamarSesionSopa(s.sesion.id).catch(() => null);
+    if (claim?.claimed) return premiar(claim.elapsedMs);
+    return false;
+  };
+
   if (!s.partida) {
     if (modoPedido === null && arg && !/^\d/.test(arg)) {
       // Argumento desconocido sin partida: se trata como inicio normal.
     }
-    s.userSP = num(m.sender);
+    s.userForms = senderAliases(conn, m);
+    s.senderJid = m.sender;
+    s.userSP = s.userForms.find((a) => a.endsWith('@s.whatsapp.net'))?.split('@')[0] || num(m.sender);
     s.intentos = 3;
     s.partida = generarSopa(tradutor.texto2);
+    s.sesion = await crearSesionSopa(s.partida, s.userForms, 180).catch(() => null);
     const p = s.partida;
     await conn.reply(m.chat, `*@${num(m.sender)} ${tradutor.texto1}`, m, {mentions: [m.sender]});
     await m.reply(`${tradutor.texto3[0]}
@@ -76,6 +114,10 @@ ${tradutor.texto3[7]}
 
 ${instrucciones}`.trim());
     await enviarConFallback(modoPedido || 'widget');
+    if (s.sesion) {
+      if (s.poll) clearInterval(s.poll);
+      s.poll = setInterval(() => { revisarServidor().catch(() => {}); }, 3000);
+    }
     clearTimeout(s.timer);
     s.timer = setTimeout(async () => {
       if (!s.partida) return;
@@ -83,15 +125,34 @@ ${instrucciones}`.trim());
       s.timer = setTimeout(async () => {
         if (!s.partida) return;
         const q = s.partida;
-        await conn.reply(m.chat, `*@${s.userSP} ${tradutor.texto6[0]} _"${q.palabra}"_ ${tradutor.texto6[1]} _${dirBonita(q.direccion)}_ ${tradutor.texto6[2]} _${q.fila}_ ${tradutor.texto6[3]} _${q.columna}_*`, m, {mentions: [`${s.userSP}@s.whatsapp.net`]}).catch(() => {});
-        s.partida = null; s.userSP = null; s.intentos = 0;
+        await conn.reply(m.chat, `*@${s.userSP} ${tradutor.texto6[0]} _"${q.palabra}"_ ${tradutor.texto6[1]} _${dirBonita(q.direccion)}_ ${tradutor.texto6[2]} _${q.fila}_ ${tradutor.texto6[3]} _${q.columna}_*`, m, {mentions: [s.senderJid || `${s.userSP}@s.whatsapp.net`]}).catch(() => {});
+        if (s.sesion) cerrarSesionSopa(s.sesion.id).catch(() => {});
+        cerrar();
       }, 60 * 1000);
     }, 2 * 60 * 1000);
     return;
   }
 
-  if (s.userSP != num(m.sender)) {
-    await conn.reply(m.chat, `*@${s.userSP} ${tradutor.texto4}`, m, {mentions: [`${s.userSP}@s.whatsapp.net`]});
+  const formas = senderAliases(conn, m);
+  const esDueno = formas.some((a) => s.userForms.includes(a));
+  if (!esDueno) {
+    await conn.reply(m.chat, `*@${s.userSP} ${tradutor.texto4}`, m, {mentions: [s.senderJid || `${s.userSP}@s.whatsapp.net`]});
+    return;
+  }
+
+  // Consulta por cualquier forma (número/JID/LID): estado en servidor.
+  if (/^(estado|verificar|check|status)$/.test(arg)) {
+    if (await revisarServidor()) return;
+    let est = s.sesion ? await estadoSesionSopa(s.sesion.id).catch(() => null) : null;
+    if (!est?.ok) {
+      for (const a of formas) {
+        est = await buscarSesionSopa(a).catch(() => null);
+        if (est?.ok) break;
+      }
+    }
+    await m.reply(est?.ok
+      ? `🔮 Estado de tu sopa: *${est.status}*${est.elapsedMs != null ? ` · ⏱️ ${Math.round(est.elapsedMs / 1000)}s` : ''}`
+      : '🔮 Aún no hay victoria registrada. Encuentra la palabra en el widget o responde las coordenadas.');
     return;
   }
 
@@ -105,20 +166,17 @@ ${instrucciones}`.trim());
   const nums = arg.match(/\d+/g)?.map(Number) || [];
   const acierta = (nums.length >= 2 && nums[0] === p.fila && nums[1] === p.columna) ||
     (nums.length === 1 && String(nums[0]) === `${p.fila}${p.columna}`);
-  const revelar = (t) => `${t[0]} _"${p.palabra}"_ ${t[1]} _${dirBonita(p.direccion)}_ ${t[2]} _${p.fila}_ ${t[3]} _${p.columna}_*`;
-  const cerrar = () => { clearTimeout(s.timer); s.partida = null; s.userSP = null; s.intentos = 0; };
 
   if (acierta) {
-    const diamante = p.palabra.length <= 4 ? 4 : p.palabra.length <= 8 ? 8 : p.palabra.length <= 11 ? 24 : 32;
-    global.db.data.users[m.sender].limit += diamante;
-    await m.reply(`\`\`\`${tradutor.texto7[0]} ${diamante} ${rpgshop.emoticon('limit')}!!\`\`\`\n\n${revelar(tradutor.texto7.slice(1))}`);
-    cerrar();
+    if (s.sesion) cerrarSesionSopa(s.sesion.id).catch(() => {});
+    await premiar(null);
     return;
   }
 
   s.intentos -= 1;
   if (s.intentos <= 0) {
-    await m.reply(revelar(tradutor.texto8));
+    if (s.sesion) cerrarSesionSopa(s.sesion.id).catch(() => {});
+    await m.reply(revelar(tradutor.texto8, p));
     cerrar();
     return;
   }
