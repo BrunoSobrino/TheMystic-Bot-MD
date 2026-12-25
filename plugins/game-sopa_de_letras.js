@@ -81,12 +81,28 @@ let handler = async (m, {conn, text, usedPrefix, command}) => {
     cerrar();
     return true;
   };
-  const revisarServidor = async () => {
-    if (!s.partida || !s.sesion || s.premiando) return false;
-    const est = await estadoSesionSopa(s.sesion.id).catch(() => null);
-    if (est?.status !== 'won') return false;
-    const claim = await reclamarSesionSopa(s.sesion.id).catch(() => null);
-    if (claim?.claimed) return premiar(claim.elapsedMs);
+  // Consulta el servidor antes de avisar/fallar: si el widget ya
+  // registró la victoria, premia y NO se envía el fallo falso. Busca
+  // por id y, si eso no responde, por cualquier forma de identidad
+  // (número/JID/LID). Con reintentos para el momento del timeout.
+  const revisarServidor = async (reintentos = 1) => {
+    const partida = s.partida;
+    if (!partida || !s.sesion || s.premiando) return false;
+    for (let i = 0; i < reintentos; i++) {
+      if (s.partida !== partida || s.premiando) return false;
+      let est = await estadoSesionSopa(s.sesion.id).catch(() => null);
+      if (est?.status !== 'won') {
+        for (const a of s.userForms) {
+          const porAlias = await buscarSesionSopa(a).catch(() => null);
+          if (porAlias?.ok && porAlias.id === s.sesion.id) { est = porAlias; break; }
+        }
+      }
+      if (est?.status === 'won') {
+        const claim = await reclamarSesionSopa(s.sesion.id).catch(() => null);
+        if (claim?.claimed) return premiar(claim.elapsedMs);
+      }
+      if (i + 1 < reintentos) await new Promise((r) => setTimeout(r, 2000));
+    }
     return false;
   };
 
@@ -118,18 +134,29 @@ ${instrucciones}`.trim());
       if (s.poll) clearInterval(s.poll);
       s.poll = setInterval(() => { revisarServidor().catch(() => {}); }, 3000);
     }
+    // Revisión al minuto, antes del aviso de "queda un minuto" y
+    // antes del fallo por tiempo: si ya ganó en el widget, se premia
+    // y no sale ningún mensaje de fallo falso.
+    const partidaActual = s.partida;
     clearTimeout(s.timer);
     s.timer = setTimeout(async () => {
-      if (!s.partida) return;
-      await conn.reply(m.chat, `*@${s.userSP} ${tradutor.texto5}`, m, {mentions: [`${s.userSP}@s.whatsapp.net`]}).catch(() => {});
+      if (s.partida !== partidaActual) return;
+      if (await revisarServidor()) return;
       s.timer = setTimeout(async () => {
-        if (!s.partida) return;
-        const q = s.partida;
-        await conn.reply(m.chat, `*@${s.userSP} ${tradutor.texto6[0]} _"${q.palabra}"_ ${tradutor.texto6[1]} _${dirBonita(q.direccion)}_ ${tradutor.texto6[2]} _${q.fila}_ ${tradutor.texto6[3]} _${q.columna}_*`, m, {mentions: [s.senderJid || `${s.userSP}@s.whatsapp.net`]}).catch(() => {});
-        if (s.sesion) cerrarSesionSopa(s.sesion.id).catch(() => {});
-        cerrar();
+        if (s.partida !== partidaActual) return;
+        if (await revisarServidor(2)) return;
+        await conn.reply(m.chat, `*@${s.userSP} ${tradutor.texto5}`, m, {mentions: [`${s.userSP}@s.whatsapp.net`]}).catch(() => {});
+        s.timer = setTimeout(async () => {
+          if (s.partida !== partidaActual) return;
+          if (await revisarServidor(3)) return;
+          if (s.partida !== partidaActual) return;
+          const q = s.partida;
+          await conn.reply(m.chat, `*@${s.userSP} ${tradutor.texto6[0]} _"${q.palabra}"_ ${tradutor.texto6[1]} _${dirBonita(q.direccion)}_ ${tradutor.texto6[2]} _${q.fila}_ ${tradutor.texto6[3]} _${q.columna}_*`, m, {mentions: [s.senderJid || `${s.userSP}@s.whatsapp.net`]}).catch(() => {});
+          if (s.sesion) cerrarSesionSopa(s.sesion.id).catch(() => {});
+          cerrar();
+        }, 60 * 1000);
       }, 60 * 1000);
-    }, 2 * 60 * 1000);
+    }, 60 * 1000);
     return;
   }
 
@@ -175,6 +202,8 @@ ${instrucciones}`.trim());
 
   s.intentos -= 1;
   if (s.intentos <= 0) {
+    // Antes del fallo también: pudo haber ganado en el widget.
+    if (await revisarServidor(2)) return;
     if (s.sesion) cerrarSesionSopa(s.sesion.id).catch(() => {});
     await m.reply(revelar(tradutor.texto8, p));
     cerrar();
