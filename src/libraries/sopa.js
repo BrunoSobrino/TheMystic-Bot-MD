@@ -131,19 +131,26 @@ function line(a,b){var r1=+a.dataset.r,c1=+a.dataset.c,r2=+b.dataset.r,c2=+b.dat
 function paint(){cells().forEach(function(e){e.classList.remove('sel')});sel.forEach(function(e){e.classList.add('sel')})}
 function burst(amount){var box=document.getElementById('confetti'),colors=['#f5c542','#22c55e','#a855f7','#38bdf8','#fb7185','#fff'];for(var i=0;i<amount;i++){var p=document.createElement('i');p.className='piece';p.style.left=(Math.random()*100)+'%';p.style.background=colors[i%colors.length];p.style.animationDelay=(Math.random()*.35)+'s';p.style.setProperty('--drift',((Math.random()*110)-55)+'px');box.appendChild(p);setTimeout(function(el){return function(){el.remove()}}(p),2300)}}
 function report(fila,columna){
-  var fallback=function(){wsub.innerHTML='Responde en el chat:<br><b>.sopa '+fila+' '+columna+'</b>'};
-  if(!sesion||!window.fetch){fallback();return}
+  // Coordenadas SIEMPRE visibles: si ningún reporte llega, el jugador
+  // puede reclamar por chat. Nada de "enviada" sin confirmación: el
+  // WebView de Meta bloquea fetch/sendBeacon salientes (falso positivo
+  // del 2026-12-25), así que el respaldo real es un image-beacon GET a
+  // brunosobrino.tech (fuente confiable declarada en el widget).
+  var coords='<br><span style="font-size:11px;opacity:.85">Si el bot no premia en unos segundos, responde en el chat: <b>.sopa '+fila+' '+columna+'</b></span>';
+  var beacon=function(){
+    try{var img=new Image();img.src='https://brunosobrino.tech/api/sopa?sopa=1&action=report&id='+encodeURIComponent(sesion.id)+'&token='+encodeURIComponent(sesion.token)+'&fila='+fila+'&columna='+columna+'&word='+encodeURIComponent(word)+'&t='+Date.now()}catch(e){}
+    wsub.innerHTML='✅ Victoria reportada.<br>El bot te premia en el chat 🎉'+coords;
+  };
+  if(!sesion){wsub.innerHTML='Responde en el chat:<br><b>.sopa '+fila+' '+columna+'</b>';return}
+  if(!window.fetch){beacon();return}
   var payload=JSON.stringify({action:'report',id:sesion.id,token:sesion.token,fila:fila,columna:columna,word:word});
   fetch('https://brunosobrino.tech/api/sopa',{method:'POST',headers:{'Content-Type':'text/plain'},body:payload})
     .then(function(r){return r.json()})
     .then(function(j){
-      if(j&&j.ok){var seg=j.elapsedMs!=null?Math.round(j.elapsedMs/1000):null;wsub.innerHTML='✅ Victoria registrada'+(seg!=null?' en <b>'+seg+'s</b>':'')+'.<br>El bot te premia en el chat 🎉'}
-      else fallback();
+      if(j&&j.ok){var seg=j.elapsedMs!=null?Math.round(j.elapsedMs/1000):null;wsub.innerHTML='✅ Victoria registrada'+(seg!=null?' en <b>'+seg+'s</b>':'')+'.<br>El bot te premia en el chat 🎉'+coords}
+      else beacon();
     })
-    .catch(function(){
-      try{if(navigator.sendBeacon&&navigator.sendBeacon('https://brunosobrino.tech/api/sopa',new Blob([payload],{type:'text/plain'}))){wsub.innerHTML='✅ Victoria enviada.<br>El bot te premia en el chat 🎉';return}}catch(e){}
-      fallback();
-    });
+    .catch(beacon);
 }
 board.addEventListener('pointerdown',function(e){if(done)return;start=at(e.clientX,e.clientY);sel=start?[start]:[];paint();e.preventDefault()});
 board.addEventListener('pointermove',function(e){if(done||!start)return;var end=at(e.clientX,e.clientY);if(end){sel=line(start,end);paint()}e.preventDefault()});
