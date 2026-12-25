@@ -22,7 +22,15 @@ let handler = async (m, {conn, text, usedPrefix, command}) => {
   const tradutor = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`)).plugins.game_sopa_de_letras;
   const s = estadoSopa(m.chat);
   const arg = String(text || '').trim().toLowerCase();
-  const modoPedido = /^(texto|text)$/.test(arg) ? 'texto' : /^(imagen|image|img)$/.test(arg) ? 'imagen' : /^(app|widget|html)$/.test(arg) ? 'widget' : null;
+  // `.sopa error imagen` (o solo `error`) = fallback a imagen si el widget falla.
+  const modoPedido = /^(texto|text)$/.test(arg) ? 'texto' : /^(imagen|image|img|error( imagen| image| img)?)$/.test(arg) ? 'imagen' : /^(app|widget|html)$/.test(arg) ? 'widget' : null;
+  const cmd = usedPrefix + command;
+  const instrucciones = `👆 *Cómo jugar:* toca el siguiente mensaje y *descarga/abre el archivo* aunque Meta lo marque como inseguro: es el juego de la sopa, no pasa nada. Ya abierto, *arrastra el dedo sobre la palabra* para seleccionarla.
+
+*Opciones:*
+- \`\`\`${cmd} imagen\`\`\` — tablero como imagen
+- \`\`\`${cmd} error imagen\`\`\` — si el widget da error, usa la imagen
+- \`\`\`${cmd} texto\`\`\` — tablero en texto`;
 
   const enviarTablero = async (modo) => {
     const p = s.partida;
@@ -64,7 +72,9 @@ ${tradutor.texto3[3]} _"${p.palabra.charAt(0)}"_ ${tradutor.texto3[4]} _"${p.pal
 
 ${tradutor.texto3[7]}
 ❇️ \`\`\`${usedPrefix + command} 2 8\`\`\`
-➡️ \`\`\`${tradutor.texto3[8]}\`\`\`    ⬇️ \`\`\`${tradutor.texto3[9]}\`\`\``.trim());
+➡️ \`\`\`${tradutor.texto3[8]}\`\`\`    ⬇️ \`\`\`${tradutor.texto3[9]}\`\`\`
+
+${instrucciones}`.trim());
     await enviarConFallback(modoPedido || 'widget');
     clearTimeout(s.timer);
     s.timer = setTimeout(async () => {
