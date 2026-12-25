@@ -2,10 +2,9 @@
 // Mejora 2026-12-25: tablero tocable HTML (variante B verificada en vivo)
 // como vista predeterminada, imagen fija sharp si el widget falla y texto
 // con `.sopa texto`. El tablero de texto se rompía con el tamaño de letra
-// del dispositivo. El widget reporta la victoria a brunosobrino.tech
-// (sesión firmada por identidad número/JID/LID, tiempo del servidor) y
-// el bot consulta y premia una sola vez; las coordenadas por chat
-// quedan como fallback.
+// del dispositivo. Meta bloquea toda salida del widget, así que al
+// ganar la tarjeta final trae botón para copiar `.sopa fila columna`;
+// el jugador lo pega/envía en el chat y el bot premia.
 import fs from 'fs';
 import {reportError} from '../src/libraries/errorReport.js';
 import {generarSopa, sopaTexto, sopaHtml, enviarSopaWidget, sopaImagen} from '../src/libraries/sopa.js';
@@ -28,7 +27,7 @@ let handler = async (m, {conn, text, usedPrefix, command}) => {
   // `.sopa error imagen` (o solo `error`) = fallback a imagen si el widget falla.
   const modoPedido = /^(texto|text)$/.test(arg) ? 'texto' : /^(imagen|image|img|error( imagen| image| img)?)$/.test(arg) ? 'imagen' : /^(app|widget|html)$/.test(arg) ? 'widget' : null;
   const cmd = usedPrefix + command;
-  const instrucciones = `👆 *Cómo jugar:* toca el siguiente mensaje y *descarga/abre el archivo* aunque Meta lo marque como inseguro: es el juego de la sopa, no pasa nada. Ya abierto, *arrastra el dedo sobre la palabra*: al encontrarla se registra sola y el bot te premia aquí. Si no se registra, responde las coordenadas.
+  const instrucciones = `👆 *Cómo jugar:* toca el siguiente mensaje y *descarga/abre el archivo* aunque Meta lo marque como inseguro: es el juego de la sopa, no pasa nada. Ya abierto, *arrastra el dedo sobre la palabra*: al encontrarla saldrá *¡FELICIDADES!* con un botón *📋 Copiar y enviar*: cópialo, pégalo aquí y envíalo para reclamar tu premio.
 
 *Opciones:*
 - \`\`\`${cmd} imagen\`\`\` — tablero como imagen

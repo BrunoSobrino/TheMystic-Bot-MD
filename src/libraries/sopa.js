@@ -1,9 +1,10 @@
 // Sopa de letras: widget HTML tocable (variante B verificada en vivo el
 // 2026-12-25: embedded screen GenAIaeacdsnwHtmlPrimitive), imagen fija con
 // sharp como fallback y tablero de texto como último recurso. El widget es
-// reporta la victoria a brunosobrino.tech con token de sesión firmado;
-// el servidor valida contra la solución y el bot reclama el premio una
-// sola vez. Sin sesión (servidor caído) quedan las coordenadas por chat.
+// El WebView de Meta bloquea toda salida del widget (verificado
+// 2026-12-25: fetch, beacon, imagen, enlaces, deep-links), así que la
+// tarjeta final trae botón para copiar el comando de reclamo y el
+// jugador lo pega/envía en el chat; el bot valida y premia.
 import sharp from 'sharp';
 
 export const SOPA_LADO = 12;
@@ -64,9 +65,8 @@ export function sopaHtml({grid, palabra}, {sesion = null, segundos = 180} = {}) 
   // Diseño final aprobado por Bruno (2026-12-25): animado, centrado con
   // márgenes sin ocupar toda la pantalla, sin bloque inferior, final
   // FELICIDADES/FINALIZADO con trofeo y confeti. Al encontrar la palabra
-  // reporta la selección a brunosobrino.tech con el token de sesión; el
-  // servidor valida y el bot premia. Si el reporte falla, muestra las
-  // coordenadas para responder por chat (fallback).
+  // muestra botón Copiar con el comando `.sopa fila columna` y el texto
+  // seleccionable: el jugador lo pega y envía en el chat para premiar.
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
@@ -102,7 +102,7 @@ body{display:flex;justify-content:center;align-items:flex-start;padding:22px 16p
 #confetti{position:absolute;inset:0;z-index:6;overflow:hidden;pointer-events:none}
 .piece{position:absolute;top:-14px;width:7px;height:11px;border-radius:2px;opacity:0;animation:confettiFall 1.6s ease-in forwards}
 #winner{position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(9,5,20,.58);opacity:0;visibility:hidden;pointer-events:none;transition:.35s}
-#winner.show{opacity:1;visibility:visible}
+#winner.show{opacity:1;visibility:visible;pointer-events:auto}
 .winner-card{width:min(88%,320px);padding:26px 18px;border:2px solid #f5c542;border-radius:26px;background:linear-gradient(165deg,rgba(75,33,140,.97),rgba(13,6,32,.98));animation:glowPulse 1.4s ease-in-out infinite alternate}
 #winner.show .winner-card{animation:winnerIn .75s cubic-bezier(.2,1.4,.35,1) both,glowPulse 1.4s .75s ease-in-out infinite alternate}
 .trophy{font-size:58px;animation:trophyBounce 1.5s ease-in-out infinite}
@@ -110,13 +110,17 @@ body{display:flex;justify-content:center;align-items:flex-start;padding:22px 16p
 .finished{margin-top:6px;font-size:17px;font-weight:900;letter-spacing:3px}
 .winner-sub{margin-top:10px;font-size:13px;line-height:1.5;color:#e9e2ff}
 .stars-line{margin-top:14px;font-size:20px;letter-spacing:5px}
+#claim-code{user-select:text;-webkit-user-select:text;margin-top:12px;padding:12px;border:2px dashed #f5c542;border-radius:14px;background:rgba(0,0,0,.35);font-size:20px;font-weight:900;letter-spacing:1px;color:#ffe58a}
+#copy-btn{margin-top:12px;width:100%;padding:14px;border:0;border-radius:16px;background:linear-gradient(90deg,#f5c542,#ffe58a);color:#241243;font-size:16px;font-weight:1000;cursor:pointer}
+#copy-btn:active{transform:scale(.97)}
+#copy-status{min-height:20px;margin-top:8px;font-size:12px;font-weight:800;color:#86efac}
 </style></head><body><div class="wrap"><div id="confetti"></div>
 <div class="logo">🔮</div><div class="brand">THE MYSTIC BOT</div><div class="title">SOPA DE LETRAS</div>
 <div class="powered">Powered by Bruno Sobrino</div><div class="divider"></div>
 <div class="words"><span class="word" id="word-chip">${esc(palabra)}</span></div>
 <div id="timer">⏱️ --:--</div>
 <div id="board"></div><div id="msg">👆 Arrastra sobre la palabra</div>
-<div id="winner"><div class="winner-card"><div class="trophy">🏆</div><div class="congrats">¡FELICIDADES!</div><div class="finished">FINALIZADO</div><div class="winner-sub" id="winner-sub">Registrando tu victoria…</div><div class="stars-line">⭐ ✨ ⭐</div></div></div>
+<div id="winner"><div class="winner-card"><div class="trophy">🏆</div><div class="congrats">¡FELICIDADES!</div><div class="finished">FINALIZADO</div><div class="winner-sub" id="winner-sub">Copia el comando y envíalo en el chat para reclamar tu premio 🎁</div><div id="claim-code">.sopa …</div><button id="copy-btn" type="button">📋 Copiar y enviar</button><div id="copy-status"></div><div class="stars-line">⭐ ✨ ⭐</div></div></div>
 </div><script>
 var rows=${rows},word=${JSON.stringify(palabra)},start=null,sel=[],done=false;
 var sesion=${JSON.stringify(sesion ? {id: sesion.id, token: sesion.token} : null)};
@@ -131,26 +135,17 @@ function line(a,b){var r1=+a.dataset.r,c1=+a.dataset.c,r2=+b.dataset.r,c2=+b.dat
 function paint(){cells().forEach(function(e){e.classList.remove('sel')});sel.forEach(function(e){e.classList.add('sel')})}
 function burst(amount){var box=document.getElementById('confetti'),colors=['#f5c542','#22c55e','#a855f7','#38bdf8','#fb7185','#fff'];for(var i=0;i<amount;i++){var p=document.createElement('i');p.className='piece';p.style.left=(Math.random()*100)+'%';p.style.background=colors[i%colors.length];p.style.animationDelay=(Math.random()*.35)+'s';p.style.setProperty('--drift',((Math.random()*110)-55)+'px');box.appendChild(p);setTimeout(function(el){return function(){el.remove()}}(p),2300)}}
 function report(fila,columna){
-  // Coordenadas SIEMPRE visibles: si ningún reporte llega, el jugador
-  // puede reclamar por chat. Nada de "enviada" sin confirmación: el
-  // WebView de Meta bloquea fetch/sendBeacon salientes (falso positivo
-  // del 2026-12-25), así que el respaldo real es un image-beacon GET a
-  // brunosobrino.tech (fuente confiable declarada en el widget).
-  var coords='<br><span style="font-size:11px;opacity:.85">Si el bot no premia en unos segundos, responde en el chat: <b>.sopa '+fila+' '+columna+'</b></span>';
-  var beacon=function(){
-    try{var img=new Image();img.src='https://brunosobrino.tech/api/sopa?sopa=1&action=report&id='+encodeURIComponent(sesion.id)+'&token='+encodeURIComponent(sesion.token)+'&fila='+fila+'&columna='+columna+'&word='+encodeURIComponent(word)+'&t='+Date.now()}catch(e){}
-    wsub.innerHTML='✅ Victoria reportada.<br>El bot te premia en el chat 🎉'+coords;
+  var code='.sopa '+fila+' '+columna;
+  var codeEl=document.getElementById('claim-code'),btn=document.getElementById('copy-btn'),status=document.getElementById('copy-status');
+  codeEl.textContent=code;
+  function copied(){status.textContent='✅ ¡Copiado! Pégalo y envíalo en el chat 🎉';btn.textContent='✅ Copiado — pégalo en el chat'}
+  function manual(){status.textContent='⚠️ No se pudo copiar solo: mantén presionado el comando, cópialo y envíalo en el chat';try{var range=document.createRange();range.selectNodeContents(codeEl);var selObj=window.getSelection();selObj.removeAllRanges();selObj.addRange(range)}catch(e){}}
+  btn.onclick=function(){
+    function fallback(){
+      try{var ta=document.createElement('textarea');ta.value=code;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();var ok=document.execCommand('copy');ta.remove();if(ok)copied();else manual()}catch(e){manual()}
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(code).then(copied).catch(fallback)}else fallback();
   };
-  if(!sesion){wsub.innerHTML='Responde en el chat:<br><b>.sopa '+fila+' '+columna+'</b>';return}
-  if(!window.fetch){beacon();return}
-  var payload=JSON.stringify({action:'report',id:sesion.id,token:sesion.token,fila:fila,columna:columna,word:word});
-  fetch('https://brunosobrino.tech/api/sopa',{method:'POST',headers:{'Content-Type':'text/plain'},body:payload})
-    .then(function(r){return r.json()})
-    .then(function(j){
-      if(j&&j.ok){var seg=j.elapsedMs!=null?Math.round(j.elapsedMs/1000):null;wsub.innerHTML='✅ Victoria registrada'+(seg!=null?' en <b>'+seg+'s</b>':'')+'.<br>El bot te premia en el chat 🎉'+coords}
-      else beacon();
-    })
-    .catch(beacon);
 }
 board.addEventListener('pointerdown',function(e){if(done)return;start=at(e.clientX,e.clientY);sel=start?[start]:[];paint();e.preventDefault()});
 board.addEventListener('pointermove',function(e){if(done||!start)return;var end=at(e.clientX,e.clientY);if(end){sel=line(start,end);paint()}e.preventDefault()});
