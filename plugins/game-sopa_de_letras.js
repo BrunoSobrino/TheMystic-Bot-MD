@@ -97,9 +97,17 @@ let handler = async (m, {conn, text, usedPrefix, command}) => {
           if (porAlias?.ok && porAlias.id === s.sesion.id) { est = porAlias; break; }
         }
       }
+      // Recuperación: si el servidor ya marcó claimed (claim anterior
+      // sin premio local, p. ej. reinicio a mitad), premia igual: el
+      // candado del servidor ya garantiza que no hay doble reclamo.
+      if (est?.status === 'claimed') return premiar(est.elapsedMs);
       if (est?.status === 'won') {
         const claim = await reclamarSesionSopa(s.sesion.id).catch(() => null);
-        if (claim?.claimed) return premiar(claim.elapsedMs);
+        if (claim?.claimed || claim?.alreadyClaimed) return premiar(claim.elapsedMs ?? est.elapsedMs);
+      }
+      if (!est?.ok && reintentos > 1 && i + 1 === reintentos) {
+        // Sin identidad: solo el estado de la consulta, para Errores.
+        try { reportError({plugin: 'game-sopa_de_letras.js', command, message: `[sopa estado] sin respuesta del servidor (status=${est?.status || 'null'})`}); } catch {}
       }
       if (i + 1 < reintentos) await new Promise((r) => setTimeout(r, 2000));
     }
