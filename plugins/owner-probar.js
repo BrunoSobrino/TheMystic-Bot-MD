@@ -489,6 +489,12 @@ const autoresponderHandler = (conn) => async (incoming) => {
     durationMs: autoresponder.maxSeconds * 1000,
     endWhenQueueEmpty: false,
     onAccepted: (call) => {
+      // Solo anunciar si el motor creó la llamada (ReceivedCall=3,
+      // AcceptSent=4, AcceptReceived=5, Active=6); en Idle era falso.
+      if (![3, 4, 5, 6].includes(Number(call?.state))) {
+        appendVoipDebugLog(`[autoresponder] no contestada (estado ${Number(call?.state) || 0}) peer=…${String(digits).slice(-4)}`);
+        return;
+      }
       voipCall = call;
       autoresponder.stats.aceptadas++;
       autoresponderHistory('contestada', digits);
