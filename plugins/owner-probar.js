@@ -377,6 +377,11 @@ const autoresponder = {
   notifyChat: null,
   history: [],
   client: null,
+  delaySeconds: 0,
+  action: 'accept',
+  stats: { aceptadas: 0, rechazadas: 0, ignoradas: 0, terminadas: 0 },
+  lidCache: new Map(),
+  reconnectHandler: null,
 };
 const maskPeerDigits = (digits) => (digits && digits.length > 4 ? `…${digits.slice(-4)}` : 'desconocido');
 const autoresponderHistory = (action, digits) => {
@@ -412,6 +417,7 @@ const attachAutoresponderRecorder = (call, conn, digits) => {
   call.once('ended', async (reason) => {
     if (voipCall === call) voipCall = null;
     const seconds = Math.round((Date.now() - startedAt) / 1000);
+    autoresponder.stats.terminadas++;
     autoresponderHistory(`terminada (${reason || '?'}, ${seconds}s)`, digits);
     if (!autoresponder.record || samples < 8000 || !autoresponder.notifyChat) return;
     const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -432,26 +438,48 @@ const attachAutoresponderRecorder = (call, conn, digits) => {
   });
 };
 const autoresponderHandler = (conn) => async (incoming) => {
-  let digits = String(incoming?.peerJid || '').split(':')[0].split('@')[0].replace(/\D/g, '');
-  if (String(incoming?.peerJid || '').endsWith('@lid')) {
-    try {
-      const pn = await conn.signalRepository?.lidMapping?.getPNForLID?.(incoming.peerJid);
-      const pnDigits = String(pn || '').split(':')[0].split('@')[0].replace(/\D/g, '');
-      if (pnDigits) digits = pnDigits;
-    } catch {}
+  const peerJid = String(incoming?.peerJid || '');
+  let digits = peerJid.split(':')[0].split('@')[0].replace(/\D/g, '');
+  if (peerJid.endsWith('@lid')) {
+    const cached = autoresponder.lidCache.get(peerJid);
+    if (cached) digits = cached;
+    else {
+      try {
+        // Con tope: la decisión no debe tardar; el offer ya entró
+        // al motor y la llamada timbra mientras se resuelve.
+        const pn = await Promise.race([
+          conn.signalRepository?.lidMapping?.getPNForLID?.(peerJid),
+          new Promise((r) => setTimeout(() => r(null), 800)),
+        ]);
+        const pnDigits = String(pn || '').split(':')[0].split('@')[0].replace(/\D/g, '');
+        if (pnDigits) { digits = pnDigits; autoresponder.lidCache.set(peerJid, pnDigits); }
+      } catch {}
+    }
   }
-  if (!autoresponder.enabled) return 'ignore';
+  if (!autoresponder.enabled) { autoresponder.stats.ignoradas++; return 'ignore'; }
   if (digits && autoresponder.block.has(digits)) {
+    autoresponder.stats.rechazadas++;
     autoresponderHistory('rechazada (bloqueado)', digits);
     return 'reject';
   }
   if (autoresponder.allow.size && !autoresponder.allow.has(digits)) {
+    autoresponder.stats.ignoradas++;
     autoresponderHistory('ignorada (no permitido)', digits);
     return 'ignore';
   }
-  autoresponderHistory('contestada', digits);
-  if (autoresponder.notifyChat) {
-    conn.sendMessage(autoresponder.notifyChat, { text: `📞 Autoresponder contestó a ${maskPeerDigits(digits)}.` }).catch(() => {});
+  if (autoresponder.action === 'reject') {
+    autoresponder.stats.rechazadas++;
+    autoresponderHistory('rechazada (modo)', digits);
+    return 'reject';
+  }
+  if (autoresponder.action === 'ignore') {
+    autoresponder.stats.ignoradas++;
+    autoresponderHistory('ignorada (modo)', digits);
+    return 'ignore';
+  }
+  if (autoresponder.delaySeconds > 0) {
+    await new Promise((r) => setTimeout(r, autoresponder.delaySeconds * 1000));
+    if (!autoresponder.enabled) return 'ignore';
   }
   return {
     action: 'accept',
@@ -462,16 +490,24 @@ const autoresponderHandler = (conn) => async (incoming) => {
     endWhenQueueEmpty: false,
     onAccepted: (call) => {
       voipCall = call;
+      autoresponder.stats.aceptadas++;
+      autoresponderHistory('contestada', digits);
+      if (autoresponder.notifyChat) {
+        conn.sendMessage(autoresponder.notifyChat, { text: `📞 Autoresponder contestó a ${maskPeerDigits(digits)}.` }).catch(() => {});
+      }
       attachAutoresponderRecorder(call, conn, digits);
     },
   };
 };
 const startAutoresponder = async (m, conn, baileys, idioma) => {
-  if (typeof baileys.makeVoipClient !== 'function') throw new Error('AUTORESPONDER_SIN_VOIP');
+  if (typeof baileys.makeVoipSessionManager !== 'function' && typeof baileys.makeVoipClient !== 'function') throw new Error('AUTORESPONDER_SIN_VOIP');
   autoresponder.idioma = idioma || autoresponder.idioma;
   await prepareAutoresponderAudio();
   disconnectPreviousVoipClient('autoresponder-on');
-  const client = await baileys.makeVoipClient(conn, {
+  const makeClient = typeof baileys.makeVoipSessionManager === 'function'
+    ? (c, o) => baileys.makeVoipSessionManager(c, { ...o, maxConcurrentCalls: 2 })
+    : baileys.makeVoipClient;
+  const client = await makeClient(conn, {
     receiveAudio: true,
     logger: (...args) => {
       try {
@@ -489,9 +525,19 @@ const startAutoresponder = async (m, conn, baileys, idioma) => {
   autoresponder.client = client;
   autoresponder.enabled = true;
   autoresponder.notifyChat = m.chat;
+  // Reenganche tras reconexión: el ws nuevo no trae los handlers
+  // CB:call del cliente VoIP y el autoresponder quedaba sordo.
+  if (autoresponder.reconnectHandler) { try { conn.ev.off('connection.update', autoresponder.reconnectHandler); } catch {} }
+  autoresponder.reconnectHandler = ({ connection }) => {
+    if (connection !== 'open' || !autoresponder.enabled || autoresponder.client !== client) return;
+    Promise.resolve(client.attach?.(conn)).then(() => appendVoipDebugLog('[autoresponder] reenganchado tras reconexión')).catch((e) => appendVoipDebugLog(`[autoresponder] error reenganche: ${maskVoipLogLine(e?.message || e)}`));
+  };
+  try { conn.ev.on('connection.update', autoresponder.reconnectHandler); } catch {}
 };
-const stopAutoresponder = () => {
+const stopAutoresponder = (conn) => {
   autoresponder.enabled = false;
+  if (conn && autoresponder.reconnectHandler) { try { conn.ev.off('connection.update', autoresponder.reconnectHandler); } catch {} }
+  autoresponder.reconnectHandler = null;
   if (autoresponder.client) {
     try { autoresponder.client.setIncomingCallHandler(null); } catch {}
   }
@@ -504,6 +550,8 @@ const autoresponderStatus = () => [
   `• Texto: ${autoresponder.text}`,
   `• Duración máxima: ${autoresponder.maxSeconds}s`,
   `• Grabación: ${autoresponder.record ? 'sí' : 'no'} (con aviso al contestar)`,
+  `• Acción: ${autoresponder.action} · demora: ${autoresponder.delaySeconds}s`,
+  `• Stats: aceptadas ${autoresponder.stats.aceptadas} · rechazadas ${autoresponder.stats.rechazadas} · ignoradas ${autoresponder.stats.ignoradas} · terminadas ${autoresponder.stats.terminadas}`,
   `• Permitidos: ${autoresponder.allow.size ? [...autoresponder.allow].map(maskPeerDigits).join(', ') : 'todos'}`,
   `• Bloqueados: ${autoresponder.block.size ? [...autoresponder.block].map(maskPeerDigits).join(', ') : 'ninguno'}`,
   '',
@@ -519,6 +567,8 @@ const autoresponderStatus = () => [
   '.probar autoresponder duracion <segundos>',
   '.probar autoresponder grabar on|off',
   '.probar autoresponder historial',
+  '.probar autoresponder demora <0-10>',
+  '.probar autoresponder accion accept|reject|ignore',
 ].join('\n');
 
 // createFakeQuoted (src/libraries/fake-messages.js, PR #528), con caché.
@@ -930,9 +980,10 @@ const handler = async (m, { conn, text }) => {
       if (typeof baileys.makeVoipClient !== 'function' && typeof baileys.VoipClient !== 'function') return null;
       try { await import('@roamhq/wrtc'); } catch { throw new Error('VOIP_SIN_WRTC'); }
       const callLog = makeVoipCallLog(m, conn);
-      disconnectPreviousVoipClient('antes-de-crear-cliente');
-      callLog.note('creando VoipClient');
-      const client = await baileys.makeVoipClient(conn, { logger: callLog.logger, receiveAudio: false });
+      const reuseManager = autoresponder.enabled && autoresponder.client && typeof autoresponder.client.callMany === 'function' ? autoresponder.client : null;
+      if (!reuseManager) disconnectPreviousVoipClient('antes-de-crear-cliente');
+      callLog.note(reuseManager ? 'reusando pool autoresponder' : 'creando VoipClient');
+      const client = reuseManager || await baileys.makeVoipClient(conn, { logger: callLog.logger, receiveAudio: false });
       voipClient = client;
       let call;
       try {
@@ -943,7 +994,7 @@ const handler = async (m, { conn, text }) => {
         callLog.note(`error al iniciar: ${e?.message || e}`);
         callLog.flush('error al iniciar');
         // Cliente que no arrancó no se queda acumulado para la próxima.
-        if (voipClient === client) disconnectPreviousVoipClient('error-al-iniciar');
+        if (!reuseManager && voipClient === client) disconnectPreviousVoipClient('error-al-iniciar');
         throw e;
       }
       voipCall = call;
@@ -957,7 +1008,7 @@ const handler = async (m, { conn, text }) => {
           voipWatchdog = null;
           if (voipCall === call && voipClient === client) {
             callLog.note('watchdog: sin ended tras el audio, desconectando cliente VoIP');
-            disconnectPreviousVoipClient('watchdog-bot');
+            if (reuseManager) { try { call.end(); } catch {} } else disconnectPreviousVoipClient('watchdog-bot');
             if (onEnded) { try { onEnded(); } catch {} }
             callLog.flush('watchdog');
           }
@@ -980,7 +1031,7 @@ const handler = async (m, { conn, text }) => {
         if (voipCall === call) voipCall = null;
         // Cliente desconectado al terminar: sin motor/handlers vivos
         // que dejen la llamada zombie para la siguiente.
-        if (voipClient === client) disconnectPreviousVoipClient('ended');
+        if (!reuseManager && voipClient === client) disconnectPreviousVoipClient('ended');
         if (onEnded) { try { onEnded(); } catch {} }
         callLog.flush('terminada');
       });
@@ -1093,7 +1144,7 @@ const handler = async (m, { conn, text }) => {
           return m.reply(`✅ Autoresponder activo (${autoresponder.mode}, máx ${autoresponder.maxSeconds}s, grabación ${autoresponder.record ? 'sí' : 'no'}). Llámame al número del bot para probarlo.`);
         }
         if (action === 'off' || action === 'desactivar') {
-          stopAutoresponder();
+          stopAutoresponder(conn);
           return m.reply('📞 Autoresponder apagado.');
         }
         if (action === 'tts') {
@@ -1133,6 +1184,18 @@ const handler = async (m, { conn, text }) => {
           autoresponder.record = ['on', 'si', 'sí'].includes(value);
           return m.reply(`✅ Grabación: ${autoresponder.record ? 'sí' : 'no'}.`);
         }
+        if (action === 'demora' || action === 'delay') {
+          const seconds = Math.round(Number(args[1]));
+          if (!Number.isFinite(seconds) || seconds < 0 || seconds > 10) return m.reply('Uso: .probar autoresponder demora <0-10>');
+          autoresponder.delaySeconds = seconds;
+          return m.reply(`✅ Demora al contestar: ${seconds}s.`);
+        }
+        if (action === 'accion' || action === 'acción') {
+          const value = (args[1] || '').toLowerCase();
+          if (!['accept', 'reject', 'ignore'].includes(value)) return m.reply('Uso: .probar autoresponder accion accept|reject|ignore');
+          autoresponder.action = value;
+          return m.reply(`✅ Acción autoresponder: ${value}.`);
+        }
         if (action === 'historial') {
           if (!autoresponder.history.length) return m.reply('📞 Autoresponder: sin llamadas registradas.');
           return m.reply(['📞 Historial autoresponder:', ...autoresponder.history.map((h) => `• ${h.at.slice(0, 16).replace('T', ' ')} ${h.action} ${h.peer}`)].join('\n'));
@@ -1144,6 +1207,58 @@ const handler = async (m, { conn, text }) => {
         if (e?.message === 'AUTORESPONDER_SIN_MUSICA') return m.reply('❌ Primero: .probar autoresponder musica <canción>');
         return m.reply(`❌ Autoresponder: ${e?.message || e}`);
       }
+    }
+
+
+    if (sub === 'voipmulti') {
+      // .probar voipmulti <num1,num2> "<canción>" — varias llamadas
+      // simultáneas en la misma sesión (pool, máx 2 por defecto).
+      if (typeof baileys.makeVoipSessionManager !== 'function') return m.reply('❌ El Baileys instalado aún no trae pool VoIP: pull, reinstala Baileys y reinicia.');
+      const numeros = String(args[0] || '').split(',').map((n) => parseVoipNumber(n)).filter(Boolean).slice(0, 2);
+      const cancion = stripQuotes(args.slice(1).join(' '));
+      if (!numeros.length || !cancion) return m.reply('Uso: .probar voipmulti <num1,num2> "<canción>"');
+      let audio = null;
+      try {
+        audio = await downloadYtAudioForCall(cancion);
+        await m.reply('🎵 Audio descargado, iniciando llamadas…');
+        let manager = autoresponder.enabled && autoresponder.client?.callMany ? autoresponder.client : null;
+        if (!manager) {
+          disconnectPreviousVoipClient('antes-de-crear-pool');
+          const callLog = makeVoipCallLog(m, conn);
+          manager = await baileys.makeVoipSessionManager(conn, { logger: callLog.logger, receiveAudio: false, maxConcurrentCalls: 2 });
+          voipClient = manager;
+        }
+        const results = await manager.callMany(numeros, { audioSource: audio.file, durationMs: Math.min(900000, Math.max(90000, (audio.seconds || 300) * 1000 + 45000)), endWhenQueueEmpty: true });
+        let pending = results.filter((r) => r.call).length;
+        if (!pending) { audio.cleanup(); return m.reply('❌ Ninguna llamada arrancó: ' + results.map((r) => `${maskPeerDigits(r.phoneNumber)} ${r.error || ''}`).join(' · ')); }
+        for (const r of results) {
+          if (!r.call) continue;
+          r.call.once('ended', () => {
+            pending--;
+            if (pending <= 0) {
+              audio.cleanup();
+              if (!autoresponder.enabled && voipClient === manager) disconnectPreviousVoipClient('voipmulti-ended');
+            }
+          });
+        }
+        return m.reply('📞 Llamadas simultáneas:\n' + results.map((r) => `• ${maskPeerDigits(r.phoneNumber)}: ${r.call ? 'timbrando' : `❌ ${r.error}`}`).join('\n'));
+      } catch (e) {
+        if (audio) audio.cleanup();
+        return voipErrorReply(e);
+      }
+    }
+
+    if (sub === 'voipactivas') {
+      const calls = voipClient?.activeCalls || (voipCall ? [voipCall] : []);
+      if (!calls.length) return m.reply('📞 Sin llamadas VoIP activas.');
+      return m.reply('📞 Llamadas activas:\n' + calls.map((c, i) => `• ${i}: ${c.incoming ? 'entrante' : 'saliente'} estado ${c.state}`).join('\n') + '\nColgar una: .probar voipcolgar <índice>');
+    }
+
+    if (sub === 'voipcolgar') {
+      const index = Math.round(Number(args[0] || 0));
+      if (voipClient?.hangup && voipClient.hangup(index)) return m.reply(`📞 Colgando llamada ${index}.`);
+      if (voipCall) { try { voipCall.end(); } catch {} return m.reply('📞 Colgando llamada.'); }
+      return m.reply('📞 Sin llamadas VoIP activas.');
     }
 
     if (sub === 'voip') {
