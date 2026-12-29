@@ -187,7 +187,7 @@ In this space you can find various **support communities** where you can **solve
 | Platform | Type | Language | Link |
 | --- | --- | --- |--- |
 | WhatsApp | Channel | Spanish | [Join here!](https://whatsapp.com/channel/0029Vaein6eInlqIsCXpDs3y) |
-| WhatsApp | Group | Spanish | [Join here!](https://chat.whatsapp.com/HJnmHGjQG1w3kcgFcuPclo) |
+| WhatsApp | Support, help and general use group | Spanish | [Join here!](https://chat.whatsapp.com/L01DpTxagupBsmC794pnTH?s=cl&p=a&iam=2) |
 
 </table>
 

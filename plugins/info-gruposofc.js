@@ -4,22 +4,7 @@ const handler = async (m, {conn, usedPrefix}) => {
   const _translate = JSON.parse(fs.readFileSync(`./src/languages/${idioma}.json`))
   const tradutor = _translate.plugins.info_groupsofc
 
-  const text = `${tradutor.texto1[0]}
-
-${tradutor.texto1[1]}
-1.- https://chat.whatsapp.com/LjJbmdO0qSDEKgB60qivZj
-
-2.- https://chat.whatsapp.com/DbXBmsydWBE1ZN3EoY0hRs
-
-3.- https://chat.whatsapp.com/BW0P22xx7EGBTdH5IM851F
-
-4.- https://chat.whatsapp.com/CjexkGVr37J6GuSdDVAHzC
-
-> Sunlight Team  :
-
-1.- https://whatsapp.com/channel/0029Vam7yUg77qVaz3sIAp0z
-
-2.- https://chat.whatsapp.com/Fy74b6fgE9SJJpHVi6CKJY`.trim();
+  const text = `${tradutor.texto1[0]}\n\n${tradutor.texto1[1]}\nhttps://chat.whatsapp.com/L01DpTxagupBsmC794pnTH?s=cl&p=a&iam=2`.trim();
   const buttonMessage = {
     'text': text,
     'contextInfo': {

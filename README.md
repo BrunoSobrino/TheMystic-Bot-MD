@@ -297,6 +297,7 @@ En este espacio podrás encontrar diversas **comunidades de asistencia** donde p
 | Plataforma | Tipo | Idioma | Enlace |
 | --- | --- | --- |--- |
 | WhatsApp | Canal | Español | [¡Únete aquí!](https://whatsapp.com/channel/0029Vaein6eInlqIsCXpDs3y) |
+| WhatsApp | Grupo de soporte, ayuda y uso del Bot | Español | [¡Únete aquí!](https://chat.whatsapp.com/L01DpTxagupBsmC794pnTH?s=cl&p=a&iam=2) |
 
 </table>
 

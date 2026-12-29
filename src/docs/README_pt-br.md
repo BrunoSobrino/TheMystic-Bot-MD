@@ -187,7 +187,7 @@ Neste espaço, você poderá encontrar diversas **comunidades de assistência** 
 | Plataforma | Tipo | Idioma | Link |
 | --- | --- | --- |--- |
 | WhatsApp | Canal | Espanhol | [Junte-se aqui!](https://whatsapp.com/channel/0029Vaein6eInlqIsCXpDs3y) |
-| WhatsApp | Grupo | Espanhol | [Junte-se aqui!](https://chat.whatsapp.com/HJnmHGjQG1w3kcgFcuPclo) |
+| WhatsApp | Grupo de suporte, ajuda e uso geral | Espanhol | [Junte-se aqui!](https://chat.whatsapp.com/L01DpTxagupBsmC794pnTH?s=cl&p=a&iam=2) |
 
 </table>
 
