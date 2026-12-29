@@ -2310,7 +2310,7 @@
   },
   "gc_add": {
    "texto1": "*[ ⚠️ ] O DONO RESTRINGIU (enable restrict / disable restrict) O USO DESTE COMANDO*",
-   "texto2": "*[❗] DIGITE O NÚMERO DO USUÁRIO QUE DESEJA ADICIONAR*",
+   "texto2": "*[❗] DIGITE O NÚMERO, MARQUE OU CITE O USUÁRIO QUE DESEJA ADICIONAR*",
    "texto3": [
     "*[❗INFO❗] NÃO FOI POSSÍVEL ADICIONAR",
     " ISSO PODE ACONTECER PORQUE O NÚMERO ESTÁ INCORRETO, A PESSOA SAIU DO GRUPO RECENTEMENTE OU A PESSOA CONFIGUROU A PRIVACIDADE DE GRUPOS, O CONVITE PARA O GRUPO FOI ENVIADO NO PRIVADO AO USUÁRIO*"
@@ -2318,7 +2318,7 @@
    "texto4": "Hey!! Olá, eu me apresento, sou o The Mystic - Bot, um Bot para WhatsApp, uma pessoa do grupo usou o comando para te adicionar ao grupo, mas não consegui te adicionar, então te mando o convite para você entrar, estamos te esperando!!",
    "texto5": "*[❗INFO❗] NÃO FOI POSSÍVEL ADICIONAR O NÚMERO DIGITADO, ISSO PODE ACONTECER PORQUE O NÚMERO ESTÁ INCORRETO, A PESSOA SAIU DO GRUPO RECENTEMENTE OU A PESSOA CONFIGUROU A PRIVACIDADE DE GRUPOS, RECOMENDAMOS ENVIAR O CONVITE MANUALMENTE!!*",
    "texto6": "*[ ⚠️ ] @user já está neste grupo*",
-   "texto7": "*[ ⚠️ ] Só é possível adicionar um número por uso do .add*",
+   "texto7": "*[ ⚠️ ] Só é possível adicionar uma pessoa por uso do .add (número, @tag ou citação)*",
    "texto8": "*[ ⚠️ ] Número inválido ou sem WhatsApp. Use o formato internacional, um só número.*",
    "texto9": "*[ ✅ ] @user foi adicionado ao grupo*",
    "texto10": "*[ ⚠️ ] Não foi possível adicionar @user nem enviar o convite (privacidade ou bloqueio).*",
