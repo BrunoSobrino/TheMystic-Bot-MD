@@ -20,21 +20,15 @@ const handler = async (m, {conn, isROwner, usedPrefix, command, text}) => {
   const file = fs.readFileSync(`./plugins/${text}.js`);
   const code = file.toString();
   const size = file.length >= 1024 ? `${(file.length / 1024).toFixed(1)} KB` : `${file.length} B`;
-  const author = global.author || 'BrunoSobrino';
 
-  // Android: tarjeta AIRich (título, tabla plugin/autor/tamaño, código
-  // e imagen Buffer global.imagen1). Web/iOS: el código en texto plano,
-  // como antes. En ambos casos el documento .js llega después.
+  // Android: tarjeta AIRich solo con el nombre del archivo y el código
+  // copiable. Web/iOS: el código en texto plano, como antes. En ambos
+  // casos el documento .js llega después.
   const sent = await sendRichOrText(conn, m, {
     rich: () => sendAIRichCard(conn, m, (rich) => {
       rich.setTitle(`${text}.js`);
-      rich.addTable([
-        ['Plugin', 'Autor', 'Tamaño'],
-        [`${text}.js`, author, size]
-      ]);
       rich.addCode('javascript', code.length > MAX_RICH_CODE ? code.slice(0, MAX_RICH_CODE) : code);
       if (code.length > MAX_RICH_CODE) rich.addText(`… (${size}, código completo en el documento adjunto)`);
-      if (Buffer.isBuffer(global.imagen1) && global.imagen1.length) rich.addImage(global.imagen1);
     }),
     text: code
   });
