@@ -2313,7 +2313,13 @@
    ],
    "texto4": "Hi!! Hello, let me introduce myself, I am The Mystic - Bot and I am a Bot for WhatsApp. Someone from the group used the command to add you to the group, but I couldn't add you, so I'm sending you the invitation so you can join us. We are waiting for you!!",
    "texto5": "*[❗ INFORMATION ❗] IT WAS NOT POSSIBLE TO ADD YOUR NUMBER BECAUSE THERE WAS A PROBLEM. KNOW THAT THE PERSON LEFT THE GROUP OR THE PERSON CANCELED THEIR GROUP PRIVACY IN THEIR GROUP PRIVACY SETTING. THE INVITATION WAS SENT TO THE GROUP IN THEIR GROUP PRIVACY SETTING OR THE PERSON CONFIRMED THEIR GROUP PRIVACY. THE ADMINISTRATORS WILL SEND THE GROUP INVITATION IN THEIR GROUP PRIVACY SETTING. I INVITE YOU TO THE GROUP INVITATION IN THEIR GROUP PRIVACY SETTING. THE ADMINISTRATORS WILL SEND THE GROUP INVITATION TO YOUR GROUP PRIVACY SETTING. THE ADMINISTRATORS WILL MAKE SURE THAT THE GROUP INVITATION IS SENT TO YOUR GROUP PRIVACY SETTING. THE ADMINISTRATORS WILL ENSURE THAT THE GROUP INVITATION IS SENT TO YOUR GROUP PRIVACY SETTING!!*",
-   "texto6": "*[ ⚠️ ] @user is already in this group*"
+   "texto6": "*[ ⚠️ ] @user is already in this group*",
+   "texto7": "*[ ⚠️ ] Only one number can be added per .add use*",
+   "texto8": "*[ ⚠️ ] Invalid number or no WhatsApp. Use international format, one number only.*",
+   "texto9": "*[ ✅ ] @user was added to the group*",
+   "texto10": "*[ ⚠️ ] Could not add @user or send them the invitation (privacy or block).*",
+   "texto11": "*[ ⚠️ ] Could not add @user (error @error).*",
+   "texto12": "*[ ⏳ ] Wait @seg seconds before using .add again*"
   },
   "gc_admins": {
    "texto1": [
