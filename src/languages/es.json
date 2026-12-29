@@ -2530,7 +2530,13 @@
     "_*< GRUPOS - ELIMINAR />*_\n\n*[ ℹ️ ]",
     "ya fue eliminado o salio del grupo.*"
    ],
-   "texto8": "_*< GRUPOS - ELIMINAR />*_\n\n*[ ℹ️ ] Ocurrió un error. Por favor, inténtalo de nuevo más tarde.*"
+   "texto8": "_*< GRUPOS - ELIMINAR />*_\n\n*[ ℹ️ ] Ocurrió un error. Por favor, inténtalo de nuevo más tarde.*",
+   "texto9": "*[ ⏳ ] Espera @seg segundos antes de volver a usar .kick*",
+   "texto10": "*[ ⚠️ ] Solo se puede eliminar una persona por uso de .kick (cita, @tag o número)*",
+   "texto11": "*[ ⚠️ ] @user está protegido (admin/owner) y no puede ser eliminado*",
+   "texto12": "*[ ⏳ ] No se reintentará: espera @seg segundos antes de volver a intentar eliminar a esa persona*",
+   "texto13": "*[ ⚠️ ] Número inválido. Usa el formato internacional, un solo número.*",
+   "texto14": ["ADVERTENCIA", "Usuario", "Acción", "Expulsión del grupo", "Motivo", "¡Hasta luego!"]
   },
   "herramientas_acortar": {
    "texto1": "*[❗𝐈𝐍𝐅𝐎❗] 𝙸𝙽𝙶𝚁𝙴𝚂𝙴 𝚄𝙽 𝙴𝙽𝙻𝙰𝙲𝙴 / 𝚄𝚁𝙻 𝙴𝙻 𝙲𝚄𝙰𝙻 𝙳𝙴𝚂𝙴𝙰 𝙰𝙲𝙾𝚁𝚃𝙰𝚁*",
