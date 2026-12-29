@@ -2526,7 +2526,13 @@
     "_*< GROUPS - DELETE />*_\n\n*[ ℹ️ ]",
     "has already been deleted or left the group.*"
    ],
-   "texto8": "_*< GROUPS - DELETE />*_\n\n*[ ℹ️ ] An error occurred. Please try again later.*"
+   "texto8": "_*< GROUPS - DELETE />*_\n\n*[ ℹ️ ] An error occurred. Please try again later.*",
+   "texto9": "*[ ⏳ ] Wait @seg seconds before using .kick again*",
+   "texto10": "*[ ⚠️ ] Only one person can be removed per .kick use (quote, @tag or number)*",
+   "texto11": "*[ ⚠️ ] @user is protected (admin/owner) and cannot be removed*",
+   "texto12": "*[ ⏳ ] It will not be retried: wait @seg seconds before trying to remove that person again*",
+   "texto13": "*[ ⚠️ ] Invalid number. Use international format, one number only.*",
+   "texto14": ["WARNING", "User", "Action", "Group removal", "Reason", "Goodbye!"]
   },
   "herramientas_acortar": {
    "texto1": "*[❗𝐈𝐍𝐅𝐎❗] The link or URL you entered is invalid or not accessible*",

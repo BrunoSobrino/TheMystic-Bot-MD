@@ -2530,7 +2530,13 @@
     "_*< GROUPES - SUPPRIMER />*_\n\n*[ ℹ️ ]",
     "a déjà été supprimé ou a quitté le groupe.*"
    ],
-   "texto8": "_*< GROUPES - SUPPRIMER />*_\n\n*[ ℹ️ ] Une erreur est survenue. Réessaie plus tard s'il te plaît.*"
+   "texto8": "_*< GROUPES - SUPPRIMER />*_\n\n*[ ℹ️ ] Une erreur est survenue. Réessaie plus tard s'il te plaît.*",
+   "texto9": "*[ ⏳ ] Attends @seg secondes avant de réutiliser .kick*",
+   "texto10": "*[ ⚠️ ] Une seule personne peut être retirée par usage de .kick (citation, @tag ou numéro)*",
+   "texto11": "*[ ⚠️ ] @user est protégé (admin/owner) et ne peut pas être retiré*",
+   "texto12": "*[ ⏳ ] Aucun nouvel essai : attends @seg secondes avant de réessayer de retirer cette personne*",
+   "texto13": "*[ ⚠️ ] Numéro invalide. Utilise le format international, un seul numéro.*",
+   "texto14": ["AVERTISSEMENT", "Utilisateur", "Action", "Expulsion du groupe", "Motif", "Au revoir !"]
   },
   "herramientas_acortar": {
    "texto1": "*[❗𝐈𝐍𝐅𝐎❗] 𝙴𝙽𝚃𝚁𝙴 𝚄𝙽 𝙻𝙸𝙴𝙽 / 𝚄𝚁𝙻 𝚀𝚄𝙴 𝚃𝚄 𝚅𝙴𝚄𝚇 𝚁𝙰𝙲𝙲𝙾𝚄𝚁𝙲𝙸𝚁*",
