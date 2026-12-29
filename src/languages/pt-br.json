@@ -2317,7 +2317,13 @@
    ],
    "texto4": "Hey!! Olá, eu me apresento, sou o The Mystic - Bot, um Bot para WhatsApp, uma pessoa do grupo usou o comando para te adicionar ao grupo, mas não consegui te adicionar, então te mando o convite para você entrar, estamos te esperando!!",
    "texto5": "*[❗INFO❗] NÃO FOI POSSÍVEL ADICIONAR O NÚMERO DIGITADO, ISSO PODE ACONTECER PORQUE O NÚMERO ESTÁ INCORRETO, A PESSOA SAIU DO GRUPO RECENTEMENTE OU A PESSOA CONFIGUROU A PRIVACIDADE DE GRUPOS, RECOMENDAMOS ENVIAR O CONVITE MANUALMENTE!!*",
-   "texto6": "*[ ⚠️ ] @user já está neste grupo*"
+   "texto6": "*[ ⚠️ ] @user já está neste grupo*",
+   "texto7": "*[ ⚠️ ] Só é possível adicionar um número por uso do .add*",
+   "texto8": "*[ ⚠️ ] Número inválido ou sem WhatsApp. Use o formato internacional, um só número.*",
+   "texto9": "*[ ✅ ] @user foi adicionado ao grupo*",
+   "texto10": "*[ ⚠️ ] Não foi possível adicionar @user nem enviar o convite (privacidade ou bloqueio).*",
+   "texto11": "*[ ⚠️ ] Não foi possível adicionar @user (erro @error).*",
+   "texto12": "*[ ⏳ ] Aguarde @seg segundos antes de usar o .add novamente*"
   },
   "gc_admins": {
    "texto1": [
