@@ -6,6 +6,8 @@ web
 src/session/
 MysticSession.json
 MysticSession.json.*.tmp
+MysticSession.json.bak
+MysticSession.json.corrupt-*
 jadibts
 pluginpilot
 plugins/supersecretlistener.js

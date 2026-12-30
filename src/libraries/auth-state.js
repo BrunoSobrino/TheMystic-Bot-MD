@@ -19,6 +19,7 @@
 // que no es sesión de auth: la sesión del bot principal es solo el .json.
 
 import fs from 'fs';
+import { reportError } from './errorReport.js';
 
 // Archivo único de sesión (en la raíz del repo, junto a main.js).
 export const SINGLE_FILE = 'MysticSession.json';
@@ -28,11 +29,16 @@ export const SINGLE_FILE = 'MysticSession.json';
 // Un archivo corrupto o sin registrar cuenta como "no hay sesión"
 // (el bot pedirá login).
 export function hasExistingSession(singleFile = SINGLE_FILE) {
-  try {
-    const data = JSON.parse(fs.readFileSync(singleFile, 'utf-8'));
-    const creds = data && data.creds;
-    if (creds && (creds.registered === true || (creds.me && typeof creds.me.id === 'string'))) return true;
-  } catch {}
+  // SessionGuard: si el principal está corrupto pero el respaldo .bak
+  // tiene sesión registrada, Baileys2027 lo recupera al cargar; aquí
+  // también cuenta como sesión existente para no pedir QR/código.
+  for (const candidate of [singleFile, `${singleFile}.bak`]) {
+    try {
+      const data = JSON.parse(fs.readFileSync(candidate, 'utf-8'));
+      const creds = data && data.creds;
+      if (creds && (creds.registered === true || (creds.me && typeof creds.me.id === 'string'))) return true;
+    } catch {}
+  }
   return false;
 }
 
@@ -52,6 +58,21 @@ export async function loadAuthState(baileys, singleFile = SINGLE_FILE) {
     throw new Error(`El Baileys instalado no trae useSingleFileAuthState (se necesita Baileys2027 PR #8). El bot principal ya no usa el multi-archivo (MysticSession/).`);
   }
 
-  const r = await useSingle(singleFile);
+  // SessionGuard (Baileys2027): validación, respaldo .bak, cuarentena
+  // de entradas corruptas y anti-clobber de la sesión registrada. Los
+  // eventos no llevan identidades y van a Errores del panel, sin logs
+  // extra en consola.
+  const r = await useSingle(singleFile, {
+    onEvent: (event) => {
+      try {
+        reportError({
+          bot: 'principal',
+          plugin: 'session-guard',
+          command: '',
+          message: `SessionGuard: ${event.type}${event.count ? ` (${event.count})` : ''}`,
+        });
+      } catch {}
+    },
+  });
   return { state: r.state, saveCreds: r.saveCreds, flush: r.flush, backend: 'single-file' };
 }
